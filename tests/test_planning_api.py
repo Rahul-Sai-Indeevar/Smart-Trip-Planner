@@ -12,20 +12,33 @@ from tests.planning_fixtures import demo_planning_data
 
 
 class FakeRepository:
-    def __init__(self, data=None, error: Exception | None = None):
+    def __init__(
+        self,
+        data=None,
+        error: Exception | None = None,
+        description: str | None = None,
+    ):
         self.data = data
         self.error = error
+        self.description = description
 
     def load_snapshot(self):
         if self.error is not None:
             raise self.error
         return self.data
 
+    def get_location_description(self, location_name: str):
+        return self.description
+
 
 @pytest.fixture
 def api_client(monkeypatch):
-    def _make(data=None, error: Exception | None = None):
-        repository = FakeRepository(data, error)
+    def _make(
+        data=None,
+        error: Exception | None = None,
+        description: str | None = None,
+    ):
+        repository = FakeRepository(data, error, description)
         monkeypatch.setattr(main, "get_planning_repository", lambda: repository)
         return TestClient(main.app)
 
@@ -315,6 +328,23 @@ def test_unexpected_errors_are_logged_without_leaking_details(api_client, caplog
     assert response.json()["detail"] == "Unable to build a trip plan right now."
     assert "database password leaked" not in response.text
     assert "Unexpected error while planning a trip" in caplog.text
+
+
+def test_location_info_reads_description_from_repository(api_client, monkeypatch):
+    client = api_client(description="A city beside the Bay of Bengal.")
+    original_getenv = main.os.getenv
+    monkeypatch.setattr(
+        main.os,
+        "getenv",
+        lambda key, default=None: None if key == "GEMINI_API_KEY" else original_getenv(key, default),
+    )
+
+    response = client.get("/location-info/Chennai")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["name"] == "Chennai"
+    assert "A city beside the Bay of Bengal." in body["description"]
 
 
 def test_default_frontend_payload_still_works(api_client):

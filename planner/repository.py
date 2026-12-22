@@ -1,12 +1,14 @@
-"""Neo4j repository loading a planning graph snapshot."""
+"""Supabase PostgreSQL repository loading a planning graph snapshot."""
 
 from __future__ import annotations
 
 import logging
 import math
+from collections.abc import Iterable, Mapping
 from typing import Any
 
-from neo4j import Driver
+import psycopg
+from psycopg.rows import dict_row
 
 from planner.domain import Activity, Hotel, Location, PlanningData, TravelEdge, TransportMode
 
@@ -44,126 +46,162 @@ def _as_tags(value: Any) -> tuple[str, ...]:
     return ()
 
 
-class Neo4jPlanningRepository:
-    def __init__(self, driver: Driver):
-        self._driver = driver
+def build_planning_data(
+    location_rows: Iterable[Mapping[str, Any]],
+    hotel_rows: Iterable[Mapping[str, Any]],
+    activity_rows: Iterable[Mapping[str, Any]],
+    route_rows: Iterable[Mapping[str, Any]],
+) -> PlanningData:
+    """Convert relational catalogue rows into the in-memory routing snapshot."""
+    raw_locations: dict[str, dict[str, Any]] = {}
+
+    for row in location_rows:
+        name = row.get("name")
+        if not name:
+            continue
+        raw_locations[str(name)] = {
+            "lat": _as_float(row.get("lat")),
+            "lon": _as_float(row.get("lon")),
+            "food_cost": _as_int(row.get("avg_food_cost_per_day")),
+            "hotels": [],
+            "activities": [],
+        }
+
+    for row in hotel_rows:
+        city = row.get("city")
+        name = row.get("name")
+        if not city or not name or str(city) not in raw_locations:
+            continue
+        raw_locations[str(city)]["hotels"].append(
+            Hotel(
+                name=str(name),
+                type=str(row["type"]) if row.get("type") is not None else None,
+                cost_per_night=_as_int(row.get("cost_per_night")),
+            )
+        )
+
+    for row in activity_rows:
+        city = row.get("city")
+        name = row.get("name")
+        if not city or not name or str(city) not in raw_locations:
+            continue
+        raw_locations[str(city)]["activities"].append(
+            Activity(
+                name=str(name),
+                cost=_as_int(row.get("cost")),
+                tags=_as_tags(row.get("tags")),
+                duration_hours=_as_float(row.get("duration_hours")),
+            )
+        )
+
+    adjacency: dict[str, list[TravelEdge]] = {}
+    for row in route_rows:
+        from_city = row.get("from_city")
+        to_city = row.get("to_city")
+        if (
+            not from_city
+            or not to_city
+            or str(from_city) not in raw_locations
+            or str(to_city) not in raw_locations
+        ):
+            continue
+        try:
+            mode = TransportMode(str(row.get("mode")).strip().upper())
+        except (TypeError, ValueError):
+            logger.warning("Ignoring route with unsupported mode: %r", row.get("mode"))
+            continue
+        cost = _as_int(row.get("cost"))
+        time_mins = _as_int(row.get("time_mins"))
+        if cost is None or cost < 0 or time_mins is None or time_mins <= 0:
+            continue
+        adjacency.setdefault(str(from_city), []).append(
+            TravelEdge(
+                to=str(to_city),
+                mode=mode,
+                cost=cost,
+                time_mins=time_mins,
+            )
+        )
+
+    locations: dict[str, Location] = {}
+    for name, raw in raw_locations.items():
+        locations[name] = Location(
+            name=name,
+            lat=raw["lat"],
+            lon=raw["lon"],
+            avg_food_cost_per_day=raw["food_cost"],
+            hotels=tuple(raw["hotels"]),
+            activities=tuple(raw["activities"]),
+        )
+
+    return PlanningData(
+        locations=locations,
+        adjacency={city: tuple(edges) for city, edges in adjacency.items()},
+    )
+
+
+class PostgresPlanningRepository:
+    def __init__(self, database_url: str):
+        self._database_url = database_url
+
+    def _connect(self):
+        # Disabling implicit prepared statements keeps this compatible with
+        # Supabase's transaction-mode connection pooler.
+        return psycopg.connect(
+            self._database_url,
+            prepare_threshold=None,
+            row_factory=dict_row,
+        )
 
     def load_snapshot(self) -> PlanningData:
-        with self._driver.session() as session:
-            return session.execute_read(self._load_snapshot_tx)
+        with self._connect() as connection:
+            locations = connection.execute(
+                """
+                select name, lat, lon, avg_food_cost_per_day
+                from public.locations
+                order by id
+                """
+            ).fetchall()
+            hotels = connection.execute(
+                """
+                select l.name as city, h.name, h.type, h.cost_per_night
+                from public.hotels as h
+                join public.locations as l on l.id = h.location_id
+                order by l.id, h.id
+                """
+            ).fetchall()
+            activities = connection.execute(
+                """
+                select l.name as city, a.name, a.cost, a.tags, a.duration_hours
+                from public.activities as a
+                join public.locations as l on l.id = a.location_id
+                order by l.id, a.id
+                """
+            ).fetchall()
+            routes = connection.execute(
+                """
+                select origin.name as from_city, destination.name as to_city,
+                       r.mode, r.cost, r.time_mins
+                from public.transport_routes as r
+                join public.locations as origin on origin.id = r.from_location_id
+                join public.locations as destination on destination.id = r.to_location_id
+                order by r.id
+                """
+            ).fetchall()
 
-    @staticmethod
-    def _load_snapshot_tx(tx):
-        raw_locations: dict[str, dict[str, Any]] = {}
+        return build_planning_data(locations, hotels, activities, routes)
 
-        location_result = tx.run(
-            """
-            MATCH (l:Location)
-            RETURN l.name AS name, l.lat AS lat, l.lon AS lon,
-                   l.avg_food_cost_per_day AS food_cost
-            """
-        )
-        for record in location_result:
-            name = record["name"]
-            if not name:
-                continue
-            raw_locations[str(name)] = {
-                "lat": _as_float(record["lat"]),
-                "lon": _as_float(record["lon"]),
-                "food_cost": _as_int(record["food_cost"]),
-                "hotels": [],
-                "activities": [],
-            }
-
-        hotel_result = tx.run(
-            """
-            MATCH (l:Location)-[:HAS_HOTEL]->(h:Accommodation)
-            RETURN l.name AS city, h.name AS name, h.type AS type,
-                   h.cost_per_night AS cost_per_night
-            """
-        )
-        for record in hotel_result:
-            city = record["city"]
-            name = record["name"]
-            if not city or not name or str(city) not in raw_locations:
-                continue
-            raw_locations[str(city)]["hotels"].append(
-                Hotel(
-                    name=str(name),
-                    type=str(record["type"]) if record["type"] is not None else None,
-                    cost_per_night=_as_int(record["cost_per_night"]),
-                )
-            )
-
-        activity_result = tx.run(
-            """
-            MATCH (l:Location)-[:HAS_ACTIVITY]->(a:Activity)
-            RETURN l.name AS city, a.name AS name, a.cost AS cost,
-                   a.tags AS tags, a.duration_hours AS duration_hours
-            """
-        )
-        for record in activity_result:
-            city = record["city"]
-            name = record["name"]
-            if not city or not name or str(city) not in raw_locations:
-                continue
-            raw_locations[str(city)]["activities"].append(
-                Activity(
-                    name=str(name),
-                    cost=_as_int(record["cost"]),
-                    tags=_as_tags(record["tags"]),
-                    duration_hours=_as_float(record["duration_hours"]),
-                )
-            )
-
-        route_result = tx.run(
-            """
-            MATCH (a:Location)-[r:TRAVEL_ROUTE]->(b:Location)
-            RETURN a.name AS from_city, b.name AS to_city, r.mode AS mode,
-                   r.cost AS cost, r.time_mins AS time_mins
-            """
-        )
-        adjacency: dict[str, list[TravelEdge]] = {}
-        for record in route_result:
-            from_city = record["from_city"]
-            to_city = record["to_city"]
-            if (
-                not from_city
-                or not to_city
-                or str(from_city) not in raw_locations
-                or str(to_city) not in raw_locations
-            ):
-                continue
-            try:
-                mode = TransportMode(str(record["mode"]).strip().upper())
-            except (TypeError, ValueError):
-                logger.warning("Ignoring route with unsupported mode: %r", record["mode"])
-                continue
-            cost = _as_int(record["cost"])
-            time_mins = _as_int(record["time_mins"])
-            if cost is None or cost < 0 or time_mins is None or time_mins <= 0:
-                continue
-            adjacency.setdefault(str(from_city), []).append(
-                TravelEdge(
-                    to=str(to_city),
-                    mode=mode,
-                    cost=cost,
-                    time_mins=time_mins,
-                )
-            )
-
-        locations: dict[str, Location] = {}
-        for name, raw in raw_locations.items():
-            locations[name] = Location(
-                name=name,
-                lat=raw["lat"],
-                lon=raw["lon"],
-                avg_food_cost_per_day=raw["food_cost"],
-                hotels=tuple(raw["hotels"]),
-                activities=tuple(raw["activities"]),
-            )
-
-        return PlanningData(
-            locations=locations,
-            adjacency={city: tuple(edges) for city, edges in adjacency.items()},
-        )
+    def get_location_description(self, location_name: str) -> str | None:
+        with self._connect() as connection:
+            row = connection.execute(
+                """
+                select description
+                from public.locations
+                where lower(name) = lower(%s)
+                limit 1
+                """,
+                (location_name,),
+            ).fetchone()
+        if not row or not row["description"]:
+            return None
+        return str(row["description"])

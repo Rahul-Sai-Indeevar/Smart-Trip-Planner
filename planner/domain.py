@@ -1,4 +1,4 @@
-"""Internal planning domain models, independent of FastAPI and Neo4j."""
+"""Internal planning domain models, independent of FastAPI and database code."""
 
 from __future__ import annotations
 

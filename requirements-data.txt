@@ -1,7 +1,5 @@
 -r requirements.txt
 
-# Optional data-pipeline and local RAG seed dependencies
-beautifulsoup4==4.14.3
-chromadb==1.5.9
+# Optional data-pipeline dependencies
 geopy==2.5.0
 requests==2.34.2

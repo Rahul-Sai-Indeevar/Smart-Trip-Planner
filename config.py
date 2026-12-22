@@ -10,14 +10,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-NEO4J_URI_SCHEMES = (
-    "bolt://",
-    "bolt+s://",
-    "bolt+ssc://",
-    "neo4j://",
-    "neo4j+s://",
-    "neo4j+ssc://",
-)
+DATABASE_URL_SCHEMES = ("postgresql://", "postgres://")
 
 
 class ConfigError(RuntimeError):
@@ -70,42 +63,44 @@ def parse_cors_origins(raw: str | None = None) -> list[str]:
     return origins
 
 
+def parse_database_url(raw: str) -> str:
+    """Validate a PostgreSQL connection URL without exposing its credentials."""
+    value = raw.strip()
+    if not value.startswith(DATABASE_URL_SCHEMES):
+        raise ConfigError(
+            "DATABASE_URL must start with one of: " + ", ".join(DATABASE_URL_SCHEMES)
+        )
+    parsed = urlparse(value)
+    if not parsed.hostname or not parsed.username or parsed.password is None:
+        raise ConfigError(
+            "DATABASE_URL must include a username, password and host "
+            "(copy the connection string from Supabase)."
+        )
+    if parsed.path in {"", "/"}:
+        raise ConfigError("DATABASE_URL must include a database name in its path.")
+    return value
+
+
 @dataclass(frozen=True)
 class Settings:
     """Validated runtime settings. Secrets are never included in repr output."""
 
-    neo4j_uri: str
-    neo4j_user: str
-    neo4j_password: str = field(repr=False)
+    database_url: str = field(repr=False)
     gemini_api_key: str | None = field(repr=False)
     cors_origins: tuple[str, ...]
     port: int
 
     @classmethod
     def from_env(cls) -> "Settings":
-        required = {
-            "NEO4J_URI": _read("NEO4J_URI"),
-            "NEO4J_USER": _read("NEO4J_USER"),
-            "NEO4J_PASSWORD": _read("NEO4J_PASSWORD"),
-        }
-        missing = [name for name, value in required.items() if not value]
-        if missing:
+        database_url = _read("DATABASE_URL")
+        if not database_url:
             raise ConfigError(
-                "Missing required environment variables: "
-                + ", ".join(missing)
-                + ". Copy .env.example to .env and fill in the values."
-            )
-
-        neo4j_uri = required["NEO4J_URI"]
-        if not neo4j_uri.startswith(NEO4J_URI_SCHEMES):
-            raise ConfigError(
-                "NEO4J_URI must start with one of: " + ", ".join(NEO4J_URI_SCHEMES)
+                "Missing required environment variable: DATABASE_URL. "
+                "Copy .env.example to .env and add your Supabase PostgreSQL connection string."
             )
 
         return cls(
-            neo4j_uri=neo4j_uri,
-            neo4j_user=required["NEO4J_USER"],
-            neo4j_password=required["NEO4J_PASSWORD"],
+            database_url=parse_database_url(database_url),
             gemini_api_key=_read("GEMINI_API_KEY") or None,
             cors_origins=tuple(parse_cors_origins()),
             port=parse_port(),
@@ -124,7 +119,7 @@ if __name__ == "__main__":
         raise SystemExit(f"Configuration error: {exc}") from exc
 
     print("Configuration OK")
-    print(f"  Neo4j URI scheme: {settings.neo4j_uri.split('://', 1)[0]}")
+    print("  Database: PostgreSQL connection string validated")
     print(f"  Gemini API key: {'configured' if settings.gemini_api_key else 'not configured'}")
     print(f"  CORS origins: {', '.join(settings.cors_origins)}")
     print(f"  Port: {settings.port}")

@@ -1,17 +1,15 @@
 import logging
 import os
-from functools import lru_cache
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from google import genai
-from neo4j import GraphDatabase
 
 from config import ConfigError, get_settings, parse_cors_origins, parse_port
 from planner.errors import PlanningError
-from planner.repository import Neo4jPlanningRepository
+from planner.repository import PostgresPlanningRepository
 from planner.schemas import TripPlanResponse, TripRequest
 from planner.service import build_trip_plan
 
@@ -53,18 +51,8 @@ def health():
     return {"status": "ok"}
 
 
-@lru_cache(maxsize=1)
-def get_driver():
-    """Create the Neo4j driver lazily so the app can boot for health checks and tests."""
-    settings = get_settings()
-    return GraphDatabase.driver(
-        settings.neo4j_uri,
-        auth=(settings.neo4j_user, settings.neo4j_password),
-    )
-
-
-def get_planning_repository() -> Neo4jPlanningRepository:
-    return Neo4jPlanningRepository(get_driver())
+def get_planning_repository() -> PostgresPlanningRepository:
+    return PostgresPlanningRepository(get_settings().database_url)
 
 
 @app.post("/plan-trip", response_model=TripPlanResponse)
@@ -84,11 +72,10 @@ def plan_trip(req: TripRequest):
 
 @app.get("/location-info/{location_name}")
 def get_location_info(location_name: str):
-    # Fetch description directly from Neo4j (Chroma is not used at runtime).
-    query = "MATCH (l:Location {name: $name}) RETURN l.description AS desc"
-    with get_driver().session() as session:
-        record = session.run(query, name=location_name).single()
-        context = record["desc"] if record and record["desc"] else "No specific data found."
+    context = (
+        get_planning_repository().get_location_description(location_name)
+        or "No specific data found."
+    )
 
     api_key = os.getenv("GEMINI_API_KEY")
     if api_key:

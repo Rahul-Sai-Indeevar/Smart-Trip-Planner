@@ -2,10 +2,14 @@ import pytest
 from fastapi.testclient import TestClient
 
 import main
-from config import ConfigError, Settings, parse_cors_origins, parse_port
+from config import ConfigError, Settings, parse_cors_origins, parse_database_url, parse_port
 
 
 client = TestClient(main.app)
+
+VALID_DATABASE_URL = (
+    "postgresql://postgres.project:secret@db.example.com:5432/postgres?sslmode=require"
+)
 
 
 def test_home_page_serves_ui():
@@ -20,25 +24,22 @@ def test_health_endpoint():
     assert response.json() == {"status": "ok"}
 
 
-def test_settings_require_neo4j_credentials(monkeypatch):
-    for name in ("NEO4J_URI", "NEO4J_USER", "NEO4J_PASSWORD"):
-        monkeypatch.delenv(name, raising=False)
+def test_settings_require_database_url(monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
 
-    with pytest.raises(ConfigError, match="NEO4J_URI"):
+    with pytest.raises(ConfigError, match="DATABASE_URL"):
         Settings.from_env()
 
 
 def test_settings_accept_valid_environment(monkeypatch):
-    monkeypatch.setenv("NEO4J_URI", "bolt://localhost:7687")
-    monkeypatch.setenv("NEO4J_USER", "neo4j")
-    monkeypatch.setenv("NEO4J_PASSWORD", "secret")
+    monkeypatch.setenv("DATABASE_URL", VALID_DATABASE_URL)
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.delenv("CORS_ORIGINS", raising=False)
     monkeypatch.delenv("PORT", raising=False)
 
     settings = Settings.from_env()
 
-    assert settings.neo4j_uri == "bolt://localhost:7687"
+    assert settings.database_url == VALID_DATABASE_URL
     assert settings.gemini_api_key is None
     assert settings.cors_origins == ("*",)
     assert settings.port == 8000
@@ -46,21 +47,29 @@ def test_settings_accept_valid_environment(monkeypatch):
 
 
 def test_gemini_key_is_not_exposed_in_settings_repr(monkeypatch):
-    monkeypatch.setenv("NEO4J_URI", "bolt://localhost:7687")
-    monkeypatch.setenv("NEO4J_USER", "neo4j")
-    monkeypatch.setenv("NEO4J_PASSWORD", "secret")
+    monkeypatch.setenv("DATABASE_URL", VALID_DATABASE_URL)
     monkeypatch.setenv("GEMINI_API_KEY", "gemini-secret")
 
     assert "gemini-secret" not in repr(Settings.from_env())
 
 
-def test_invalid_neo4j_uri_is_rejected(monkeypatch):
-    monkeypatch.setenv("NEO4J_URI", "http://localhost:7687")
-    monkeypatch.setenv("NEO4J_USER", "neo4j")
-    monkeypatch.setenv("NEO4J_PASSWORD", "secret")
+def test_valid_database_url_is_accepted():
+    value = "postgresql://user:password@localhost:5432/postgres"
+    assert parse_database_url(value) == value
 
-    with pytest.raises(ConfigError, match="NEO4J_URI"):
-        Settings.from_env()
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "sqlite:///local.db",
+        "postgresql://db.example.com:5432/postgres",
+        "postgresql://user@localhost:5432/postgres",
+        "postgresql://user:password@localhost:5432/",
+    ],
+)
+def test_invalid_database_urls_are_rejected(value):
+    with pytest.raises(ConfigError):
+        parse_database_url(value)
 
 
 def test_cors_origin_parsing():
@@ -90,9 +99,9 @@ def test_port_validation():
 
 def test_configuration_error_returns_503(monkeypatch):
     def fail_to_connect():
-        raise ConfigError("Missing required environment variables: NEO4J_URI.")
+        raise ConfigError("Missing required environment variable: DATABASE_URL.")
 
-    monkeypatch.setattr(main, "get_driver", fail_to_connect)
+    monkeypatch.setattr(main, "get_planning_repository", fail_to_connect)
 
     response = client.post(
         "/plan-trip",
@@ -106,4 +115,4 @@ def test_configuration_error_returns_503(monkeypatch):
     )
 
     assert response.status_code == 503
-    assert "NEO4J_URI" in response.json()["detail"]
+    assert "DATABASE_URL" in response.json()["detail"]

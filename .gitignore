@@ -26,3 +26,7 @@ Thumbs.db
 # Local build output
 build/
 dist/
+
+# Supabase CLI local state
+supabase/.temp/
+.supabase/
