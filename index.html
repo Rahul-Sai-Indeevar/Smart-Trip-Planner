@@ -218,7 +218,7 @@
             document.getElementById('results').innerHTML = '';
 
             try {
-                const response = await fetch('http://127.0.0.1:8000/plan-trip', {
+                const response = await fetch('/plan-trip', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(data)
@@ -352,7 +352,7 @@
             panel.style.display = 'block'; // Show panel immediately
 
             try {
-                const response = await fetch(`http://127.0.0.1:8000/location-info/${locationName}`);
+                const response = await fetch(`/location-info/${locationName}`);
                 const data = await response.json();
 
                 document.getElementById('info-desc').innerText = data.description;
@@ -371,7 +371,7 @@
             document.getElementById('ai-btn').style.display = 'none'; // Hide button while loading
 
             try {
-                const response = await fetch('http://127.0.0.1:8000/generate-itinerary', {
+                const response = await fetch('/generate-itinerary', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(currentGeneratedPlan)

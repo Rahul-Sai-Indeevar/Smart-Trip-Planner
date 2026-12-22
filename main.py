@@ -2,6 +2,7 @@ import os
 import traceback
 import itertools
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from neo4j import GraphDatabase
 from dotenv import load_dotenv
@@ -12,13 +13,27 @@ load_dotenv()
 
 app = FastAPI()
 
+# CORS: restrict in production via CORS_ORIGINS env var (comma-separated), default allows all
+cors_origins_raw = os.getenv("CORS_ORIGINS", "*")
+allow_origins = ["*"] if cors_origins_raw == "*" else [o.strip() for o in cors_origins_raw.split(",")]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"], 
+    allow_origins=allow_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.get("/")
+async def serve_index():
+    return FileResponse("index.html")
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
 
 URI = os.getenv("NEO4J_URI")
 AUTH = (os.getenv("NEO4J_USER"), os.getenv("NEO4J_PASSWORD"))
@@ -217,4 +232,5 @@ def generate_itinerary(plan: dict):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    port = int(os.getenv("PORT", 8000))
+    uvicorn.run(app, host="0.0.0.0", port=port)
