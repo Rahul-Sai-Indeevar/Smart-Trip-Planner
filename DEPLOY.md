@@ -69,17 +69,21 @@ Current scripts are prototype tools: `data_pipeline.py` does not persist Wikiped
 
 ## Verify a deployment
 
-1. Locally run `python config.py` and `python -m pytest`.
+1. Locally run `python config.py` and `python -m pytest` (48 routing, budget, API and configuration tests).
 2. Open the deployed URL.
 3. Fill in source, destinations, days, budget and preference, then click **Plan My Trip**.
-4. Click a route marker to test location information.
-5. Click **Generate AI Day-by-Day Itinerary** to test Gemini integration.
-6. Confirm `/health` returns `{"status":"ok"}`.
+4. Confirm the response returns a plan in optimized order, a return leg to the source, and a total at or below the budget.
+5. Click a route marker to test location information.
+6. Click **Generate AI Day-by-Day Itinerary** to test Gemini integration.
+7. Confirm `/health` returns `{"status":"ok"}`.
 
 ## Troubleshooting
 
 - **503 with a configuration message:** one or more `NEO4J_*` variables are missing or invalid. Compare the platform environment variables with `.env.example`.
 - **CORS errors:** set `CORS_ORIGINS` to the deployed frontend origin (comma-separated for multiple origins), or leave it as `*` only during testing.
-- **500 on `/plan-trip`:** verify the Neo4j instance is reachable and seeded. Check the platform logs for the underlying error.
+- **404 `CITY_NOT_FOUND` or `NO_ROUTE`:** verify the seeded city names and transport edges, or relax `travel_modes`.
+- **422 `DATA_INCOMPLETE`:** the response names the city and missing field (coordinates, food cost or accommodation). Seed complete planning data for every destination.
+- **422 `BUDGET_TOO_LOW`:** the response includes `minimum_budget`; increase the budget or reduce days/destinations. No over-budget plan is returned.
+- **500 on `/plan-trip`:** the response deliberately omits internals. Check the platform logs; the underlying error is logged as `Unexpected error while planning a trip`. Verify the Neo4j instance is reachable and seeded.
 - **AI itinerary errors:** verify `GEMINI_API_KEY` is set and the configured Gemini model is available to your account.
 - **Health endpoint fails to start:** run `python config.py` locally with the same variables to see which setting is invalid.
