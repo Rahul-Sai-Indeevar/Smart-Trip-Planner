@@ -1,43 +1,54 @@
 import os
 import traceback
 import itertools
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from functools import lru_cache
+from pathlib import Path
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 from neo4j import GraphDatabase
-from dotenv import load_dotenv
 from fastapi.middleware.cors import CORSMiddleware
 from google import genai
 
-load_dotenv()
+from config import ConfigError, get_settings, parse_cors_origins, parse_port
 
 app = FastAPI()
 
-# CORS: restrict in production via CORS_ORIGINS env var (comma-separated), default allows all
-cors_origins_raw = os.getenv("CORS_ORIGINS", "*")
-allow_origins = ["*"] if cors_origins_raw == "*" else [o.strip() for o in cors_origins_raw.split(",")]
+# CORS: restrict in production via CORS_ORIGINS env var (comma-separated), default allows all.
+# Browsers reject credentialed wildcard CORS, so credentials stay off when origins are wildcarded.
+allow_origins = parse_cors_origins()
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allow_origins,
-    allow_credentials=True,
+    allow_credentials=allow_origins != ["*"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 
+@app.exception_handler(ConfigError)
+async def config_error_handler(_request: Request, exc: ConfigError):
+    return JSONResponse(status_code=503, content={"detail": str(exc)})
+
+
 @app.get("/")
 async def serve_index():
-    return FileResponse("index.html")
+    return FileResponse(Path(__file__).resolve().parent / "index.html")
 
 
 @app.get("/health")
 def health():
     return {"status": "ok"}
 
-URI = os.getenv("NEO4J_URI")
-AUTH = (os.getenv("NEO4J_USER"), os.getenv("NEO4J_PASSWORD"))
-driver = GraphDatabase.driver(URI, auth=AUTH)
+@lru_cache(maxsize=1)
+def get_driver():
+    """Create the Neo4j driver lazily so the app can boot for health checks and tests."""
+    settings = get_settings()
+    return GraphDatabase.driver(
+        settings.neo4j_uri,
+        auth=(settings.neo4j_user, settings.neo4j_password),
+    )
 
 class TripRequest(BaseModel):
     source: str
@@ -95,7 +106,7 @@ def get_destination_details(tx, destination, preference):
 @app.post("/plan-trip")
 def plan_trip(req: TripRequest):
     try:
-        with driver.session() as session:
+        with get_driver().session() as session:
             possible_orders = list(itertools.permutations(req.destinations))
             best_tsp_route = None
             lowest_travel_cost = float('inf')
@@ -171,6 +182,8 @@ def plan_trip(req: TripRequest):
                 "itinerary": trip_itinerary
             }
 
+    except (HTTPException, ConfigError):
+        raise
     except Exception as e:
         print("\n--- ERROR CAUGHT ---")
         traceback.print_exc()
@@ -180,7 +193,7 @@ def plan_trip(req: TripRequest):
 def get_location_info(location_name: str):
     # Fetch description directly from Neo4j (No ChromaDB!)
     query = "MATCH (l:Location {name: $name}) RETURN l.description AS desc"
-    with driver.session() as session:
+    with get_driver().session() as session:
         record = session.run(query, name=location_name).single()
         context = record["desc"] if record and record["desc"] else "No specific data found."
     
@@ -232,5 +245,5 @@ def generate_itinerary(plan: dict):
 
 if __name__ == "__main__":
     import uvicorn
-    port = int(os.getenv("PORT", 8000))
-    uvicorn.run(app, host="0.0.0.0", port=port)
+
+    uvicorn.run(app, host="0.0.0.0", port=parse_port())

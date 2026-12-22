@@ -1,64 +1,85 @@
 # Deployment Guide
 
-Your Smart Trip Planner is now ready to deploy as a single FastAPI service that serves both the backend API and the frontend UI.
+Smart Trip Planner is prepared to run as a single FastAPI service that serves both the backend API and the current frontend. The setup below is documented and ready to try, but it has **not yet been deployed or verified on a hosting provider**.
 
-## What changed
+For the target production architecture (Next.js on Vercel, FastAPI on Render/Railway, Neo4j Aura and Supabase), see [README.md](README.md).
 
-| File | Change |
-|------|--------|
-| `main.py` | Serves `index.html` at `/`, added `/health` endpoint, CORS now driven by `CORS_ORIGINS` env var, Uvicorn reads `PORT` from environment |
-| `index.html` | API fetch calls use relative paths (`/plan-trip`, `/location-info/`, `/generate-itinerary`) instead of hardcoded `http://127.0.0.1:8000` |
-| `Procfile` | Tells platforms like Render/Railway how to start the app |
-| `.env.example` | Template for environment variables (your real `.env` stays gitignored) |
+## What is prepared
 
-## Databases (already cloud-ready)
+| File | Purpose |
+|---|---|
+| `main.py` | Serves `index.html` at `/`, exposes `/health`, reads CORS and port settings from the environment, and creates the Neo4j driver lazily. |
+| `config.py` | Loads `.env` and validates `NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASSWORD`, optional Gemini key, `PORT` and `CORS_ORIGINS`. |
+| `index.html` | Calls the API with relative URLs (`/plan-trip`, `/location-info/`, `/generate-itinerary`). |
+| `requirements.txt` / `requirements-dev.txt` / `requirements-data.txt` | Pinned runtime, test and data-pipeline dependencies. |
+| `.env.example` | Template for environment variables; the real `.env` is gitignored. |
+| `.python-version` | Records the verified Python version (3.13.3). |
+| `Procfile` | Starts Uvicorn with the platform-assigned `$PORT`. |
 
-- **Neo4j:** You're already using Neo4j AuraDB (cloud). Just move the credentials from your local `.env` into the platform's environment variables.
-- **ChromaDB:** Removed from the running app (it was local-only and unused by `main.py`). If you want vector search later, migrate to a managed vector DB.
-- **Gemini API:** Add `GEMINI_API_KEY` to the platform environment variables.
+## Databases and external services
 
-## Option A — Render (recommended, simplest)
+- **Neo4j:** Use a local instance or Neo4j AuraDB. Move the credentials into the hosting platform's environment variables.
+- **ChromaDB:** Not used by the running application. It is only created by the optional local `seed_rag.py` script.
+- **Gemini:** Optional. Add `GEMINI_API_KEY` to enable AI descriptions and itineraries; without it, the app falls back to stored text or a setup message.
 
-1. Push your code to a GitHub repository (make sure `.env` is in `.gitignore` — it already is).
-2. In Render, create a **Web Service** and connect your repo.
-3. Set these values:
+## Option A — Render (recommended for the single-service prototype)
+
+1. Push the code to GitHub (confirm `.env` is not tracked).
+2. In Render, create a **Web Service** and connect the repository.
+3. Use:
    - **Runtime:** Python 3
    - **Build Command:** `pip install -r requirements.txt`
-   - **Start Command:** `uvicorn main:app --host 0.0.0.0 --port $PORT` (or let the Procfile handle it)
-4. Add **Environment Variables** in the Render dashboard:
-   - `NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASSWORD` (your AuraDB creds)
-   - `GEMINI_API_KEY`
-   - `CORS_ORIGINS=https://your-app.onrender.com` (optional, restricts CORS to your domain)
-5. Deploy. Render will assign a URL like `https://your-app.onrender.com`.
+   - **Start Command:** `uvicorn main:app --host 0.0.0.0 --port $PORT` (or let the `Procfile` handle it)
+4. Add environment variables in the Render dashboard:
+   - `NEO4J_URI`
+   - `NEO4J_USER`
+   - `NEO4J_PASSWORD`
+   - `GEMINI_API_KEY` (optional)
+   - `CORS_ORIGINS=https://your-app.onrender.com` (recommended in production; `*` is for local testing)
+5. Deploy. Render provides a URL such as `https://your-app.onrender.com`.
+
+Free instances may sleep after inactivity, so the first request can be slow.
 
 ## Option B — Railway
 
-1. Connect your GitHub repo to Railway.
+1. Connect the GitHub repository to Railway.
 2. Add the same environment variables listed above.
-3. Railway auto-detects the `Procfile` and deploys.
+3. Railway can auto-detect the `Procfile`; otherwise set the start command to `uvicorn main:app --host 0.0.0.0 --port $PORT`.
 
 ## Seed the cloud database
 
-Once deployed, run the seed scripts against your AuraDB instance (from your local machine or a shell on the platform):
+Run seed scripts from your machine with a `.env` pointing at the target Neo4j instance.
 
 ```bash
 pip install -r requirements.txt
+python config.py
 python seed_db.py
-python data_pipeline.py   # optional: adds more cities + Wikipedia scraping
 ```
 
-If you still want ChromaDB RAG data, run `python seed_rag.py` locally (it writes to `./chroma_db`), but note `main.py` currently reads city descriptions from Neo4j, not ChromaDB.
+> **Warning:** `seed_db.py` clears all nodes and relationships in the configured Neo4j database before inserting demo data. Use it only with a demo/empty database, never against data you want to keep.
 
-## Test it
+Optional enrichment needs the data dependencies and internet access:
 
-1. Open your deployed URL (e.g., `https://your-app.onrender.com`).
-2. Fill in source, destinations, days, budget, and preference.
-3. Click **Plan My Trip** — the frontend now calls your deployed backend via relative paths.
-4. Click a map marker to test the location-info endpoint.
+```bash
+pip install -r requirements-data.txt
+python data_pipeline.py   # adds more cities, placeholder hotels/activities and routes
+```
+
+Current scripts are prototype tools: `data_pipeline.py` does not persist Wikipedia descriptions, and `seed_rag.py` only writes local Chroma data that the app does not query.
+
+## Verify a deployment
+
+1. Locally run `python config.py` and `python -m pytest`.
+2. Open the deployed URL.
+3. Fill in source, destinations, days, budget and preference, then click **Plan My Trip**.
+4. Click a route marker to test location information.
 5. Click **Generate AI Day-by-Day Itinerary** to test Gemini integration.
+6. Confirm `/health` returns `{"status":"ok"}`.
 
 ## Troubleshooting
 
-- **CORS errors:** Set `CORS_ORIGINS=https://your-deployed-domain.com` in platform env vars, or leave it `*` during testing.
-- **500 on `/plan-trip`:** Verify Neo4j credentials are set and the AuraDB instance is running; check that you've seeded the database.
-- **AI itinerary errors:** Verify `GEMINI_API_KEY` is set on the platform.
+- **503 with a configuration message:** one or more `NEO4J_*` variables are missing or invalid. Compare the platform environment variables with `.env.example`.
+- **CORS errors:** set `CORS_ORIGINS` to the deployed frontend origin (comma-separated for multiple origins), or leave it as `*` only during testing.
+- **500 on `/plan-trip`:** verify the Neo4j instance is reachable and seeded. Check the platform logs for the underlying error.
+- **AI itinerary errors:** verify `GEMINI_API_KEY` is set and the configured Gemini model is available to your account.
+- **Health endpoint fails to start:** run `python config.py` locally with the same variables to see which setting is invalid.

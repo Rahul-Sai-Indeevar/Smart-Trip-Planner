@@ -1,6 +1,7 @@
-fastapi
-uvicorn
-pydantic
-neo4j
-google-genai
-python-dotenv
+# Runtime dependencies (pinned to the versions verified on Python 3.13)
+fastapi==0.135.2
+uvicorn==0.42.0
+pydantic==2.12.5
+neo4j==6.2.0
+google-genai==2.14.0
+python-dotenv==1.2.1
