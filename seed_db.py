@@ -77,6 +77,10 @@ class GraphSeeder:
             MERGE (l)-[:HAS_HOTEL]->(h)
             """
             hotels = [
+                {"loc_name": "Hyderabad", "hotel_name": "Deccan Inn", "type": "Budget", "cost": 900},
+                {"loc_name": "Hyderabad", "hotel_name": "Charminar Grand", "type": "Luxury", "cost": 2800},
+                {"loc_name": "Chennai", "hotel_name": "Chennai Budget Stay", "type": "Budget", "cost": 900},
+                {"loc_name": "Chennai", "hotel_name": "Marina Hotel", "type": "Luxury", "cost": 2600},
                 {"loc_name": "Ooty", "hotel_name": "Backpacker Hostel Ooty", "type": "Budget", "cost": 500},
                 {"loc_name": "Ooty", "hotel_name": "Tea Estate Resort", "type": "Luxury", "cost": 5000},
                 {"loc_name": "Port Blair", "hotel_name": "SeaShell Resort", "type": "Luxury", "cost": 8000},
@@ -97,6 +101,8 @@ class GraphSeeder:
             MERGE (l)-[:HAS_ACTIVITY]->(a)
             """
             activities = [
+                {"loc_name": "Hyderabad", "activity_name": "Charminar Heritage Walk", "tags": ["historical", "culture"], "cost": 200, "duration": 2},
+                {"loc_name": "Hyderabad", "activity_name": "Hussain Sagar Lake Walk", "tags": ["scenery", "relaxation"], "cost": 0, "duration": 2},
                 {"loc_name": "Port Blair", "activity_name": "Havelock Scuba Diving", "tags": ["adventure", "water"], "cost": 3500, "duration": 3},
                 {"loc_name": "Port Blair", "activity_name": "Cellular Jail Tour", "tags": ["historical", "culture"], "cost": 50, "duration": 2},
                 {"loc_name": "Port Blair", "activity_name": "Radhanagar Beach Sunset", "tags": ["scenery", "relaxation"], "cost": 0, "duration": 2},

@@ -1,0 +1,178 @@
+"""Pydantic request and response schemas for the planning API."""
+
+from __future__ import annotations
+
+from enum import Enum
+from typing import Annotated
+
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
+
+
+MAX_DESTINATIONS = 8
+MAX_DAYS = 60
+MAX_BUDGET = 1_000_000_000
+
+
+class TransportMode(str, Enum):
+    FLIGHT = "FLIGHT"
+    TRAIN = "TRAIN"
+    FERRY = "FERRY"
+    BUS = "BUS"
+    ROAD = "ROAD"
+
+
+MODE_LABELS = {
+    TransportMode.FLIGHT: "Flight",
+    TransportMode.TRAIN: "Train",
+    TransportMode.FERRY: "Ferry",
+    TransportMode.BUS: "Bus",
+    TransportMode.ROAD: "Road",
+}
+
+
+def _clean_modes(value):
+    if value is None:
+        return []
+    if isinstance(value, str):
+        value = [value]
+    if not isinstance(value, (list, tuple)):
+        return value
+    cleaned = []
+    for item in value:
+        if isinstance(item, TransportMode):
+            cleaned.append(item)
+        elif isinstance(item, str):
+            text = item.strip().upper()
+            if text:
+                cleaned.append(text)
+        else:
+            cleaned.append(item)
+    return cleaned
+
+
+CityName = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=100),
+]
+
+
+class TripRequest(BaseModel):
+    source: CityName
+    destinations: list[CityName] = Field(min_length=1, max_length=MAX_DESTINATIONS)
+    days: int = Field(ge=1, le=MAX_DAYS)
+    budget: int = Field(ge=1, le=MAX_BUDGET)
+    preference: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=50),
+    ] = "any"
+    travel_modes: list[TransportMode] = Field(
+        default_factory=list,
+        description="Allowed transport modes. An empty list allows every mode.",
+    )
+    return_to_source: bool = Field(
+        default=True,
+        description="Include a final leg back to the source city.",
+    )
+
+    @field_validator("travel_modes", mode="before")
+    @classmethod
+    def normalize_travel_modes(cls, value):
+        return _clean_modes(value)
+
+    @field_validator("travel_modes")
+    @classmethod
+    def deduplicate_travel_modes(cls, value: list[TransportMode]) -> list[TransportMode]:
+        return list(dict.fromkeys(value))
+
+    @model_validator(mode="after")
+    def validate_city_selection(self) -> "TripRequest":
+        destination_keys = [city.casefold() for city in self.destinations]
+        if len(set(destination_keys)) != len(destination_keys):
+            raise ValueError("destinations must not contain duplicates")
+        if self.source.casefold() in destination_keys:
+            raise ValueError("source must not also be listed as a destination")
+        if self.days < len(self.destinations):
+            raise ValueError("days must be at least the number of destinations")
+        return self
+
+
+class LegOut(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    from_city: str = Field(alias="from")
+    from_lat: float | None
+    from_lon: float | None
+    to: str
+    to_lat: float | None
+    to_lon: float | None
+    mode: TransportMode
+    cost: int
+    time_mins: int
+
+
+class RouteOut(BaseModel):
+    legs: list[LegOut]
+    travel_cost: int
+    travel_time_mins: int
+
+
+class HotelOut(BaseModel):
+    name: str
+    type: str | None = None
+    cost: int
+
+
+class ActivityOut(BaseModel):
+    name: str
+    cost: int
+    tags: list[str] = Field(default_factory=list)
+
+
+class ItineraryStopOut(BaseModel):
+    city: str
+    days: int
+    nights: int
+    accommodation: HotelOut
+    activities: list[ActivityOut]
+    city_cost: int
+
+
+class BudgetBreakdownOut(BaseModel):
+    requested: int
+    transport: int
+    accommodation: int
+    food: int
+    activities: int
+    contingency: int
+    total: int
+    remaining: int
+    minimum_required: int
+
+
+class TripOptionOut(BaseModel):
+    id: str
+    label: str
+    recommended: bool = False
+    modes: list[TransportMode]
+    total_cost: int
+    total_time_mins: int
+    budget: BudgetBreakdownOut
+    travel_route: RouteOut
+    itinerary: list[ItineraryStopOut]
+
+
+class TripPlanResponse(BaseModel):
+    message: str
+    total_cost: int
+    budget: BudgetBreakdownOut
+    travel_route: RouteOut
+    itinerary: list[ItineraryStopOut]
+    recommended_option_id: str
+    options: list[TripOptionOut]
