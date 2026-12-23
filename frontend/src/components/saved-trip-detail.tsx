@@ -13,7 +13,7 @@ import {
   Share2,
   Trash2,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useAuth } from "@/components/auth-provider";
 import { TripViewer } from "@/components/trip-viewer";
@@ -38,6 +38,7 @@ export function SavedTripDetail() {
   const invalidId = !UUID_PATTERN.test(tripId);
 
   const [trip, setTrip] = useState<SavedTripRow | null>(null);
+  const signedInRef = useRef(false);
   const [loading, setLoading] = useState(configured && !invalidId);
   const [notFound, setNotFound] = useState(invalidId);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -51,10 +52,15 @@ export function SavedTripDetail() {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    if (!authLoading && configured && !user) {
-      router.replace(
-        `/login?next=${encodeURIComponent(`/trips/${tripId}`)}`,
-      );
+    if (!authLoading && user) {
+      signedInRef.current = true;
+    } else if (!authLoading && configured && !user) {
+      // Signing out returns home instead of opening the sign-in gate.
+      if (signedInRef.current) {
+        router.replace("/");
+      } else {
+        router.replace(`/login?next=${encodeURIComponent(`/trips/${tripId}`)}`);
+      }
     }
   }, [authLoading, configured, user, router, tripId]);
 

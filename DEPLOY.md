@@ -128,6 +128,7 @@ See [README.md](README.md) for environment variables, migrations and architectur
 - **`relation "public.location_images" ... does not exist`:** apply `0002_content_and_public_trips.sql`.
 - **Saved trips/shared links fail:** apply `0003_saved_trips.sql`; check `NEXT_PUBLIC_SUPABASE_URL` and anon key are set in the frontend deployment (redeploy after adding build-time env vars).
 - **Auth redirect errors:** add `<frontend-origin>/auth/callback` to Supabase Redirect URLs; ensure the frontend site URL matches.
+- **Magic link not received / “Too many attempts”:** Supabase's built-in email sender is rate-limited and not intended for production volume. Configure custom SMTP under Authentication → SMTP Settings, or use password sign-in while testing; then confirm `/auth/callback` completes.
 - **“Accounts need one more connection” / “Saving needs Supabase sign-in”:** the frontend was built without Supabase public env vars; add them in Vercel and redeploy.
 - **CORS errors:** set backend `CORS_ORIGINS` to exact frontend origin(s), comma-separated.
 - **Map/search blank or API failures:** confirm `NEXT_PUBLIC_API_BASE_URL` points to the deployed HTTPS backend and that backend CORS includes the frontend origin.

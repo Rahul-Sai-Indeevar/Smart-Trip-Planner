@@ -2,7 +2,7 @@
 
 AI-assisted, transport-aware multi-city trip planning for India. Explore destinations on an interactive map, plan a complete round trip from a starting city, compare budget-safe flight/train/ferry/bus/road alternatives, and save or share the itinerary.
 
-> **Project status:** Phases 0–2 complete; Phase 3 frontend implementation complete with build/typecheck/lint and browser smoke checks passing. Live Supabase **sign-in → save → reopen → public-share** verification is pending `frontend/.env.local` credentials. The app is not yet publicly deployed.
+> **Project status:** Phases 0–3 complete, including live hosted-Supabase Auth, guest-save resume, owner-only RLS, saved-trip management and public-share browser verification. Phase 4 (grounded AI and security hardening) is next. The app is not yet publicly deployed.
 >
 > _Last updated: 23 December 2026._
 
@@ -19,7 +19,7 @@ AI-assisted, transport-aware multi-city trip planning for India. Explore destina
 | Interactive map | Phase 3 | Pre-populated clustered map, map destination search, clickable marker/card details, photo carousel with attribution/licence/source links, public trip ideas, and **Add stop** / **Plan from here** actions. |
 | Planner | Phase 3 | Source/destination autocomplete, destination chips, date/days/budget controls, travel style, mode toggles, return-leg toggle, quick routes, browser geolocation fallback to the nearest catalogue hub, validation, minimum-budget retry and stale-plan warnings. |
 | Results | Phase 3 | Mode-coloured route lines, option comparison for all alternatives, budget breakdown, day allocation, itinerary details, save, share and JSON export. |
-| Accounts and sharing | Phase 3 (live auth verification pending) | Supabase Auth (magic link and password), owner-only `saved_trips` RLS, guest planning with sign-in only on save, post-login resume of pending saves, `/trips`, `/trips/[id]`, public/private sharing and anonymous `/shared/[token]` view. |
+| Accounts and sharing | Phase 3 (live verified) | Supabase Auth (magic link and password), owner-only `saved_trips` RLS, guest planning with sign-in only on save, post-login resume of pending saves, `/trips`, `/trips/[id]`, public/private sharing and anonymous `/shared/[token]` view. |
 | Themes and accessibility | Phase 3 | Light/dark/system themes with persisted preference and no flash, keyboard-friendly comboboxes/dialogs, focus handling, reduced-motion support and responsive mobile layouts. |
 | AI content | Working prototype | Gemini generates optional destination notes and a legacy day-by-day itinerary. Destination info loads without AI by default in the new UI and requests an optional note explicitly. Phase 4 covers grounded structured output and hardening. |
 | Deployment | Prepared, not deployed | Split deployment target: Next.js on Vercel, FastAPI on Render/Railway, Supabase PostgreSQL/Auth. See [DEPLOY.md](DEPLOY.md). |
@@ -31,7 +31,10 @@ AI-assisted, transport-aware multi-city trip planning for India. Explore destina
 - Browser smoke tests passed for landing, light/dark themes, clustered/searchable map, destination panel fast load with attribution/public trips, adding stops, quick routes, mode toggles, planning, budget-too-low recovery with one-click minimum budget retry, all route options, mode-coloured polylines fitting the map viewport, JSON export, guest save sign-in prompt, mobile layout without horizontal overflow, and reduced-motion emulation.
 - Unconfigured auth-facing pages (`/trips`, `/trips/[id]`, `/shared/[token]`) show clear Supabase configuration states.
 - Migration `0003_saved_trips.sql` was applied to the hosted Supabase project; live checks confirmed `public.saved_trips`, `public.shared_trips` and owner-only policies exist.
-- **Still pending:** full live verification of magic-link/password auth, guest-save resume, owner-only RLS behavior through the browser, saved-trip list/detail/edit/delete, public share toggle and anonymous shared-trip page. This requires `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in `frontend/.env.local`.
+- Live hosted-Supabase browser verification passed for password sign-in, guest plan → save → sign-in → restored save dialog, saving and reopening `/trips/[id]`, persisted route-option selection, `/trips` listing on desktop, public/private toggle, anonymous `/shared/<token>` read-only view and immediate share revocation after making a trip private. Test users and trips were removed after verification.
+- Live RLS checks passed with two authenticated users and anonymous requests: another user could not read, update, delete or spoof-insert an owner's trip; anonymous requests could not read `saved_trips`; public shares exposed only through `shared_trips` without `user_id`.
+- Signing out from `/trips` or `/trips/[id]` returns home cleanly; direct signed-out visits still redirect to sign-in with a `next` destination.
+- Magic-link request UI, rate-limit error handling and invalid `/auth/callback` recovery were verified. A full emailed magic-link click-through remains a deployment check because Supabase's hosted default email sender is rate-limited (use a real inbox or custom SMTP).
 
 ## Architecture
 
@@ -259,7 +262,7 @@ Errors are returned with non-sensitive messages; provider exception details are 
 - Budget allocation treats each allocated destination day as one night and does not subtract travel time from requested days.
 - Static prices are illustrative estimates, not availability or booking quotes.
 - AI output is not yet grounded/structured/sanitised and legacy itinerary HTML is injected directly; Phase 4 addresses grounding, structured components, rate limits and security headers.
-- Phase 3 live Auth/RLS/share browser verification awaits local Supabase frontend credentials.
+- Phase 3 live Auth/RLS/share verification passed with real Supabase credentials. Magic-link email delivery should be re-checked on staging with custom SMTP or a real inbox, since the hosted default sender is rate-limited.
 
 ## Action plan
 
@@ -285,7 +288,7 @@ Errors are returned with non-sensitive messages; provider exception details are 
 - [x] Wikimedia Commons photo pipeline with attribution/licence cache and free-licence filtering; demo public trips.
 - [x] Live verification of Tamil Nadu circuit, Andaman flight/ferry comparison and content endpoints.
 
-### Phase 3 — Frontend, map experience and authentication — Implementation complete, live auth verification pending
+### Phase 3 — Frontend, map experience and authentication — Done
 
 - [x] Migrate to Next.js + TypeScript + Tailwind CSS + Framer Motion, retaining Leaflet through React Leaflet.
 - [x] Build `/`, `/login`, `/plan`, `/trips`, `/trips/[id]`, `/shared/[token]` and `/auth/callback`.
@@ -297,9 +300,9 @@ Errors are returned with non-sensitive messages; provider exception details are 
 - [x] Route alternatives, mode-coloured map lines, budget breakdown, day allocation, save/share/export and minimum-budget retry.
 - [x] Supabase Auth integration, owner-only RLS migration, guest planning with sign-in only on save and pending-save resume flow.
 - [x] Frontend typecheck/lint/build plus browser smoke coverage on desktop/mobile and unconfigured auth states.
-- [ ] Live verification with Supabase frontend credentials: magic-link/password sign-in, guest save resume, owner-only RLS, saved-trip reopen/edit/delete and public share.
+- [x] Live verification with Supabase frontend credentials: password sign-in, guest save resume, owner-only RLS, saved-trip reopen/edit/delete, public share/revocation and signed-out redirects. Magic-link request/error UI and callback recovery verified; emailed-link click-through remains a deployment check due default email rate limits.
 
-**Exit criteria:** a new user can discover a place on the map, sign in, plan within budget, compare transport modes, save the trip and reopen it on desktop and mobile. Almost all is implemented and smoke-tested; the live sign-in/save/share pass needs Supabase keys in `frontend/.env.local`.
+**Exit criteria:** met — discover a place on the map, sign in, plan within budget, compare transport modes, save the trip, share it and reopen it. Add an emailed magic-link click-through check on staging or with SMTP configured.
 
 ### Phase 4 — Grounded AI and security
 

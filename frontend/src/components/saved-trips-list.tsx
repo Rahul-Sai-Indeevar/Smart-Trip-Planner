@@ -13,7 +13,7 @@ import {
   Share2,
   Trash2,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useAuth } from "@/components/auth-provider";
 import { ModeIcon } from "@/components/mode-icon";
@@ -32,10 +32,19 @@ export function SavedTripsList() {
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const signedInRef = useRef(false);
 
   useEffect(() => {
-    if (!loading && configured && !user) {
-      router.replace(`/login?next=${encodeURIComponent("/trips")}`);
+    if (!loading && user) {
+      signedInRef.current = true;
+    } else if (!loading && configured && !user) {
+      // Signing out from the header should return home, not bounce straight
+      // into a login prompt; unauthenticated visits still go to sign-in.
+      if (signedInRef.current) {
+        router.replace("/");
+      } else {
+        router.replace(`/login?next=${encodeURIComponent("/trips")}`);
+      }
     }
   }, [loading, configured, user, router]);
 
