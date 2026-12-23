@@ -6,21 +6,29 @@ Smart Trip Planner is ready to deploy as **two services plus Supabase**:
 - **Backend:** FastAPI `main.py` on Render or Railway
 - **Data/Auth:** hosted Supabase PostgreSQL + Auth
 
-The setup below is documented and locally verified, but it has **not yet been deployed or verified on a hosting provider**.
+The setup below is documented and locally verified (backend/frontend tests, hosted-PostgreSQL integration tests, Playwright journeys, CI/deploy YAML parsing, and local smoke with both Gemini and fallback). It has **not yet been deployed or verified on a hosting provider**: no Vercel/Render credentials or CLIs were available in the build environment, so public URLs and hosted Actions runs remain pending.
 
 ## Files and components
 
 | File | Purpose |
 |---|---|
-| `main.py` | FastAPI API: `/health`, `/locations`, `/location-info/{name}` (`include_ai` optional and auth-gated), `/public-trips`, `/plan-trip`, structured `/ai/itinerary` (plus deprecated `/generate-itinerary` alias), static images, security headers, and root metadata/`307` redirect. |
+| `main.py` | FastAPI API: `/health` liveness, `/ready` database readiness, `/locations`, `/location-info/{name}` (`include_ai` optional and auth-gated), `/public-trips`, `/plan-trip`, structured `/ai/itinerary` (plus deprecated `/generate-itinerary` alias), static images, structured JSON request logs with `X-Request-ID`, security headers, and root metadata/`307` redirect. |
 | `config.py` | Loads `.env` and validates `DATABASE_URL`, optional Gemini settings/AI limits, Supabase bearer verification settings, `PORT` and `CORS_ORIGINS`. |
-| `planner/` | Routing, budgeting, schemas, repository, service, auth verification (`auth.py`) and grounded structured Gemini handling (`ai.py`). |
+| `planner/` | Routing, budgeting, schemas, repository (including readiness `ping`), service, auth verification (`auth.py`) and grounded structured Gemini handling (`ai.py`). |
 | `frontend/` | Next.js App Router frontend (map, destination panel, planner, results, saved/shared trips, auth, themes). |
+| `frontend/src/**/*.test.{ts,tsx}`, `frontend/vitest.config.mts` | Vitest/jsdom unit and React component tests for utilities, API client and `AiItineraryGuide`. |
+| `frontend/tests/e2e/`, `frontend/playwright.config.ts` | Playwright guest/mobile journeys plus opt-in authenticated save/delete and grounded-guide journeys. |
 | `supabase/migrations/0001_initial_catalogue.sql` | Planning catalogue tables, constraints, indexes and read-only RLS. |
 | `supabase/migrations/0002_content_and_public_trips.sql` | Adds attributed `location_images`, `public_trips` and `public_trip_stops` with RLS. |
-| `supabase/migrations/0003_saved_trips.sql` | Adds `saved_trips` with owner-only RLS, `updated_at` trigger and the `shared_trips` public-rows-only view. |
+| `supabase/migrations/0003_saved_trips.sql` | Adds `saved_trips` with owner-only RLS policies, indexes, `updated_at` trigger and the `shared_trips` public-rows-only view. |
 | `seed_data.py` / `seed_db.py` | Validated 20-city catalogue and idempotent non-destructive seeder. |
 | `image_pipeline.py` / `supabase/seed/location_images.json` | Wikimedia Commons attribution pipeline and checked-in cache. |
+| `.github/workflows/ci.yml` | CI: backend tests (+ opt-in transactional hosted DB integration), frontend typecheck/lint/Vitest/build, and optional browser e2e when Supabase repository secrets exist. |
+| `.github/workflows/deploy.yml` | Post-CI production deploy: triggers Render deploy hook and Vercel production CLI when deploy secrets exist; skips with a clear message otherwise. |
+| `.github/workflows/smoke.yml` | Scheduled (every 30 minutes) and manual `scripts/post_deploy_smoke.py` run when `SMOKE_API_URL`/`SMOKE_WEB_URL` repository variables exist. |
+| `scripts/post_deploy_smoke.py` | Stdlib smoke script: liveness/readiness, public catalogue/fast info, auth gating, safe 404, planning within budget, frontend security headers, optional signup/sign-in, AI grounded/fallback checks, save/reopen/publish/anonymous-share/RLS checks and cleanup. |
+| `render.yaml` | Render Blueprint for the FastAPI service (Python 3.13, free plan, `/health` check, `sync: false` secret prompts). |
+| `tests/test_postgres_integration.py` | Opt-in integration tests against hosted PostgreSQL: catalogue/repository snapshot, schema/RLS/policies/indexes/shared-view metadata, and owner-only saved-trip RLS in a rolled-back transaction. |
 | `.env.example` / `frontend/.env.example` | Environment variable templates; real `.env` files are gitignored. |
 | `Procfile` | Starts Uvicorn using the platform-provided `$PORT`. |
 
@@ -30,6 +38,39 @@ The setup below is documented and locally verified, but it has **not yet been de
 - **Google Gemini (optional):** set `GEMINI_API_KEY` on the backend to enable grounded AI guides and optional destination notes. `GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`; set a model supporting `generateContent` for your account. Gemini is only called server-side, uses a minimal JSON response schema, and responses are strictly validated. Without a key, failed calls or exhausted quotas, deterministic planner fallbacks still show trusted route days, stays, activities and stored source links.
 - **AI controls (optional backend env):** `GEMINI_TIMEOUT_SECONDS` (default 12, bounds 0.5–60), `AI_CACHE_TTL_SECONDS` (3600), `AI_RATE_LIMIT_REQUESTS` (12/user), `AI_IP_RATE_LIMIT_REQUESTS` (60/IP), `AI_RATE_LIMIT_WINDOW_SECONDS` (300), `AI_DAILY_QUOTA` (25 provider calls/user/UTC day) and `SUPABASE_AUTH_TIMEOUT_SECONDS` (5). These limits are in-process; a multi-instance deployment would need shared storage.
 - **Wikimedia Commons (seed-time only):** seeding uses the checked-in cache; runtime does not call Commons.
+
+## 0. CI/CD, environments and repository configuration
+
+Workflows are committed under `.github/workflows/`:
+
+1. **`CI`** runs on every push to `main` and pull request:
+   - **backend:** Python from `.python-version`, `pip install -r requirements-dev.txt`, byte-compile check, `python -m pytest -q`; then the opt-in hosted PostgreSQL integration tests if the `DATABASE_URL` secret exists (the workflow skips with a notice otherwise). Never commit `.env`.
+   - **frontend:** Node 22, `npm ci`, `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` with placeholder public env values (no real secrets needed for build/component checks).
+   - **e2e:** runs only when `DATABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` secrets are configured. It starts the real API/frontend, installs Chromium and runs Playwright. Authenticated specs additionally need `E2E_EMAIL`/`E2E_PASSWORD` (disposable test account); live AI generation in e2e is off unless you opt in locally with `E2E_TEST_AI=1`.
+2. **`Deploy`** triggers via `workflow_run` after `CI` succeeds on `main` (or manually via `workflow_dispatch`). It runs the Render deploy hook and builds/deploys the Vercel production frontend. If deploy secrets are absent it skips that provider with a clear message instead of failing; configure the secrets below and protect the GitHub `main` branch so checks must pass before merge.
+3. **`Smoke`** runs on a 30-minute schedule and manual dispatch when `SMOKE_API_URL` and `SMOKE_WEB_URL` variables are set. It runs `scripts/post_deploy_smoke.py`; optional smoke-account secrets enable the authenticated save/share/AI checks.
+
+Configure repository **secrets** (Settings → Secrets and variables → Actions → Secrets; never commit values):
+
+| Secret | Used by | Notes |
+|---|---|---|
+| `DATABASE_URL` | CI backend integration/e2e | Hosted Supabase PostgreSQL connection string. Used only server-side; integration tests roll back writes. |
+| `NEXT_PUBLIC_SUPABASE_URL` | CI e2e | Supabase project URL (public value; stored as a secret because the e2e env block treats Supabase config as a group). Also set `NEXT_PUBLIC_SUPABASE_URL` as a repository variable for Deploy/Smoke (see below). |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | CI e2e, Deploy frontend build, Smoke | Publishable/anon key only, never service-role. |
+| `RENDER_DEPLOY_HOOK_URL` | Deploy | Render service → Settings → Deploy Hook URL. |
+| `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | Deploy | Vercel account token and project identifiers from `vercel link`/project settings. |
+| `E2E_EMAIL`, `E2E_PASSWORD` | CI e2e (optional) | Confirmed disposable test account for authenticated browser specs. |
+| `SMOKE_EMAIL`, `SMOKE_PASSWORD` | Smoke (optional) | Confirmed test account for authenticated smoke checks. Prefer a dedicated staging/prod test account; the script deletes the trip it creates. |
+
+Configure repository **variables** (Settings → Secrets and variables → Actions → Variables):
+
+| Variable | Used by | Value |
+|---|---|---|
+| `NEXT_PUBLIC_API_BASE_URL` | Deploy | Public API origin, e.g. `https://smart-trip-planner-api.onrender.com` (must match backend CORS). |
+| `NEXT_PUBLIC_SUPABASE_URL` | Deploy, Smoke | Public Supabase project URL. |
+| `SMOKE_API_URL`, `SMOKE_WEB_URL` | Smoke | Public API and frontend origins once deployed; leave unset to keep the scheduled workflow skipped. |
+
+Staging and production should use **separate Supabase projects (or at least separate databases/keys) and separate Vercel/Render environments**, with their own values. Use GitHub Environments or provider environment groups if you need approvals/restricted secrets. Backend secrets (`DATABASE_URL`, `SUPABASE_ANON_KEY`, `GEMINI_API_KEY`) must never be exposed as `NEXT_PUBLIC_*` frontend variables. CORS on staging/production should list only that environment's exact frontend origin(s), not `*`.
 
 ## 1. Prepare Supabase
 
@@ -59,11 +100,11 @@ The setup below is documented and locally verified, but it has **not yet been de
 ### Render
 
 1. Push the repository to GitHub (confirm `.env`, `frontend/.env.local` and `frontend/.next` are not tracked).
-2. In Render create a **Web Service** connected to the repository.
+2. In Render create a **Web Service** connected to the repository, or use **New → Blueprint** with the committed `render.yaml`. The Blueprint sets the free plan, Python 3.13, `/health` health check and prompts for `sync: false` variables.
 3. Use:
-   - **Runtime:** Python 3
+   - **Runtime:** Python 3.13
    - **Build Command:** `pip install -r requirements.txt`
-   - **Start Command:** `uvicorn main:app --host 0.0.0.0 --port $PORT` (or the `Procfile`)
+   - **Start Command:** `uvicorn main:app --host 0.0.0.0 --port $PORT --no-access-log` (or the `Procfile`). `--no-access-log` avoids duplicate plain-text Uvicorn access lines containing query strings; the app emits structured JSON access logs instead.
 4. Environment variables:
    - `DATABASE_URL` — Supabase session pooler URI with SSL.
    - `SUPABASE_URL` — Supabase project URL (server-side bearer verification for AI).
@@ -73,13 +114,14 @@ The setup below is documented and locally verified, but it has **not yet been de
    - Optional AI bounds: `GEMINI_TIMEOUT_SECONDS`, `AI_CACHE_TTL_SECONDS`, `AI_RATE_LIMIT_REQUESTS`, `AI_IP_RATE_LIMIT_REQUESTS`, `AI_RATE_LIMIT_WINDOW_SECONDS`, `AI_DAILY_QUOTA`, `SUPABASE_AUTH_TIMEOUT_SECONDS`.
    - `CORS_ORIGINS=https://<your-frontend-origin>` — comma-separated list; avoid `*` in production.
    - `FRONTEND_URL=https://<your-frontend-origin>` — makes the API root `307` redirect to the frontend.
-5. Deploy and note the backend URL, e.g. `https://smart-trip-planner-api.onrender.com`. Check `/health` includes security headers, and unauthenticated `POST /ai/itinerary` returns `401 AUTH_REQUIRED`.
+5. Deploy and note the backend URL, e.g. `https://smart-trip-planner-api.onrender.com`. Check `/health` returns `{"status":"ok"}`, `/ready` returns `{"status":"ready","checks":{"database":"ok"}}`, responses include security headers and `X-Request-ID`, and unauthenticated `POST /ai/itinerary` returns `401 AUTH_REQUIRED`.
+6. Copy the Render **Deploy Hook URL** into the GitHub `RENDER_DEPLOY_HOOK_URL` secret so `.github/workflows/deploy.yml` can trigger deploys after CI passes. Use `/health` as the Render health check (keep it cheap and independent of the database); monitor `/ready` externally so a database outage is visible without causing restart loops.
 
 ### Railway
 
 1. Connect the GitHub repository.
 2. Add the same environment variables as above.
-3. Railway can use the `Procfile`; otherwise set the start command to `uvicorn main:app --host 0.0.0.0 --port $PORT`.
+3. Railway can use the `Procfile`; otherwise set the start command to `uvicorn main:app --host 0.0.0.0 --port $PORT --no-access-log`.
 
 Free Render instances may sleep after inactivity, so the first request may be slow.
 
@@ -96,11 +138,12 @@ Free Render instances may sleep after inactivity, so the first request may be sl
 5. Deploy and note the frontend URL.
 6. Return to the backend service and set `FRONTEND_URL` and `CORS_ORIGINS` to the final frontend origin; redeploy if needed.
 7. Update Supabase Auth URL configuration with the final `<frontend-url>/auth/callback`.
+8. Set GitHub repository **variables** `NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, and (after rollout) `SMOKE_API_URL`/`SMOKE_WEB_URL`; set **secrets** `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`. This enables the post-CI `Deploy` workflow and scheduled `Smoke` workflow. `Deploy` runs `vercel pull/build/deploy --prod` from `frontend/`; the Vercel project Root Directory must be `frontend`.
 
 ## Verify a deployment
 
-1. Locally run `python config.py`, `python -m pytest`, and in `frontend/` run `npm run typecheck`, `npm run lint` and `npm run build`.
-2. Open the backend `/health` → `{"status":"ok"}`.
+1. Locally run `python config.py`, `python -m pytest`, the opt-in hosted integration tests (`RUN_DATABASE_INTEGRATION_TESTS=1 python -m pytest tests/test_postgres_integration.py`), and in `frontend/` run `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` and (with both servers running) `npm run test:e2e`.
+2. Open the backend `/health` → `{"status":"ok"}` and `/ready` → `{"status":"ready","checks":{"database":"ok"}}`; check responses include `X-Request-ID` and security headers. Force a bad DB URL locally to confirm `/ready` returns `503` with no connection details.
 3. Open the frontend landing page; confirm theme toggle persists light/dark/system and reduced-motion works.
 4. Open `/plan`: confirm the map is populated with clustered markers, search finds a destination, and clicking opens the destination panel with attributed photos/source/public trips.
 5. Plan a route with multiple destinations, return leg, mode preferences and budget; confirm all options load, mode-coloured map lines fit the viewport, budget/day breakdown renders, and JSON export downloads.
@@ -110,6 +153,69 @@ Free Render instances may sleep after inactivity, so the first request may be sl
 9. Attempt to access another user's `/trips/[id]`/saved row and confirm RLS blocks it.
 10. Confirm `/location-info/{name}?include_ai=false` returns quickly; confirm `/location-info/{name}?include_ai=true` and `POST /ai/itinerary` return `401` without a Bearer token and work with a signed-in Supabase session. Generate an AI note/guide, verify structured days and grounding source links render as components, and confirm fallback works with `GEMINI_API_KEY` unset in staging.
 11. Confirm the backend root `/` redirects `307` to your frontend URL, API/Next.js responses include the expected security headers, and `frontend` pages load map tiles/images under the CSP with no console errors.
+12. Run `scripts/post_deploy_smoke.py` against the public URLs (see below) and confirm a CI run + `Deploy` workflow run succeed after a push to `main`.
+
+## Post-deploy smoke tests
+
+The stdlib script (`scripts/post_deploy_smoke.py`) never prints credentials or tokens and supports both guest and authenticated checks:
+
+```powershell
+# Guest/health/security/planning checks (no account required)
+.\.venv\Scripts\python.exe scripts\post_deploy_smoke.py `
+  --api-url https://<api-origin> --web-url https://<web-origin>
+```
+
+What the guest pass verifies: API `/health`, `/ready` database check, `/locations`, public fast `/location-info/Chennai?include_ai=false`, auth gating (`401 AUTH_REQUIRED`) for AI notes and `/ai/itinerary`, a multi-destination `/plan-trip` within budget with a recommended option, safe `404 CITY_NOT_FOUND`, and frontend security headers (`CSP`, `nosniff`, `DENY`, no `X-Powered-By`).
+
+Authenticated checks (planning save/reopen/publish/anonymous share/RLS/cleanup plus AI grounding) require:
+
+- `SUPABASE_URL` (or `NEXT_PUBLIC_SUPABASE_URL`) and `SUPABASE_ANON_KEY` (or `NEXT_PUBLIC_SUPABASE_ANON_KEY`) in the environment so the script can sign in via Supabase Auth and use PostgREST. Use only the anon/publishable key.
+- Either an existing confirmed test account via `SMOKE_EMAIL`/`SMOKE_PASSWORD`, or signup mode via `SMOKE_SIGNUP_EMAIL`/`SMOKE_SIGNUP_PASSWORD` (or `--email/--password/--signup-email/--signup-password`). Add `--require-auth` to fail rather than skip when no account is configured. Signup mode requires the Supabase project to return a session immediately (email confirmation disabled/auto-confirmed for the test user); otherwise use a pre-confirmed test account. Signup mode creates a real auth user; use it on staging or clean it up via the Supabase dashboard/admin API.
+- `--expect-fallback` on staging with `GEMINI_API_KEY` deliberately unset to prove `generated_by=planner_fallback` with a notice; `--expect-gemini` to require live Gemini; omit both in production to accept either grounded provider output or deterministic fallback.
+- The script inserts one saved trip, verifies owner reopen, publishes it, checks anonymous `shared_trips` access and denial on `saved_trips`, then deletes the trip in a `finally` block. It prints only status/check names.
+
+The `Smoke` workflow runs the guest/authenticated checks (when `SMOKE_EMAIL`/`SMOKE_PASSWORD` secrets are set) every 30 minutes once `SMOKE_API_URL` and `SMOKE_WEB_URL` variables are configured. Configure a separate external uptime monitor on `/ready` (and optionally the frontend `/`) for alerting; the AI fallback path is covered by unit tests and stage `--expect-fallback` runs, while production smoke accepts either path.
+
+## Backups, migrations and schema operations
+
+- **Migrations:** files `supabase/migrations/0001`–`0003` are additive and idempotent, and are **not tracked by a migration table**. Apply a new file once in order (first staging, then production) using Supabase SQL Editor or `psql "$DATABASE_URL" -f <file>`; re-applying an old version's `create index if not exists`/`create or replace` is safe but do not treat the files as a rollback mechanism. Keep changes additive: add nullable columns/tables/policies first, deploy compatible code, then remove old fields in a later migration.
+- **Indexes/policies:** the migrations configure read-only RLS on catalogue/content tables, owner-only RLS policies on `public.saved_trips`, and `public.shared_trips` as a definer view exposing only `is_public = true` rows without `user_id`. Indexes cover location name search, transport route lookups, hotel/activity lookups, primary images, saved-trip owner/created ordering and public sharing. The integration test asserts these policies/indexes and the shared-view definition; update it when adding schema objects, and verify new policies with both an owner and a second/anonymous role.
+- **Backups:** before every production migration, seed or bulk operation, take an export. Supabase plan backups/PITR depend on the project plan and are not guaranteed on the free tier; if unavailable, run `pg_dump "$DATABASE_URL" --format=custom --no-owner --no-privileges --file=<encrypted-backup>.dump`, store the backup encrypted outside the repository and define an RPO/RTO. Never commit dumps or `.env` files.
+- **Restore drill:** restore to a fresh Supabase project/database (never overwrite production), keep the required `auth` schema/extensions/grants and run migrations if restoring only `public`, then run `config.py`, the catalogue read-only checks and a guest smoke test. Document the restore date/result; a backup is not trusted until restored once.
+- **Test data hygiene:** run the hosted integration tests with `RUN_DATABASE_INTEGRATION_TESTS=1` (writes are explicitly rolled back), and remove disposable smoke/Playwright users and trips after verification. Check `auth.users` and `public.saved_trips` for leftovers.
+
+## Logs, health checks and monitoring
+
+- `GET /health` is a cheap liveness check with no database dependency; `GET /ready` runs a bounded `select 1` (`connect_timeout=5`) and returns `200 {"status":"ready","checks":{"database":"ok"}}` or `503 {"status":"not_ready","checks":{"database":"error"}}` without leaking errors/connection strings.
+- Each request emits a JSON access log event `http_request` on logger `stp.access` with UTC timestamp, request ID, method, path (no query string), status and duration. Incoming `X-Request-ID` is accepted only if it matches `[A-Za-z0-9._-]{1,64}`, otherwise generated; the response echoes `X-Request-ID`. Authorization headers, bodies, tokens and query strings are never logged. The app attaches a JSON-line handler for standalone runs and disables Uvicorn's plain-text access log (`--no-access-log`/`access_log=False`) so query strings do not leak into duplicate provider log lines.
+- Use the platform log drain/dashboard; provider failures are logged server-side by exception class only where relevant. Do not add secret/env values to logs or error responses.
+- Point Render health checks at `/health` and an external uptime monitor at `/ready`, frontend `/`, and the scheduled `Smoke` workflow at both origins. Alert on repeated `/ready` 503s, frontend failures or smoke failures. The in-process AI cache/quota/rate-limit state is per instance; multi-instance scaling needs a shared store, so keep the free single API instance until then.
+
+## Local quality checks reference
+
+```powershell
+# Backend (unit/contract, plus opt-in transactional hosted integration)
+.\.venv\Scripts\python.exe -m pytest -q
+$env:RUN_DATABASE_INTEGRATION_TESTS = "1"
+.\.venv\Scripts\python.exe -m pytest -q tests\test_postgres_integration.py
+
+# Frontend checks and component tests
+cd frontend
+npm ci
+npm run typecheck
+npm run lint
+npm test
+npm run build
+
+# Playwright (API :8000 and frontend :3000 must be running)
+$env:E2E_BASE_URL = "http://127.0.0.1:3000"
+# Optional: $env:E2E_BROWSER_CHANNEL = "chrome"
+# Optional: $env:E2E_EMAIL / $env:E2E_PASSWORD for authenticated specs
+# Optional: $env:E2E_TEST_AI = "1" for live Gemini guide spec
+npm run test:e2e
+```
+
+Local Playwright verification was run with 5 passing journeys (guest landing/security headers/themes, guest map/destination/plan/sign-in prompts, mobile no-overflow, signed-in save/list/delete and signed-in live Gemini guide rendering). Hosted integration tests passed 2/2 with rollback and left `auth.users = 0`, `saved_trips = 0`.
 
 ## Local run reference
 
@@ -145,4 +251,9 @@ See [README.md](README.md) for environment variables, migrations and architectur
 - **AI endpoints return `503 AUTH_UNAVAILABLE`:** Supabase Auth verification was unreachable/misconfigured; check backend network access to `<SUPABASE_URL>/auth/v1/user`, key validity and `SUPABASE_AUTH_TIMEOUT_SECONDS`.
 - **AI endpoints return `429 AI_RATE_LIMITED`:** wait for the `Retry-After` seconds (per-user/per-IP window or daily quota); tune the `AI_*` env limits for expected traffic, or configure shared backing storage before scaling horizontally.
 - **Frontend CSP errors after deployment:** redeploy the frontend after setting/changing `NEXT_PUBLIC_API_BASE_URL` or `NEXT_PUBLIC_SUPABASE_URL`; CSP `connect-src` is generated at build time. OSM/Wikimedia image origins are already allowlisted.
-- **500 errors:** inspect platform logs; API responses intentionally omit internal details.
+- **500 errors:** inspect platform logs; API responses intentionally omit internal details. JSON request logs include `request_id` (also returned as `X-Request-ID`) and status/latency without tokens.
+- **Readiness `/ready` returns 503:** database is unreachable or `DATABASE_URL` is missing/malformed; check the API logs for the exception class (no connection strings are logged), Supabase project status/network and pooler settings. `/health` staying `200` while `/ready` is `503` points to a database/configuration issue rather than a dead process.
+- **CI skips integration/e2e or Deploy skips providers:** required GitHub repository secrets/variables are not configured (see the table in section 0). Integration/e2e require `DATABASE_URL` plus Supabase env secrets; Deploy requires the Render hook and `VERCEL_*` secrets; Smoke requires `SMOKE_API_URL`/`SMOKE_WEB_URL` variables.
+- **Playwright specs skip or fail:** install Chromium (`npx playwright install chromium`) or set `E2E_BROWSER_CHANNEL=chrome`; ensure both servers are running and the frontend was built with the intended `NEXT_PUBLIC_*` env values. Authenticated tests skip without `E2E_EMAIL`/`E2E_PASSWORD`, and live AI requires `E2E_TEST_AI=1`. Traces/screenshots are written to `frontend/test-results/` on failures (gitignored).
+- **Smoke script fails on `cleanup_delete_saved_trip` or login:** inspect the printed check name only (it does not print secrets); confirm the test account is confirmed, `SUPABASE_URL`/anon key match the deployment project and the saved trip was not left behind; delete leftover smoke trips/users as needed. `smoke_supabase_env_present` fails when the script's environment lacks `SUPABASE_URL`/`NEXT_PUBLIC_SUPABASE_URL` or the anon key.
+- **Backup/restore or RLS policy check fails:** verify migrations `0001`–`0003` were applied in order in the target project and re-run `RUN_DATABASE_INTEGRATION_TESTS=1 python -m pytest -q tests/test_postgres_integration.py`. Do not disable RLS to work around policy errors.

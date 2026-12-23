@@ -867,3 +867,59 @@ def test_response_slugs_and_option_ids_are_url_safe():
     assert slugify("  Coorg & Mysuru Trip!!  ") == "coorg-mysuru-trip"
     assert slugify("***") == "item"
     assert len(slugify("a" * 200)) == 80
+
+
+def test_readiness_endpoint_checks_database_and_fails_closed(monkeypatch, caplog):
+    class ReadyRepository:
+        def ping(self):
+            return None
+
+    monkeypatch.setattr(main, "get_planning_repository", lambda: ReadyRepository())
+    client = TestClient(main.app)
+    response = client.get("/ready")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ready", "checks": {"database": "ok"}}
+
+    class BrokenRepository:
+        def ping(self):
+            raise RuntimeError("postgres://user:secret@db.internal unavailable")
+
+    monkeypatch.setattr(main, "get_planning_repository", lambda: BrokenRepository())
+    with caplog.at_level(logging.WARNING, logger="main"):
+        response = client.get("/ready")
+    assert response.status_code == 503
+    assert response.json() == {
+        "status": "not_ready",
+        "checks": {"database": "error"},
+    }
+    assert "secret" not in response.text
+    assert "RuntimeError" in caplog.text
+    assert "secret" not in caplog.text
+
+
+def test_structured_request_logs_and_request_id(caplog):
+    client = TestClient(main.app)
+    caplog.set_level(logging.INFO, logger="stp.access")
+    response = client.get(
+        "/health",
+        headers={
+            "X-Request-ID": "smoke-request-1",
+            "Authorization": "Bearer secret-token-value",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers["x-request-id"] == "smoke-request-1"
+    records = [record.getMessage() for record in caplog.records if record.name == "stp.access"]
+    assert records
+    payload = json.loads(records[-1])
+    assert payload["event"] == "http_request"
+    assert payload["request_id"] == "smoke-request-1"
+    assert payload["method"] == "GET"
+    assert payload["path"] == "/health"
+    assert payload["status"] == 200
+    assert isinstance(payload["duration_ms"], (int, float))
+    assert "secret-token-value" not in records[-1]
+
+    generated = client.get("/health", headers={"X-Request-ID": "bad id with spaces"})
+    assert generated.headers["x-request-id"] != "bad id with spaces"
+    assert len(generated.headers["x-request-id"]) == 32

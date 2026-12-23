@@ -2,7 +2,7 @@
 
 AI-assisted, transport-aware multi-city trip planning for India. Explore destinations on an interactive map, plan a complete round trip from a starting city, compare budget-safe flight/train/ferry/bus/road alternatives, and save or share the itinerary.
 
-> **Project status:** Phases 0–4 complete, including live hosted-Supabase Auth/RLS verification, grounded structured Gemini guides with visible sources, auth-gated AI endpoints, quotas/rate limits/caching/fallbacks and frontend/API security headers. Phase 5 (quality automation and deployment) is next. The app is not yet publicly deployed.
+> **Project status:** Phases 0–4 are complete and live-verified against hosted Supabase and Gemini. Phase 5 quality automation, observability and deployment tooling are implemented and locally verified, including hosted-PostgreSQL integration tests, Vitest component tests, Playwright journeys, structured request logs, `/ready`, CI/deploy/smoke workflows and a post-deploy smoke script. **Public deployment is pending:** Vercel/Render provider credentials and CLIs are not available in this build environment, so there are no public URLs or hosted Actions runs yet. See [DEPLOY.md](DEPLOY.md) for the required repository secrets and go-live steps.
 >
 > _Last updated: 23 December 2026._
 
@@ -10,7 +10,7 @@ AI-assisted, transport-aware multi-city trip planning for India. Explore destina
 
 | Area | Status | What exists |
 |---|---|---|
-| Backend API | Complete | FastAPI serves `/health`, `/locations`, `/location-info/{name}` (`?include_ai=false` public fast path), `/public-trips`, `/plan-trip`, auth-gated `/ai/itinerary` (structured JSON), deprecated alias `/generate-itinerary`, static destination images, and an API-metadata/redirect root. |
+| Backend API | Complete | FastAPI serves `/health` (liveness), `/ready` (safe database readiness), `/locations`, `/location-info/{name}` (`?include_ai=false` public fast path), `/public-trips`, `/plan-trip`, auth-gated `/ai/itinerary` (structured JSON), deprecated alias `/generate-itinerary`, static destination images, and an API-metadata/redirect root. Structured JSON access logs include a validated/generated `X-Request-ID`. |
 | Route planning | Complete | Dijkstra graph search, Held-Karp destination ordering (up to 8 destinations), return-to-source leg, mode filters, intermediate/famous stops and comparable route alternatives. |
 | Budget allocation | Complete | Exact day allocation, cheapest valid hotel/food, preference-filtered activities, 5% contingency and a strict budget cap. Insufficient budgets return `minimum_budget`. |
 | Storage | Complete | Hosted Supabase PostgreSQL stores catalogue data, attributed images, public/demo trips and user saved trips. Additive idempotent SQL migrations; no local PostgreSQL, Neo4j or ChromaDB needed. |
@@ -22,12 +22,13 @@ AI-assisted, transport-aware multi-city trip planning for India. Explore destina
 | Accounts and sharing | Phase 3 (live verified) | Supabase Auth (magic link and password), owner-only `saved_trips` RLS, guest planning with sign-in only on save, post-login resume of pending saves, `/trips`, `/trips/[id]`, public/private sharing and anonymous `/shared/[token]` view. |
 | Themes and accessibility | Phase 3 | Light/dark/system themes with persisted preference and no flash, keyboard-friendly comboboxes/dialogs, focus handling, reduced-motion support and responsive mobile layouts. |
 | AI content | Phase 4 (live verified) | Server-side Gemini returns schema-constrained JSON validated against the recomputed route: structured day cards, trusted accommodation/activities, visible grounding sources, plain-text React rendering, one transient retry, cache, per-user/IP sliding windows and daily quota. Deterministic planner fallback works without a key, when quota is exhausted or when Gemini fails/returns invalid content. |
-| Deployment | Prepared, not deployed | Split deployment target: Next.js on Vercel, FastAPI on Render/Railway, Supabase PostgreSQL/Auth. See [DEPLOY.md](DEPLOY.md). |
+| Quality and operations | Phase 5 (locally verified; cloud pending) | 119 backend unit/contract tests, 2 opt-in transactional hosted-PostgreSQL integration tests, 14 Vitest frontend unit/component tests, Playwright guest/auth/mobile journeys, GitHub Actions `CI`/`Deploy`/`Smoke` workflows, Render Blueprint, `/ready` + structured JSON request logging, and `scripts/post_deploy_smoke.py` covering planning, save/share/delete, auth gating and AI fallback verification. |
+| Deployment | Configuration ready; public rollout pending | Split deployment target: Next.js on Vercel, FastAPI on Render/Railway, Supabase PostgreSQL/Auth. CI runs checks, then a `workflow_run` deploy workflow triggers the Render hook and Vercel production CLI when repository secrets are configured. Actual provider projects and public URLs remain pending because no Vercel/Render credentials are available in this environment. See [DEPLOY.md](DEPLOY.md). |
 
 ### Recent verification
 
-- Backend tests pass (117 tests covering routing, budgeting, API contracts, content endpoints, repository mapping, seed data, image licensing, configuration, AI auth, structured validation/fallbacks, caching, quotas/rate limits, safe slugs and security headers).
-- Frontend `npm run typecheck`, `npm run lint` and `npm run build` pass.
+- Backend tests pass (`119 passed` normally; `python -m pytest -q` covers routing, budgeting, API contracts, readiness, structured logs, content endpoints, repository mapping, seed data, image licensing, configuration, AI auth, structured validation/fallbacks, caching, quotas/rate limits, safe slugs and security headers). The two opt-in hosted PostgreSQL integration tests also pass with `RUN_DATABASE_INTEGRATION_TESTS=1`, verifying catalogue snapshot counts, tables, RLS enablement, policies, indexes, shared-view safety and owner-only saved-trip RLS inside a rolled-back transaction.
+- Frontend `npm run typecheck`, `npm run lint`, `npm test` (`14 passed` across `utils`, API client and `AiItineraryGuide` component tests) and `npm run build` pass.
 - Browser smoke tests passed for landing, light/dark themes, clustered/searchable map, destination panel fast load with attribution/public trips, adding stops, quick routes, mode toggles, planning, budget-too-low recovery with one-click minimum budget retry, all route options, mode-coloured polylines fitting the map viewport, JSON export, guest save sign-in prompt, mobile layout without horizontal overflow, and reduced-motion emulation.
 - Unconfigured auth-facing pages (`/trips`, `/trips/[id]`, `/shared/[token]`) show clear Supabase configuration states. Migration `0003_saved_trips.sql` was applied to the hosted Supabase project; live checks confirmed `public.saved_trips`, `public.shared_trips` and owner-only policies exist.
 - Live hosted-Supabase browser verification passed for password sign-in, guest plan → save → sign-in → restored save dialog, saving and reopening `/trips/[id]`, persisted route-option selection, `/trips` listing on desktop, public/private toggle, anonymous `/shared/<token>` read-only view and immediate share revocation after making a trip private. Test users and trips were removed after verification.
@@ -35,6 +36,8 @@ AI-assisted, transport-aware multi-city trip planning for India. Explore destina
 - Signing out from `/trips` or `/trips/[id]` returns home cleanly; direct signed-out visits still redirect to sign-in with a `next` destination.
 - Magic-link request UI, rate-limit error handling and invalid `/auth/callback` recovery were verified. A full emailed magic-link click-through remains a deployment check because Supabase's hosted default email sender is rate-limited (use a real inbox or custom SMTP).
 - Phase 4 live checks passed with real Supabase Auth and Gemini: unauthenticated `/ai/itinerary` and `include_ai=true` return `401 AUTH_REQUIRED`; signed-in guide generation returns grounded structured JSON with three stored sources, then a `cached: true` hit; destination AI notes return grounded plain text; API and Next.js headers include CSP, HSTS, frame/content-type/referrer/permissions policies and no `X-Powered-By`; browser checks passed under CSP for OSM tiles, guest AI sign-in prompts in panel/results, password sign-in, component-rendered guide cards with source links, signed-in AI note rendering and zero console/page errors. Temporary test users were removed.
+- Phase 5 local verification: repo Playwright suite passed (`5 passed`) for landing security headers/themes, guest destination discovery + map tiles + quick planning + AI sign-in prompts, mobile no-overflow, signed-in plan/save/list/delete, and signed-in live grounded guide rendering. `scripts/post_deploy_smoke.py --require-auth` passed against the local frontend/API with real Gemini (`20` checks including save, publish, anonymous shared view, RLS denial and cleanup); a second API instance with `GEMINI_API_KEY` blank passed with `--expect-fallback`, proving deterministic AI failure fallback in the same smoke flow. Hosted Supabase was clean afterward (`auth.users = 0`, `saved_trips = 0`, `public_trips = 6`).
+- Phase 5 CI/deploy/smoke YAML parsed locally; GitHub Actions execution and public deployment remain pending push and provider secrets (no Vercel/Render credentials exist in this build environment).
 
 ## Architecture
 
@@ -67,10 +70,16 @@ Google Gemini API (server-side only; structured JSON, strict validation + fallba
 ├── main.py                         # FastAPI app, routes and error handling
 ├── config.py                       # Environment loading and validation
 ├── planner/                        # Routing, budget allocation, schemas, auth, grounded AI, repository, service
+├── .github/workflows/              # CI, post-CI Deploy, scheduled/manual Smoke
+├── scripts/post_deploy_smoke.py    # Stdlib smoke checks (planning, auth, save/share, AI fallback)
+├── render.yaml                     # Render Blueprint for the FastAPI API
 ├── frontend/
 │   ├── src/app/                    # Next.js pages: /, /login, /plan, /trips, /shared/[token], /auth/callback
 │   ├── src/components/             # Map, destination panel, planner, results, saved/shared views, theme/auth
 │   ├── src/lib/                    # API client, types, constants, Supabase client, export helpers, utils
+│   ├── tests/e2e/                  # Playwright guest/mobile and opt-in authenticated journeys
+│   ├── vitest.config.mts           # Vitest/jsdom component test configuration
+│   ├── playwright.config.ts
 │   ├── package.json / lockfile
 │   └── .env.example                # Public frontend variables template
 ├── supabase/
@@ -205,22 +214,39 @@ Open <http://127.0.0.1:3000>. To configure Supabase Auth redirects, add `http://
 
 ### 5. Run checks
 
-Backend:
+Backend (unit/contract tests use fixtures and need no live database):
 
 ```bash
 python -m pytest
 ```
 
+Hosted-PostgreSQL integration tests (opt-in; all writes run inside a transaction that is rolled back and their assertions may take ~45s against the hosted pooler):
+
+```bash
+RUN_DATABASE_INTEGRATION_TESTS=1 python -m pytest tests/test_postgres_integration.py
+```
+
+PowerShell: `$env:RUN_DATABASE_INTEGRATION_TESTS='1'; .\.venv\Scripts\python.exe -m pytest tests/test_postgres_integration.py`.
+
 Frontend:
 
 ```bash
 cd frontend
+npm ci
 npm run typecheck
 npm run lint
+npm test
 npm run build
 ```
 
-Tests use fixtures and do not need a live database; live auth/share checks require the frontend Supabase environment variables.
+Playwright journeys require the API (`:8000`) and frontend (`:3000`) running; install Chromium once with `npx playwright install chromium` (or set `E2E_BROWSER_CHANNEL=chrome` to use system Chrome):
+
+```bash
+cd frontend
+npm run test:e2e
+```
+
+Guest/mobile specs always run. Authenticated specs skip unless `E2E_EMAIL` and `E2E_PASSWORD` point to a confirmed disposable test account; live AI generation skips unless `E2E_TEST_AI=1`. For local Playwright runs, load `SUPABASE_URL`/`SUPABASE_ANON_KEY` into the API process from `.env`, and ensure `NEXT_PUBLIC_*` values are present when building the frontend. `scripts/post_deploy_smoke.py` and CI workflows are documented in [DEPLOY.md](DEPLOY.md).
 
 ## Planning API
 
@@ -359,17 +385,18 @@ All costs are **indicative INR estimates reviewed on 23 December 2026**, not liv
 
 **Exit criteria:** met — the planner remains useful without Gemini, and AI output cannot introduce markup, prices or destinations inconsistent with the calculated plan.
 
-### Phase 5 — Quality, deployment and operations
+### Phase 5 — Quality, deployment and operations — Quality/ops code locally verified; public rollout pending provider credentials
 
-- [ ] Add PostgreSQL integration tests, frontend component tests and Playwright journeys.
-- [ ] Add GitHub Actions checks for linting, tests and builds.
-- [ ] Configure staging/production environments with separated secrets, migrations, backups and PostgreSQL indexes/policies.
-- [ ] Deploy frontend and backend separately with CORS restricted to real domains.
-- [ ] Add structured logs, health/readiness checks and basic uptime monitoring.
-- [ ] Run a post-deployment smoke test covering signup, planning, saving and AI failure fallback.
-- [ ] Update README/DEPLOY with runtime URLs, screenshots, free-tier limitations and operational notes.
+- [x] Add opt-in hosted PostgreSQL integration tests, Vitest frontend component/unit tests and Playwright guest/mobile/authenticated journeys.
+- [x] Add GitHub Actions checks for backend tests, frontend typecheck/lint/tests/build, optional transactional database integration and browser e2e; add a post-CI Deploy workflow and scheduled/manual Smoke workflow.
+- [x] Add structured JSON request logs with request IDs, `/health` liveness, `/ready` database readiness and safe error handling.
+- [x] Add deploy configuration and runbooks (`render.yaml`, Vercel CLI steps, separate secrets/CORS/backups/migrations/index-policy audit/monitoring docs) and `scripts/post_deploy_smoke.py` supporting signup or sign-in, planning, saving, public sharing, owner RLS, cleanup, Gemini checks and `--expect-fallback`.
+- [x] Locally verify backend/frontend tests, hosted-PostgreSQL integration tests, Playwright journeys, live smoke with Gemini and live smoke with AI fallback; confirm hosted database remains clean afterward.
+- [ ] Configure hosted staging/production provider projects with separated secrets, SMTP, backups and real CORS domains. Existing PostgreSQL migrations already include RLS policies and indexes; repository runbooks are complete, but Vercel/Render accounts or tokens are not available here.
+- [ ] Deploy frontend and backend separately and record public runtime URLs/screenshots. Deployment workflow is ready but requires `VERCEL_*` and `RENDER_DEPLOY_HOOK_URL` repository secrets.
+- [ ] Run the post-deploy smoke script against the public URLs (including staging signup/SMTP and `--expect-fallback`), activate external uptime monitoring and update this file with runtime URLs/screenshots. Free-tier limitations, local smoke evidence and operational notes are documented now.
 
-**Exit criteria:** a push to the main branch deploys after checks pass, and the public URL completes the main journeys.
+**Exit criteria:** not yet met publicly — quality gates, hosted-DB integration verification, deploy automation and smoke checks are implemented and verified locally, but no public URL exists until hosting provider credentials/accounts are supplied and the deploy workflow runs against real URLs.
 
 ## Original brief
 

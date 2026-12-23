@@ -1,0 +1,156 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import {
+  ApiError,
+  generateAiItinerary,
+  getApiBaseUrl,
+  getLocationInfo,
+  planTrip,
+} from "@/lib/api";
+import type { TripRequest } from "@/lib/types";
+
+const REQUEST: TripRequest = {
+  source: "Hyderabad",
+  destinations: ["Chennai"],
+  days: 4,
+  budget: 50000,
+  preference: "any",
+  travel_modes: [],
+  return_to_source: true,
+};
+
+function jsonResponse(payload: unknown, status = 200): Response {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("API client auth and error handling", () => {
+  it("sends bearer auth only when requested for AI calls", async () => {
+    const fetchMock = vi.fn(async () =>
+      jsonResponse({ headline: "Guide", days: [], sources: [] }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await generateAiItinerary(
+      { request: REQUEST, option_id: "cheapest" },
+      "access-token-123",
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(`${getApiBaseUrl()}/ai/itinerary`);
+    expect(init.method).toBe("POST");
+    const headers = new Headers(init.headers);
+    expect(headers.get("Authorization")).toBe("Bearer access-token-123");
+    expect(headers.get("Content-Type")).toBe("application/json");
+    expect(JSON.parse(String(init.body))).toEqual({
+      request: REQUEST,
+      option_id: "cheapest",
+    });
+  });
+
+  it("uses the fast public location path without a token by default", async () => {
+    const fetchMock = vi.fn(async () => jsonResponse({ name: "Chennai" }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await getLocationInfo("Chennai");
+
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(
+      `${getApiBaseUrl()}/location-info/Chennai?include_ai=false`,
+    );
+    expect(new Headers(init.headers).has("Authorization")).toBe(false);
+  });
+
+  it("includes bearer token for explicit AI location notes", async () => {
+    const fetchMock = vi.fn(async () => jsonResponse({ name: "Chennai" }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await getLocationInfo(
+      "Chennai",
+      { includeAi: true, accessToken: "token-abc" },
+    );
+
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(
+      `${getApiBaseUrl()}/location-info/Chennai?include_ai=true`,
+    );
+    expect(new Headers(init.headers).get("Authorization")).toBe("Bearer token-abc");
+  });
+
+  it("preserves budget and AI rate-limit error metadata", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse(
+          {
+            detail: "Increase the budget to at least ₹42,000.",
+            code: "BUDGET_TOO_LOW",
+            minimum_budget: 42000,
+          },
+          422,
+        ),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse(
+          {
+            detail: "Too many AI requests. Try again shortly.",
+            code: "AI_RATE_LIMITED",
+            retry_after_seconds: 30,
+          },
+          429,
+        ),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(planTrip(REQUEST)).rejects.toMatchObject({
+      name: "ApiError",
+      status: 422,
+      code: "BUDGET_TOO_LOW",
+      minimumBudget: 42000,
+    });
+    await expect(
+      generateAiItinerary({ request: REQUEST }, "token"),
+    ).rejects.toMatchObject({
+      name: "ApiError",
+      status: 429,
+      code: "AI_RATE_LIMITED",
+      retryAfterSeconds: 30,
+    });
+  });
+
+  it("surfaces friendly network errors and validation detail", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new TypeError("Failed to fetch");
+      }),
+    );
+    await expect(planTrip(REQUEST)).rejects.toMatchObject({
+      status: 0,
+      message: expect.stringContaining("Unable to reach the trip planning API"),
+    });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        jsonResponse(
+          { detail: [{ msg: "Value error, destinations must be unique" }] },
+          422,
+        ),
+      ),
+    );
+    await expect(planTrip(REQUEST)).rejects.toBeInstanceOf(ApiError);
+    await expect(planTrip(REQUEST)).rejects.toMatchObject({
+      status: 422,
+      message: "destinations must be unique",
+    });
+  });
+});

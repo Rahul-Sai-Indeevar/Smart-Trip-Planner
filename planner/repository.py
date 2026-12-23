@@ -326,14 +326,21 @@ class PostgresPlanningRepository:
     def __init__(self, database_url: str):
         self._database_url = database_url
 
-    def _connect(self):
+    def _connect(self, *, connect_timeout: int | None = None):
         # Disabling implicit prepared statements keeps this compatible with
         # Supabase's transaction-mode connection pooler.
-        return psycopg.connect(
-            self._database_url,
-            prepare_threshold=None,
-            row_factory=dict_row,
-        )
+        kwargs = {
+            "prepare_threshold": None,
+            "row_factory": dict_row,
+        }
+        if connect_timeout is not None:
+            kwargs["connect_timeout"] = connect_timeout
+        return psycopg.connect(self._database_url, **kwargs)
+
+    def ping(self) -> None:
+        """Cheap readiness probe that proves the database is reachable."""
+        with self._connect(connect_timeout=5) as connection:
+            connection.execute("select 1").fetchone()
 
     def load_snapshot(self) -> PlanningData:
         with self._connect() as connection:

@@ -1,5 +1,10 @@
+import json
 import logging
 import os
+import re
+import time
+import uuid
+from datetime import datetime, timezone
 from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Path, Query, Request
@@ -38,7 +43,16 @@ from planner.service import build_trip_plan
 
 
 logger = logging.getLogger(__name__)
+access_logger = logging.getLogger("stp.access")
+access_logger.setLevel(logging.INFO)
+if not logging.getLogger().handlers and not access_logger.handlers:
+    # Standalone runs (python main.py / uvicorn) do not configure the root
+    # logger. Emit JSON lines directly so access events are never dropped.
+    _access_handler = logging.StreamHandler()
+    _access_handler.setFormatter(logging.Formatter("%(message)s"))
+    access_logger.addHandler(_access_handler)
 
+REQUEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 API_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
 SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
@@ -64,6 +78,56 @@ app.add_middleware(
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["Accept", "Authorization", "Content-Type"],
 )
+
+
+@app.middleware("http")
+async def add_request_logging_and_id(request: Request, call_next):
+    supplied_id = request.headers.get("x-request-id", "").strip()
+    request_id = (
+        supplied_id if REQUEST_ID_PATTERN.fullmatch(supplied_id) else uuid.uuid4().hex
+    )
+    request.state.request_id = request_id
+    started = time.perf_counter()
+    status_code = 500
+    try:
+        response = await call_next(request)
+        status_code = response.status_code
+    except Exception:
+        duration_ms = round((time.perf_counter() - started) * 1000, 2)
+        access_logger.info(
+            json.dumps(
+                {
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                    "level": "info",
+                    "event": "http_request",
+                    "request_id": request_id,
+                    "method": request.method,
+                    "path": request.url.path,
+                    "status": 500,
+                    "duration_ms": duration_ms,
+                },
+                separators=(",", ":"),
+            )
+        )
+        raise
+    duration_ms = round((time.perf_counter() - started) * 1000, 2)
+    response.headers["X-Request-ID"] = request_id
+    access_logger.info(
+        json.dumps(
+            {
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "level": "info",
+                "event": "http_request",
+                "request_id": request_id,
+                "method": request.method,
+                "path": request.url.path,
+                "status": status_code,
+                "duration_ms": duration_ms,
+            },
+            separators=(",", ":"),
+        )
+    )
+    return response
 
 
 @app.middleware("http")
@@ -107,6 +171,20 @@ async def root():
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@app.get("/ready")
+def ready():
+    """Readiness probe that verifies the hosted PostgreSQL dependency."""
+    try:
+        get_planning_repository().ping()
+    except Exception as exc:  # noqa: BLE001 - readiness must fail closed safely
+        logger.warning("Readiness check failed: %s", type(exc).__name__)
+        return JSONResponse(
+            status_code=503,
+            content={"status": "not_ready", "checks": {"database": "error"}},
+        )
+    return {"status": "ready", "checks": {"database": "ok"}}
 
 
 def get_planning_repository() -> PostgresPlanningRepository:
@@ -362,4 +440,4 @@ def generate_itinerary(payload: AiItineraryRequest, request: Request):
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run(app, host="0.0.0.0", port=parse_port())
+    uvicorn.run(app, host="0.0.0.0", port=parse_port(), access_log=False)
