@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version-file: .python-version
+          python-version: "3.13"
       - name: Run deployment smoke checks
         env:
           SMOKE_API_URL: ${{ vars.SMOKE_API_URL }}
