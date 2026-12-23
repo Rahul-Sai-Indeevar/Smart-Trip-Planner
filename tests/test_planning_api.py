@@ -437,6 +437,23 @@ def test_location_info_ai_pitch_is_opt_in_and_grounded(api_client, monkeypatch):
     assert prompt_seen["model"] == main._configured_gemini_model()
 
 
+def test_location_info_can_skip_ai_note_for_fast_panel_load(api_client, monkeypatch):
+    def unexpected_client(*_args, **_kwargs):
+        raise AssertionError("Gemini should not be called when include_ai=false")
+
+    monkeypatch.setattr(main.genai, "Client", unexpected_client)
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    client = api_client(details=demo_location_details())
+
+    response = client.get("/location-info/Chennai?include_ai=false")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["ai_pitch"] is None
+    assert body["description"] == "A city beside the Bay of Bengal."
+    assert len(body["images"]) == 2
+
+
 def test_location_info_gemini_failure_is_logged_without_secret_leak(
     api_client, monkeypatch, caplog
 ):

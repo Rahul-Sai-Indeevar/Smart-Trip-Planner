@@ -1,7 +1,7 @@
 import logging
 import os
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
 from google import genai
@@ -227,7 +227,13 @@ def list_public_trips():
 
 
 @app.get("/location-info/{location_name}", response_model=LocationInfoResponse)
-def get_location_info(location_name: str):
+def get_location_info(
+    location_name: str,
+    include_ai: bool = Query(
+        default=True,
+        description="Generate an optional Gemini travel note. Set false for a fast panel load.",
+    ),
+):
     try:
         details = get_planning_repository().get_location_details(location_name)
     except ConfigError:
@@ -240,7 +246,8 @@ def get_location_info(location_name: str):
         )
     if details is None:
         raise CityNotFoundError([location_name])
-    return _location_info_out(details, _generate_location_note(details))
+    ai_pitch = _generate_location_note(details) if include_ai else None
+    return _location_info_out(details, ai_pitch)
 
 
 @app.post("/generate-itinerary")
