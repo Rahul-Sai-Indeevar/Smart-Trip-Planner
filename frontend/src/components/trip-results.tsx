@@ -12,15 +12,17 @@ import {
   Wallet,
 } from "lucide-react";
 
+import { AiItineraryGuide } from "@/components/ai-itinerary-guide";
 import { ModeIcon } from "@/components/mode-icon";
 import { TripDetails } from "@/components/trip-details";
 import { Button } from "@/components/ui";
 import { MODE_META } from "@/lib/constants";
-import type { TripPlanResponse } from "@/lib/types";
+import type { TripPlanResponse, TripRequest } from "@/lib/types";
 import { formatDuration, formatINR } from "@/lib/utils";
 
 interface TripResultsProps {
   plan: TripPlanResponse;
+  request: TripRequest;
   selectedOptionId: string;
   onSelectOption: (optionId: string) => void;
   showAllOptions: boolean;
@@ -31,6 +33,7 @@ interface TripResultsProps {
 
 export function TripResults({
   plan,
+  request,
   selectedOptionId,
   onSelectOption,
   showAllOptions,
@@ -208,6 +211,7 @@ export function TripResults({
       ) : null}
 
       <TripDetails option={selectedOption} />
+      <AiItineraryGuide request={request} optionId={selectedOption.id} />
     </motion.section>
   );
 }

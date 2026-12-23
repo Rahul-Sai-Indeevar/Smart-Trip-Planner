@@ -26,8 +26,10 @@ from seed_data import (
 
 
 def slugify(value: str) -> str:
+    """Return a bounded ASCII URL-safe slug for downloads and seed keys."""
     normalized = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode("ascii")
-    return re.sub(r"[^a-z0-9]+", "-", normalized.lower()).strip("-")
+    slug = re.sub(r"[^a-z0-9]+", "-", normalized.lower()).strip("-")
+    return slug[:80].rstrip("-") or "item"
 
 
 def seed_images(

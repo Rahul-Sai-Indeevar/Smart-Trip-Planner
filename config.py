@@ -132,15 +132,169 @@ def get_settings() -> Settings:
     return Settings.from_env()
 
 
+def _bounded_number_env(
+    name: str,
+    default: str,
+    *,
+    minimum: float,
+    maximum: float,
+    integer: bool,
+) -> float:
+    raw = _read(name) or default
+    try:
+        value = int(raw) if integer else float(raw)
+    except ValueError as exc:
+        kind = "integer" if integer else "number"
+        raise ConfigError(f"{name} must be a {kind} between {minimum:g} and {maximum:g}.") from exc
+    if not minimum <= float(value) <= maximum:
+        raise ConfigError(f"{name} must be between {minimum:g} and {maximum:g}.")
+    return float(value) if not integer else int(value)
+
+
+def parse_supabase_url(raw: str | None = None) -> str | None:
+    """Validate the Supabase project URL used only for server-side token checks."""
+    value = (raw if raw is not None else os.getenv("SUPABASE_URL", "")).strip().rstrip("/")
+    if not value:
+        return None
+    parsed = urlparse(value)
+    if (
+        parsed.scheme not in {"http", "https"}
+        or not parsed.netloc
+        or parsed.path not in {"", "/"}
+        or parsed.query
+        or parsed.fragment
+    ):
+        raise ConfigError(
+            "SUPABASE_URL must be the Supabase project URL, such as https://<project-ref>.supabase.co."
+        )
+    return f"{parsed.scheme}://{parsed.netloc}"
+
+
+@dataclass(frozen=True)
+class AISettings:
+    """Optional AI/auth configuration; secrets are excluded from repr output."""
+
+    gemini_api_key: str | None = field(repr=False)
+    gemini_model: str
+    gemini_timeout_seconds: float
+    cache_ttl_seconds: int
+    rate_limit_requests: int
+    ip_rate_limit_requests: int
+    rate_limit_window_seconds: int
+    daily_quota: int
+    supabase_url: str | None = field(repr=False)
+    supabase_anon_key: str | None = field(repr=False)
+    auth_timeout_seconds: float
+
+    @property
+    def gemini_configured(self) -> bool:
+        return bool(self.gemini_api_key)
+
+    @property
+    def auth_configured(self) -> bool:
+        return bool(self.supabase_url and self.supabase_anon_key)
+
+    @classmethod
+    def from_env(cls) -> "AISettings":
+        return cls(
+            gemini_api_key=_read("GEMINI_API_KEY") or None,
+            gemini_model=parse_gemini_model(),
+            gemini_timeout_seconds=float(
+                _bounded_number_env(
+                    "GEMINI_TIMEOUT_SECONDS",
+                    "12",
+                    minimum=0.5,
+                    maximum=60,
+                    integer=False,
+                )
+            ),
+            cache_ttl_seconds=int(
+                _bounded_number_env(
+                    "AI_CACHE_TTL_SECONDS",
+                    "3600",
+                    minimum=0,
+                    maximum=86400,
+                    integer=True,
+                )
+            ),
+            rate_limit_requests=int(
+                _bounded_number_env(
+                    "AI_RATE_LIMIT_REQUESTS",
+                    "12",
+                    minimum=1,
+                    maximum=10000,
+                    integer=True,
+                )
+            ),
+            ip_rate_limit_requests=int(
+                _bounded_number_env(
+                    "AI_IP_RATE_LIMIT_REQUESTS",
+                    "60",
+                    minimum=1,
+                    maximum=100000,
+                    integer=True,
+                )
+            ),
+            rate_limit_window_seconds=int(
+                _bounded_number_env(
+                    "AI_RATE_LIMIT_WINDOW_SECONDS",
+                    "300",
+                    minimum=1,
+                    maximum=86400,
+                    integer=True,
+                )
+            ),
+            daily_quota=int(
+                _bounded_number_env(
+                    "AI_DAILY_QUOTA",
+                    "25",
+                    minimum=1,
+                    maximum=10000,
+                    integer=True,
+                )
+            ),
+            supabase_url=parse_supabase_url(),
+            supabase_anon_key=_read("SUPABASE_ANON_KEY") or None,
+            auth_timeout_seconds=float(
+                _bounded_number_env(
+                    "SUPABASE_AUTH_TIMEOUT_SECONDS",
+                    "5",
+                    minimum=0.5,
+                    maximum=30,
+                    integer=False,
+                )
+            ),
+        )
+
+
+def get_ai_settings() -> AISettings:
+    """Load and validate AI/auth settings without requiring a database URL."""
+    return AISettings.from_env()
+
+
 if __name__ == "__main__":
     try:
         settings = get_settings()
+        ai_settings = get_ai_settings()
     except ConfigError as exc:
         raise SystemExit(f"Configuration error: {exc}") from exc
 
     print("Configuration OK")
     print("  Database: PostgreSQL connection string validated")
-    print(f"  Gemini API key: {'configured' if settings.gemini_api_key else 'not configured'}")
-    print(f"  Gemini model: {settings.gemini_model}")
+    print(
+        f"  Gemini API key: {'configured' if ai_settings.gemini_configured else 'not configured'}"
+    )
+    print(f"  Gemini model: {ai_settings.gemini_model}")
+    print(
+        "  AI Supabase Auth verification: "
+        f"{'configured' if ai_settings.auth_configured else 'not configured'}"
+    )
+    print(
+        "  AI limits: "
+        f"{ai_settings.rate_limit_requests} req/user, "
+        f"{ai_settings.ip_rate_limit_requests} req/IP, "
+        f"{ai_settings.daily_quota} provider calls/user/day, "
+        f"{ai_settings.cache_ttl_seconds}s cache TTL"
+    )
     print(f"  CORS origins: {', '.join(settings.cors_origins)}")
     print(f"  Port: {settings.port}")

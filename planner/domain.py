@@ -176,6 +176,14 @@ class LocationCard:
 
 
 @dataclass(frozen=True)
+class LocationContext:
+    name: str
+    state: str | None
+    description: str | None
+    source_url: str | None
+
+
+@dataclass(frozen=True)
 class LocationDetails:
     name: str
     slug: str

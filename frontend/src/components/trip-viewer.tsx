@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
+import { AiItineraryGuide } from "@/components/ai-itinerary-guide";
 import { ModeIcon } from "@/components/mode-icon";
 import { TripDetails } from "@/components/trip-details";
 import { Spinner } from "@/components/ui";
@@ -278,6 +279,7 @@ export function TripViewer({
       </div>
 
       <TripDetails option={selectedOption} />
+      <AiItineraryGuide request={request} optionId={selectedOption.id} />
     </motion.div>
   );
 }

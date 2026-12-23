@@ -8,12 +8,16 @@ categories rather than specific bookable properties.
 from __future__ import annotations
 
 import json
+import re
 from collections import deque
 from pathlib import Path
 from typing import Any
 
 from planner.content import PRICE_ESTIMATE_DATE, PRICING_NOTE
 from planner.domain import Activity, Hotel, Location, PlanningData, TravelEdge, TransportMode
+from planner.schemas import URL_SAFE_SLUG_PATTERN
+
+URL_SAFE_SLUG_RE = re.compile(URL_SAFE_SLUG_PATTERN)
 
 ALLOWED_PREFERENCES = ("any", "adventure", "scenery", "historical", "relaxation", "food")
 ALLOWED_MODES = tuple(mode.value for mode in TransportMode)
@@ -694,6 +698,9 @@ def validate_catalogue_data(
         for field in required_text:
             if not str(location.get(field, "")).strip():
                 raise ValueError(f"{location.get('name', '?')} is missing {field}")
+        slug = str(location["slug"])
+        if len(slug) > 80 or not URL_SAFE_SLUG_RE.fullmatch(slug):
+            raise ValueError(f"{location['name']} has an unsafe URL slug")
         if len(location["description"]) < 80:
             raise ValueError(f"{location['name']} needs a fuller description")
         lat, lon = location.get("lat"), location.get("lon")
@@ -801,7 +808,7 @@ def validate_catalogue_data(
     trip_slugs: set[str] = set()
     for trip in public_trips:
         slug = trip.get("slug")
-        if not slug or slug in trip_slugs:
+        if not slug or slug in trip_slugs or len(slug) > 80 or not URL_SAFE_SLUG_RE.fullmatch(slug):
             raise ValueError(f"Invalid or duplicate public trip slug {slug!r}")
         trip_slugs.add(slug)
         stops = trip.get("stops", ())

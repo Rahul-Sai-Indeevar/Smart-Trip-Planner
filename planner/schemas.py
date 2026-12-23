@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 from enum import Enum
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import (
     BaseModel,
@@ -19,6 +19,12 @@ from pydantic import (
 MAX_DESTINATIONS = 8
 MAX_DAYS = 60
 MAX_BUDGET = 1_000_000_000
+URL_SAFE_SLUG_PATTERN = r"^[a-z0-9]+(?:-[a-z0-9]+)*$"
+OPTION_ID_PATTERN = r"^[a-z0-9][a-z0-9-]{0,79}$"
+UrlSafeSlug = Annotated[
+    str,
+    StringConstraints(pattern=URL_SAFE_SLUG_PATTERN, min_length=1, max_length=80),
+]
 
 
 class TransportMode(str, Enum):
@@ -148,7 +154,7 @@ class PublicTripStopOut(BaseModel):
 
 
 class PublicTripOut(BaseModel):
-    slug: str
+    slug: UrlSafeSlug
     title: str
     author_name: str
     summary: str
@@ -161,7 +167,7 @@ class PublicTripOut(BaseModel):
 
 class LocationCardOut(BaseModel):
     name: str
-    slug: str
+    slug: UrlSafeSlug
     state: str | None = None
     lat: float | None = None
     lon: float | None = None
@@ -182,6 +188,7 @@ class LocationInfoResponse(BaseModel):
     images: list[LocationImageOut] = Field(default_factory=list)
     image_url: str | None = None
     ai_pitch: str | None = None
+    ai_notice: str | None = None
     public_trips: list[PublicTripOut] = Field(default_factory=list)
     pricing_note: str
 
@@ -239,3 +246,49 @@ class TripPlanResponse(BaseModel):
     itinerary: list[ItineraryStopOut]
     recommended_option_id: str
     options: list[TripOptionOut]
+
+
+class AiItineraryRequest(BaseModel):
+    request: TripRequest
+    option_id: Annotated[
+        str | None,
+        StringConstraints(pattern=OPTION_ID_PATTERN, max_length=80),
+    ] = None
+
+
+class AiSourceOut(BaseModel):
+    city: str
+    label: str
+    url: str
+
+    @field_validator("url")
+    @classmethod
+    def validate_source_url(cls, value: str) -> str:
+        parsed = value.strip()
+        if not parsed.lower().startswith(("https://", "http://")):
+            raise ValueError("Source URLs must use http or https")
+        return parsed
+
+
+class AiDayOut(BaseModel):
+    day: int = Field(ge=1, le=MAX_DAYS)
+    city: str
+    title: str
+    summary: str
+    activities: list[str] = Field(default_factory=list)
+    tip: str | None = None
+    accommodation: str
+
+
+class AiItineraryResponse(BaseModel):
+    option_id: str
+    option_label: str
+    source_city: str
+    headline: str
+    overview: str
+    days: list[AiDayOut]
+    sources: list[AiSourceOut] = Field(default_factory=list)
+    generated_by: Literal["gemini", "planner_fallback"]
+    cached: bool = False
+    notice: str | None = None
+    pricing_note: str

@@ -14,6 +14,10 @@ class PlanningError(Exception):
     def to_payload(self) -> dict:
         return {"detail": self.message, "code": self.code}
 
+    @property
+    def headers(self) -> dict[str, str] | None:
+        return None
+
 
 class CityNotFoundError(PlanningError):
     status_code = 404
@@ -82,3 +86,50 @@ class BudgetInfeasibleError(PlanningError):
             "minimum_budget": self.minimum_budget,
             "requested_budget": self.requested_budget,
         }
+
+
+class OptionNotFoundError(PlanningError):
+    status_code = 404
+    code = "OPTION_NOT_FOUND"
+
+    def __init__(self, option_id: str):
+        self.option_id = option_id
+        super().__init__("That route option is not part of the calculated plan.")
+
+
+class AuthenticationError(PlanningError):
+    status_code = 401
+    code = "AUTH_REQUIRED"
+
+    def __init__(self, message: str = "Sign in to use AI features."):
+        super().__init__(message)
+
+    @property
+    def headers(self) -> dict[str, str]:
+        return {"WWW-Authenticate": "Bearer"}
+
+
+class AuthUnavailableError(PlanningError):
+    status_code = 503
+    code = "AUTH_UNAVAILABLE"
+
+
+class AIRateLimitedError(PlanningError):
+    status_code = 429
+    code = "AI_RATE_LIMITED"
+
+    def __init__(self, retry_after_seconds: int):
+        self.retry_after_seconds = max(1, int(retry_after_seconds))
+        super().__init__(
+            f"Too many AI requests. Please try again in {self.retry_after_seconds} seconds."
+        )
+
+    def to_payload(self) -> dict:
+        return {
+            **super().to_payload(),
+            "retry_after_seconds": self.retry_after_seconds,
+        }
+
+    @property
+    def headers(self) -> dict[str, str]:
+        return {"Retry-After": str(self.retry_after_seconds)}

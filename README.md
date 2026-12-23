@@ -2,7 +2,7 @@
 
 AI-assisted, transport-aware multi-city trip planning for India. Explore destinations on an interactive map, plan a complete round trip from a starting city, compare budget-safe flight/train/ferry/bus/road alternatives, and save or share the itinerary.
 
-> **Project status:** Phases 0–3 complete, including live hosted-Supabase Auth, guest-save resume, owner-only RLS, saved-trip management and public-share browser verification. Phase 4 (grounded AI and security hardening) is next. The app is not yet publicly deployed.
+> **Project status:** Phases 0–4 complete, including live hosted-Supabase Auth/RLS verification, grounded structured Gemini guides with visible sources, auth-gated AI endpoints, quotas/rate limits/caching/fallbacks and frontend/API security headers. Phase 5 (quality automation and deployment) is next. The app is not yet publicly deployed.
 >
 > _Last updated: 23 December 2026._
 
@@ -10,7 +10,7 @@ AI-assisted, transport-aware multi-city trip planning for India. Explore destina
 
 | Area | Status | What exists |
 |---|---|---|
-| Backend API | Complete | FastAPI serves `/health`, `/locations`, `/location-info/{name}` (with optional `?include_ai=false`), `/public-trips`, `/plan-trip`, `/generate-itinerary`, static destination images, and an API-metadata/redirect root. |
+| Backend API | Complete | FastAPI serves `/health`, `/locations`, `/location-info/{name}` (`?include_ai=false` public fast path), `/public-trips`, `/plan-trip`, auth-gated `/ai/itinerary` (structured JSON), deprecated alias `/generate-itinerary`, static destination images, and an API-metadata/redirect root. |
 | Route planning | Complete | Dijkstra graph search, Held-Karp destination ordering (up to 8 destinations), return-to-source leg, mode filters, intermediate/famous stops and comparable route alternatives. |
 | Budget allocation | Complete | Exact day allocation, cheapest valid hotel/food, preference-filtered activities, 5% contingency and a strict budget cap. Insufficient budgets return `minimum_budget`. |
 | Storage | Complete | Hosted Supabase PostgreSQL stores catalogue data, attributed images, public/demo trips and user saved trips. Additive idempotent SQL migrations; no local PostgreSQL, Neo4j or ChromaDB needed. |
@@ -21,20 +21,20 @@ AI-assisted, transport-aware multi-city trip planning for India. Explore destina
 | Results | Phase 3 | Mode-coloured route lines, option comparison for all alternatives, budget breakdown, day allocation, itinerary details, save, share and JSON export. |
 | Accounts and sharing | Phase 3 (live verified) | Supabase Auth (magic link and password), owner-only `saved_trips` RLS, guest planning with sign-in only on save, post-login resume of pending saves, `/trips`, `/trips/[id]`, public/private sharing and anonymous `/shared/[token]` view. |
 | Themes and accessibility | Phase 3 | Light/dark/system themes with persisted preference and no flash, keyboard-friendly comboboxes/dialogs, focus handling, reduced-motion support and responsive mobile layouts. |
-| AI content | Working prototype | Gemini generates optional destination notes and a legacy day-by-day itinerary. Destination info loads without AI by default in the new UI and requests an optional note explicitly. Phase 4 covers grounded structured output and hardening. |
+| AI content | Phase 4 (live verified) | Server-side Gemini returns schema-constrained JSON validated against the recomputed route: structured day cards, trusted accommodation/activities, visible grounding sources, plain-text React rendering, one transient retry, cache, per-user/IP sliding windows and daily quota. Deterministic planner fallback works without a key, when quota is exhausted or when Gemini fails/returns invalid content. |
 | Deployment | Prepared, not deployed | Split deployment target: Next.js on Vercel, FastAPI on Render/Railway, Supabase PostgreSQL/Auth. See [DEPLOY.md](DEPLOY.md). |
 
 ### Recent verification
 
-- Backend tests pass (85 tests covering routing, budgeting, API contracts, content endpoints, repository mapping, seed data, image licensing and configuration).
+- Backend tests pass (117 tests covering routing, budgeting, API contracts, content endpoints, repository mapping, seed data, image licensing, configuration, AI auth, structured validation/fallbacks, caching, quotas/rate limits, safe slugs and security headers).
 - Frontend `npm run typecheck`, `npm run lint` and `npm run build` pass.
 - Browser smoke tests passed for landing, light/dark themes, clustered/searchable map, destination panel fast load with attribution/public trips, adding stops, quick routes, mode toggles, planning, budget-too-low recovery with one-click minimum budget retry, all route options, mode-coloured polylines fitting the map viewport, JSON export, guest save sign-in prompt, mobile layout without horizontal overflow, and reduced-motion emulation.
-- Unconfigured auth-facing pages (`/trips`, `/trips/[id]`, `/shared/[token]`) show clear Supabase configuration states.
-- Migration `0003_saved_trips.sql` was applied to the hosted Supabase project; live checks confirmed `public.saved_trips`, `public.shared_trips` and owner-only policies exist.
+- Unconfigured auth-facing pages (`/trips`, `/trips/[id]`, `/shared/[token]`) show clear Supabase configuration states. Migration `0003_saved_trips.sql` was applied to the hosted Supabase project; live checks confirmed `public.saved_trips`, `public.shared_trips` and owner-only policies exist.
 - Live hosted-Supabase browser verification passed for password sign-in, guest plan → save → sign-in → restored save dialog, saving and reopening `/trips/[id]`, persisted route-option selection, `/trips` listing on desktop, public/private toggle, anonymous `/shared/<token>` read-only view and immediate share revocation after making a trip private. Test users and trips were removed after verification.
 - Live RLS checks passed with two authenticated users and anonymous requests: another user could not read, update, delete or spoof-insert an owner's trip; anonymous requests could not read `saved_trips`; public shares exposed only through `shared_trips` without `user_id`.
 - Signing out from `/trips` or `/trips/[id]` returns home cleanly; direct signed-out visits still redirect to sign-in with a `next` destination.
 - Magic-link request UI, rate-limit error handling and invalid `/auth/callback` recovery were verified. A full emailed magic-link click-through remains a deployment check because Supabase's hosted default email sender is rate-limited (use a real inbox or custom SMTP).
+- Phase 4 live checks passed with real Supabase Auth and Gemini: unauthenticated `/ai/itinerary` and `include_ai=true` return `401 AUTH_REQUIRED`; signed-in guide generation returns grounded structured JSON with three stored sources, then a `cached: true` hit; destination AI notes return grounded plain text; API and Next.js headers include CSP, HSTS, frame/content-type/referrer/permissions policies and no `X-Powered-By`; browser checks passed under CSP for OSM tiles, guest AI sign-in prompts in panel/results, password sign-in, component-rendered guide cards with source links, signed-in AI note rendering and zero console/page errors. Temporary test users were removed.
 
 ## Architecture
 
@@ -44,20 +44,21 @@ Next.js frontend (frontend/)
   |  REST (NEXT_PUBLIC_API_BASE_URL)          Supabase JS (anon key + RLS)
   v                                          v
 FastAPI API (main.py)                    Supabase Auth + PostgreSQL/PostgREST
-  |  planner/ service                         |  saved_trips (owner-only RLS)
-  |  routing + budgeting                      |  shared_trips (public rows only view)
-  v                                          v
-Supabase PostgreSQL catalogue  <-------------+
+  |  planner/ routing + budgeting + grounded AI   |  saved_trips (owner-only RLS)
+  |  server-side bearer checks via Auth /user     |  shared_trips (public rows only view)
+  v                                               v
+Supabase PostgreSQL catalogue  <-----------------+
   (locations, transport_routes, hotels,
    activities, location_images, public_trips)
 
-Google Gemini API (optional destination notes and legacy itinerary)
+Google Gemini API (server-side only; structured JSON, strict validation + fallbacks)
 ```
 
 - The API root `/` returns API metadata JSON, or a `307` redirect to `FRONTEND_URL` when configured.
 - The legacy root `index.html` was removed; the Next.js app is the only frontend.
 - Supabase is the single data platform: PostgreSQL stores catalogue data and saved/shared trips; Auth manages sessions. Routing stays in Python for testability and deterministic results.
 - Guests can plan, compare and export without an account. Saving requires sign-in: the pending trip is stored in `sessionStorage` (`stp-pending-trip`) and restored after `/login?next=/plan?resumeSave=1`.
+- Optional AI guides/notes require sign-in so per-user quotas and limits apply. Guests see an informational sign-in prompt in the guide card and destination panel; all non-AI planning and stored content remain available. Saved/shared trip pages also include the AI guide card using the saved request snapshot.
 
 ## Project structure
 
@@ -65,7 +66,7 @@ Google Gemini API (optional destination notes and legacy itinerary)
 .
 ├── main.py                         # FastAPI app, routes and error handling
 ├── config.py                       # Environment loading and validation
-├── planner/                        # Routing, budget allocation, schemas, repository, service
+├── planner/                        # Routing, budget allocation, schemas, auth, grounded AI, repository, service
 ├── frontend/
 │   ├── src/app/                    # Next.js pages: /, /login, /plan, /trips, /shared/[token], /auth/callback
 │   ├── src/components/             # Map, destination panel, planner, results, saved/shared views, theme/auth
@@ -94,7 +95,8 @@ Google Gemini API (optional destination notes and legacy itinerary)
 - Python **3.13** (verified; see `.python-version`)
 - Node.js **20+** and npm
 - A Supabase project (free tier is sufficient) for catalogue storage, Auth and saved trips
-- Optional Google Gemini API key for AI notes/legacy itinerary
+- Optional Google Gemini API key for AI guides/notes; without it, deterministic fallbacks remain useful
+- The backend needs the Supabase project URL and publishable/anon key too, solely to verify browser bearer tokens server-side for AI endpoints
 
 ### 1. Install backend dependencies
 
@@ -126,8 +128,17 @@ Backend (`.env`):
 | Variable | Required | Purpose |
 |---|---|---|
 | `DATABASE_URL` | Yes | Supabase PostgreSQL connection string (session pooler, port 5432, SSL). |
-| `GEMINI_API_KEY` | No | Enables optional destination notes and legacy AI itinerary. |
-| `GEMINI_MODEL` | No | Gemini model with `generateContent` support; default `gemini-3.5-flash-lite`. |
+| `SUPABASE_URL` | For AI | Supabase project URL used server-side to verify bearer tokens via `/auth/v1/user`. Same project URL as the frontend. |
+| `SUPABASE_ANON_KEY` | For AI | Publishable/anon key sent as `apikey` to Supabase Auth verification. Never use the service-role key. |
+| `GEMINI_API_KEY` | No | Server-side Gemini key for optional guides/notes. Without it, deterministic planner summaries are returned. |
+| `GEMINI_MODEL` | No | Model with `generateContent` support; default `gemini-3.5-flash-lite`. |
+| `GEMINI_TIMEOUT_SECONDS` | No | Per-attempt Gemini timeout, `0.5`–`60` (default `12`). |
+| `AI_CACHE_TTL_SECONDS` | No | In-memory response cache TTL, `0`–`86400` (default `3600`; `0` disables caching). |
+| `AI_RATE_LIMIT_REQUESTS` | No | Per-user sliding-window request limit (default `12`). |
+| `AI_IP_RATE_LIMIT_REQUESTS` | No | Per-client-IP sliding-window request limit (default `60`). |
+| `AI_RATE_LIMIT_WINDOW_SECONDS` | No | Sliding-window length for both limits (default `300`). |
+| `AI_DAILY_QUOTA` | No | Per-user daily provider call quota in UTC (default `25`). |
+| `SUPABASE_AUTH_TIMEOUT_SECONDS` | No | Token-verification request timeout, `0.5`–`30` (default `5`). |
 | `PORT` | No | API port, default `8000`. |
 | `CORS_ORIGINS` | Recommended | `*` for local testing or comma-separated browser origins in production. |
 | `FRONTEND_URL` | No | Enables `307` redirect from the API root, e.g. `http://127.0.0.1:3000`. |
@@ -136,9 +147,11 @@ Frontend (`frontend/.env.local`):
 
 | Variable | Required | Purpose |
 |---|---|---|
-| `NEXT_PUBLIC_API_BASE_URL` | Recommended | FastAPI origin, e.g. `http://127.0.0.1:8000` (defaults to this locally). |
-| `NEXT_PUBLIC_SUPABASE_URL` | For auth/saving | Supabase project URL. |
+| `NEXT_PUBLIC_API_BASE_URL` | Recommended | FastAPI origin, e.g. `http://127.0.0.1:8000` (defaults to this locally). Also added to the CSP `connect-src` at build time. |
+| `NEXT_PUBLIC_SUPABASE_URL` | For auth/saving | Supabase project URL. Also added to the CSP `connect-src` at build time. |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | For auth/saving | Supabase anon/publishable key (never the service-role key). A `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` alias is also supported. |
+
+Frontend security headers are defined in `frontend/next.config.ts`: CSP (with `connect-src` derived from the public API/Supabase URLs at build time), HSTS, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` and `Cross-Origin-Opener-Policy`, with `X-Powered-By` disabled. Rebuild/redeploy after changing public env URLs so the CSP origin list stays accurate.
 
 Without Supabase variables, guest planning, map discovery, comparison and export still work; account/save surfaces display a configuration notice.
 
@@ -231,6 +244,33 @@ Tests use fixtures and do not need a live database; live auth/share checks requi
 - Responses include `budget`, `recommended_option_id`, `options[]` (cheapest, fastest, mode-only and mode-including alternatives) plus top-level `total_cost`, `travel_route` and `itinerary` for backward compatibility.
 - Planners never return a plan above budget. Insufficient budgets return HTTP 422 with `code: "BUDGET_TOO_LOW"` and `minimum_budget`; the UI offers a one-click retry with that budget.
 
+`POST /ai/itinerary` (plus deprecated alias `POST /generate-itinerary`)
+
+Requires `Authorization: Bearer <Supabase access token>`. Body:
+
+```json
+{
+  "request": {
+    "source": "Hyderabad",
+    "destinations": ["Chennai", "Rameshwaram", "Ooty"],
+    "days": 6,
+    "budget": 100000,
+    "preference": "any",
+    "travel_modes": [],
+    "return_to_source": true
+  },
+  "option_id": "cheapest"
+}
+```
+
+- `option_id` is optional (defaults to the recommended option); unknown options return `404 OPTION_NOT_FOUND`.
+- The API verifies the bearer token with hosted Supabase (`/auth/v1/user`) using `SUPABASE_URL` and `SUPABASE_ANON_KEY`, then recomputes and validates the plan server-side before calling Gemini. It never trusts costs, activities or destinations supplied by a browser.
+- Gemini receives only validated route facts and sanitized stored destination descriptions, and must return JSON matching a minimal schema. The server validates city/day alignment, the trusted accommodation, an in-plan subset of planned activities, plain text with no HTML/URLs/prices, and no known out-of-plan catalogue city. Provider output can never add fields, booking links, prices or destinations.
+- Response fields: `option_id`, `option_label`, `source_city`, `headline`, `overview`, structured `days[]` (`day`, `city`, `title`, `summary`, `activities`, `tip`, `accommodation`), user-visible `sources[]` (`city`, `label`, URL) from stored destination references, `generated_by: "gemini" | "planner_fallback"`, `cached`, `notice`, `pricing_note`.
+- Fallback summaries are rendered when Gemini is unconfigured, quota is exhausted, the provider times out/fails (one retry is attempted for transient 5xx/provider errors), or output is rejected. Fallbacks still show trusted route days, activities/stays and stored source links.
+- Successful Gemini guides are cached in memory by model/request/option/context fingerprint for `AI_CACHE_TTL_SECONDS`. Cache hits do not consume quota. Per-user/IP limits return `429 AI_RATE_LIMITED` with JSON `retry_after_seconds` and a `Retry-After` header. `401 AUTH_REQUIRED` includes `WWW-Authenticate: Bearer`.
+- Error responses are structured and non-sensitive; provider exception text and tokens are never returned or logged with secrets.
+
 ### Endpoints
 
 | Endpoint | Purpose |
@@ -238,12 +278,15 @@ Tests use fixtures and do not need a live database; live auth/share checks requi
 | `GET /health` | Liveness: `{"status":"ok"}`. |
 | `GET /` | API metadata JSON, or `307` redirect to `FRONTEND_URL`. |
 | `GET /locations` | Destination cards with primary image, coordinates, description and public-trip count. |
-| `GET /location-info/{name}` | Description, source link, attributed images, public trips, `price_checked_at`, `pricing_note` and optional `ai_pitch`. Pass `?include_ai=false` for the fast stored-data-only response. |
+| `GET /location-info/{name}` | Description, source link, attributed images, public trips, `price_checked_at`, `pricing_note`, optional `ai_pitch` and `ai_notice`. `include_ai` defaults to `true` and requires a Bearer token; pass `?include_ai=false` for the fast public stored-data response. The UI always loads `include_ai=false` first and requests an AI note only on an explicit signed-in action. |
 | `GET /public-trips` | Published demo editorial trips with ordered stops and highlights. |
 | `POST /plan-trip` | Validate and plan comparable transport-aware options. |
-| `POST /generate-itinerary` | Legacy Gemini day-by-day raw HTML itinerary (hardening planned in Phase 4). |
+| `POST /ai/itinerary` | Auth-gated structured grounded Gemini guide with visible sources, caching, quotas and safe fallback. |
+| `POST /generate-itinerary` | Deprecated alias for `/ai/itinerary`; returns the same structured JSON and never raw HTML. |
 
-Errors are returned with non-sensitive messages; provider exception details are logged server-side. All costs are **indicative INR estimates reviewed on 23 December 2026**, not live quotes.
+API responses include security headers (`Content-Security-Policy: default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`, HSTS, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`, `X-Permitted-Cross-Domain-Policies`). CORS allows only `GET`, `POST`, `OPTIONS` and the `Accept`, `Authorization`, `Content-Type` headers.
+
+All costs are **indicative INR estimates reviewed on 23 December 2026**, not live quotes. Slugs exposed by API schemas are constrained to URL-safe lowercase hyphenated values (`^[a-z0-9]+(?:-[a-z0-9]+)*$`, max 80), and seed validation enforces the same rule.
 
 ## Saved trips and sharing model
 
@@ -261,8 +304,9 @@ Errors are returned with non-sensitive messages; provider exception details are 
 - Demo public trips are editorial (`is_demo = true`); real saved trips are private until their owner publishes them.
 - Budget allocation treats each allocated destination day as one night and does not subtract travel time from requested days.
 - Static prices are illustrative estimates, not availability or booking quotes.
-- AI output is not yet grounded/structured/sanitised and legacy itinerary HTML is injected directly; Phase 4 addresses grounding, structured components, rate limits and security headers.
+- AI guides/notes are optional provider-assisted editorial layers, not booking or safety advice. Output uses structured schemas/plain text components, is grounded in validated plan/data facts and cannot inject markup or links; invalid output falls back to deterministic planner summaries. Stored destination descriptions remain the source of truth.
 - Phase 3 live Auth/RLS/share verification passed with real Supabase credentials. Magic-link email delivery should be re-checked on staging with custom SMTP or a real inbox, since the hosted default sender is rate-limited.
+- Rate limits/caches/quotas are in-process for this single-instance phase (no Redis); restarting the API clears them, and horizontal scaling would need shared storage in a later phase.
 
 ## Action plan
 
@@ -304,15 +348,16 @@ Errors are returned with non-sensitive messages; provider exception details are 
 
 **Exit criteria:** met — discover a place on the map, sign in, plan within budget, compare transport modes, save the trip, share it and reopen it. Add an emailed magic-link click-through check on staging or with SMTP configured.
 
-### Phase 4 — Grounded AI and security
+### Phase 4 — Grounded AI and security — Done
 
-- [ ] Generate itineraries from validated trip data and retrieved descriptions, with sources available to the user.
-- [ ] Use structured output rendered as components; never inject model HTML or unsanitised database text.
-- [ ] Add fallbacks, timeouts, quotas, caching and per-user/IP rate limits.
-- [ ] Add auth checks, security headers, URL-safe slugs and safe error handling.
-- [ ] Keep Gemini calls server-side with a supported configurable model.
+- [x] Generate itineraries from validated trip data and retrieved descriptions, with user-visible sources.
+- [x] Use structured output rendered as plain React components; reject raw HTML, URLs/prices/out-of-plan destinations and unsanitized DB descriptions rather than injecting HTML.
+- [x] Add deterministic fallbacks, timeout/transient retry, daily quotas, TTL caching and per-user/per-IP rate limits.
+- [x] Add Supabase bearer auth checks for AI endpoints, security headers on API and Next.js, URL-safe slug validation and non-sensitive error handling.
+- [x] Keep Gemini calls server-side with a supported configurable model and minimal schema constraints; live verified guide generation/cache, AI notes, auth gating and browser flows.
+- [x] Document environment variables, security model and operational limits.
 
-**Exit criteria:** the planner remains useful without Gemini, and AI output cannot introduce markup, prices or destinations inconsistent with the calculated plan.
+**Exit criteria:** met — the planner remains useful without Gemini, and AI output cannot introduce markup, prices or destinations inconsistent with the calculated plan.
 
 ### Phase 5 — Quality, deployment and operations
 

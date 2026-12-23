@@ -16,6 +16,7 @@ from planner.domain import (
     Hotel,
     Location,
     LocationCard,
+    LocationContext,
     LocationDetails,
     LocationImage,
     PlanningData,
@@ -482,6 +483,30 @@ class PostgresPlanningRepository:
                 """
             ).fetchall()
         return build_public_trips(trip_rows, stop_rows)
+
+    def get_location_contexts(self, city_names: list[str]) -> list[LocationContext]:
+        """Load stored destination descriptions/source links for grounding."""
+        if not city_names:
+            return []
+        with self._connect() as connection:
+            rows = connection.execute(
+                """
+                select name, state, description, source_url
+                from public.locations
+                where lower(name) = any(%s)
+                order by name
+                """,
+                ([name.casefold() for name in city_names],),
+            ).fetchall()
+        return [
+            LocationContext(
+                name=str(row["name"]),
+                state=str(row["state"]) if row.get("state") else None,
+                description=str(row["description"]) if row.get("description") else None,
+                source_url=str(row["source_url"]) if row.get("source_url") else None,
+            )
+            for row in rows
+        ]
 
     def get_location_description(self, location_name: str) -> str | None:
         with self._connect() as connection:

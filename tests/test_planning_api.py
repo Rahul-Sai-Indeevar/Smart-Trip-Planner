@@ -6,6 +6,8 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 import main
+from planner.ai import genai as ai_genai
+from planner.auth import AuthenticatedUser
 from planner.domain import PlanningData
 from planner.content import PRICING_NOTE
 from planner.schemas import TransportMode, TripRequest
@@ -368,7 +370,7 @@ def test_location_info_returns_images_description_and_public_trips(api_client, m
     client = api_client(details=demo_location_details())
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
 
-    response = client.get("/location-info/chennai")
+    response = client.get("/location-info/chennai?include_ai=false")
 
     assert response.status_code == 200
     body = response.json()
@@ -409,39 +411,61 @@ def test_location_info_returns_images_description_and_public_trips(api_client, m
     assert sum(stop["days"] for stop in trips[0]["stops"]) == trips[0]["days"]
 
 
+def authenticated_test_user():
+    return AuthenticatedUser(id="test-user-id", email="traveler@example.com")
+
+
 def test_location_info_ai_pitch_is_opt_in_and_grounded(api_client, monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(main, "get_request_user", lambda _request: authenticated_test_user())
     prompt_seen = {}
 
     class FakeModels:
-        def generate_content(self, *, model, contents):
+        def generate_content(self, *, model, contents, config):
             prompt_seen["model"] = model
             prompt_seen["contents"] = contents
-            return type("FakeResponse", (), {"text": "  A coastal cultural gateway.  "})()
+            prompt_seen["config"] = config
+            return type(
+                "FakeResponse",
+                (),
+                {"text": '{"note": "A coastal cultural gateway."}'},
+            )()
 
     class FakeClient:
-        def __init__(self, api_key):
+        def __init__(self, api_key, **kwargs):
+            prompt_seen["api_key"] = api_key
+            prompt_seen["http_options"] = kwargs.get("http_options")
             self.models = FakeModels()
 
-    monkeypatch.setattr(main.genai, "Client", FakeClient)
+    monkeypatch.setattr(ai_genai, "Client", FakeClient)
     client = api_client(details=demo_location_details())
 
-    response = client.get("/location-info/Chennai")
+    response = client.get("/location-info/Chennai?include_ai=true")
 
     assert response.status_code == 200
     body = response.json()
     assert body["description"] == "A city beside the Bay of Bengal."
     assert body["ai_pitch"] == "A coastal cultural gateway."
+    assert body["ai_notice"] is None
     assert "A city beside the Bay of Bengal." in prompt_seen["contents"]
     assert "Use only these facts" in prompt_seen["contents"]
-    assert prompt_seen["model"] == main._configured_gemini_model()
+    assert prompt_seen["model"] == "gemini-3.5-flash-lite"
+    assert prompt_seen["api_key"] == "test-key"
+    assert prompt_seen["http_options"].timeout == 12000
+    assert prompt_seen["config"].response_mime_type == "application/json"
+    assert prompt_seen["config"].response_json_schema == {
+        "type": "object",
+        "properties": {"note": {"type": "string"}},
+        "required": ["note"],
+        "additionalProperties": False,
+    }
 
 
 def test_location_info_can_skip_ai_note_for_fast_panel_load(api_client, monkeypatch):
     def unexpected_client(*_args, **_kwargs):
         raise AssertionError("Gemini should not be called when include_ai=false")
 
-    monkeypatch.setattr(main.genai, "Client", unexpected_client)
+    monkeypatch.setattr(ai_genai, "Client", unexpected_client)
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     client = api_client(details=demo_location_details())
 
@@ -450,6 +474,7 @@ def test_location_info_can_skip_ai_note_for_fast_panel_load(api_client, monkeypa
     assert response.status_code == 200
     body = response.json()
     assert body["ai_pitch"] is None
+    assert body["ai_notice"] is None
     assert body["description"] == "A city beside the Bay of Bengal."
     assert len(body["images"]) == 2
 
@@ -457,27 +482,31 @@ def test_location_info_can_skip_ai_note_for_fast_panel_load(api_client, monkeypa
 def test_location_info_gemini_failure_is_logged_without_secret_leak(
     api_client, monkeypatch, caplog
 ):
+    monkeypatch.setattr(main, "get_request_user", lambda _request: authenticated_test_user())
+
     class BrokenClient:
-        def __init__(self, api_key):
+        def __init__(self, api_key, **_kwargs):
             raise RuntimeError(f"provider failed for key {api_key}")
 
-    monkeypatch.setattr(main.genai, "Client", BrokenClient)
+    monkeypatch.setattr(ai_genai, "Client", BrokenClient)
     monkeypatch.setenv("GEMINI_API_KEY", "super-secret-test-key")
     client = api_client(details=demo_location_details())
 
     with caplog.at_level(logging.WARNING):
-        response = client.get("/location-info/Chennai")
+        response = client.get("/location-info/Chennai?include_ai=true")
 
     assert response.status_code == 200
     assert response.json()["ai_pitch"] is None
+    assert "AI note is unavailable" in response.json()["ai_notice"]
     assert "super-secret-test-key" not in response.text
+    assert "super-secret-test-key" not in caplog.text
     assert "Gemini location note failed for Chennai" in caplog.text
 
 
 def test_unknown_location_info_returns_structured_404(api_client):
     client = api_client(details=None)
 
-    response = client.get("/location-info/Atlantis")
+    response = client.get("/location-info/Atlantis?include_ai=false")
 
     assert response.status_code == 404
     body = response.json()

@@ -58,6 +58,7 @@ export interface LocationInfo {
   images: LocationImage[];
   image_url: string | null;
   ai_pitch: string | null;
+  ai_notice?: string | null;
   public_trips: PublicTrip[];
   pricing_note: string;
 }
@@ -143,6 +144,36 @@ export interface TripRequest {
   preference: string;
   travel_modes: TransportMode[];
   return_to_source: boolean;
+}
+
+export interface AiSource {
+  city: string;
+  label: string;
+  url: string;
+}
+
+export interface AiDay {
+  day: number;
+  city: string;
+  title: string;
+  summary: string;
+  activities: string[];
+  tip: string | null;
+  accommodation: string;
+}
+
+export interface AiItineraryResponse {
+  option_id: string;
+  option_label: string;
+  source_city: string;
+  headline: string;
+  overview: string;
+  days: AiDay[];
+  sources: AiSource[];
+  generated_by: "gemini" | "planner_fallback";
+  cached: boolean;
+  notice: string | null;
+  pricing_note: string;
 }
 
 export interface SavedTripRow {

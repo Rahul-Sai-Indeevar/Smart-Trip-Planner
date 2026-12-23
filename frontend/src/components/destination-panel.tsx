@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import {
@@ -14,6 +15,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { useAuth } from "@/components/auth-provider";
 import { ModeIcon } from "@/components/mode-icon";
 import { Button, Spinner } from "@/components/ui";
 import { getLocationInfo } from "@/lib/api";
@@ -41,6 +43,8 @@ export function DestinationPanel({
   canAddStop,
 }: DestinationPanelProps) {
   const reduceMotion = useReducedMotion();
+  const auth = useAuth();
+  const accessToken = auth.session?.access_token ?? null;
   const [info, setInfo] = useState<LocationInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -53,6 +57,7 @@ export function DestinationPanel({
     const controller = new AbortController();
     getLocationInfo(placeName, { includeAi: false }, controller.signal)
       .then((data) => {
+        setAiError(null);
         setInfo(data);
         setLoading(false);
       })
@@ -77,13 +82,23 @@ export function DestinationPanel({
   }, [onClose]);
 
   const handleAiNote = async () => {
+    if (!accessToken) {
+      setAiError("Sign in to generate an AI travel note.");
+      return;
+    }
     setAiLoading(true);
     setAiError(null);
     try {
-      const updated = await getLocationInfo(placeName, { includeAi: true });
+      const updated = await getLocationInfo(placeName, {
+        includeAi: true,
+        accessToken,
+      });
       setInfo(updated);
       if (!updated.ai_pitch) {
-        setAiError("An AI note is not available right now. The stored description above has you covered.");
+        setAiError(
+          updated.ai_notice ??
+            "An AI note is not available right now. The stored description above has you covered.",
+        );
       }
     } catch (reason: unknown) {
       setAiError(
@@ -305,6 +320,39 @@ export function DestinationPanel({
                 <p className="mt-3 text-sm leading-relaxed text-foreground/90">
                   {info.ai_pitch}
                 </p>
+              ) : !accessToken ? (
+                <div className="mt-3">
+                  {auth.loading ? (
+                    <p className="text-xs leading-relaxed text-muted">
+                      Checking your sign-in session…
+                    </p>
+                  ) : (
+                    <>
+                      <p className="text-xs leading-relaxed text-muted">
+                        Sign in to generate an optional AI note from the stored
+                        description. Guests can still read every detail and plan
+                        a trip without an account.
+                      </p>
+                      {auth.configured ? (
+                        <Link
+                          href={`/login?next=${encodeURIComponent("/plan")}`}
+                          className="mt-3 inline-flex h-8 items-center justify-center rounded-lg border border-line bg-surface px-3 text-xs font-semibold text-foreground transition-colors hover:bg-surface-2"
+                        >
+                          Sign in for AI notes
+                        </Link>
+                      ) : (
+                        <p className="mt-2 text-[11px] leading-relaxed text-muted">
+                          AI notes are not configured on this deployment.
+                        </p>
+                      )}
+                    </>
+                  )}
+                  {aiError ? (
+                    <p className="mt-2 text-[11px] leading-relaxed text-muted" role="status">
+                      {aiError}
+                    </p>
+                  ) : null}
+                </div>
               ) : (
                 <div className="mt-3">
                   <p className="text-xs leading-relaxed text-muted">
@@ -321,9 +369,9 @@ export function DestinationPanel({
                   >
                     {aiLoading ? "Writing a note…" : "Generate AI note"}
                   </Button>
-                  {aiError ? (
+                  {aiError ?? info.ai_notice ? (
                     <p className="mt-2 text-[11px] leading-relaxed text-muted" role="status">
-                      {aiError}
+                      {aiError ?? info.ai_notice}
                     </p>
                   ) : null}
                 </div>

@@ -7,6 +7,7 @@ from planner.domain import (
     Hotel,
     Location,
     LocationCard,
+    LocationContext,
     LocationDetails,
     LocationImage,
     PlanningData,
@@ -183,6 +184,41 @@ def demo_public_trip() -> PublicTrip:
             ),
         ),
     )
+
+
+def demo_location_contexts() -> list[LocationContext]:
+    return [
+        LocationContext(
+            name="Hyderabad",
+            state="Telangana",
+            description="A historic Deccan city known for Charminar and its old-quarter food lanes.",
+            source_url="https://example.test/hyderabad",
+        ),
+        LocationContext(
+            name="Chennai",
+            state="Tamil Nadu",
+            description="A coastal city with long beaches, temple streets and a lively arts scene.",
+            source_url="https://example.test/chennai",
+        ),
+        LocationContext(
+            name="Rameshwaram",
+            state="Tamil Nadu",
+            description="An island pilgrimage town with long causeways and temple corridors near the sea.",
+            source_url="https://example.test/rameshwaram",
+        ),
+        LocationContext(
+            name="Ooty",
+            state="Tamil Nadu",
+            description="A hill station of tea slopes, botanical gardens and a heritage mountain railway.",
+            source_url="https://example.test/ooty",
+        ),
+        LocationContext(
+            name="Port Blair",
+            state="Andaman and Nicobar Islands",
+            description="An island gateway with beaches, coral reefs and layered colonial-era history.",
+            source_url="https://example.test/port-blair",
+        ),
+    ]
 
 
 def demo_location_details() -> LocationDetails:

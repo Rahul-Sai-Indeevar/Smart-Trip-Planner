@@ -1198,6 +1198,7 @@ export function PlannerWorkspace() {
             ) : null}
             <TripResults
               plan={plan}
+              request={plannedRequest}
               selectedOptionId={selectedOptionId}
               onSelectOption={setSelectedOptionId}
               showAllOptions={showAllOptions}

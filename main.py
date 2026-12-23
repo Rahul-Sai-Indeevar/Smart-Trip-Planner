@@ -1,23 +1,31 @@
 import logging
 import os
+from typing import Annotated
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import FastAPI, HTTPException, Path, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
-from google import genai
 
 from config import (
-    DEFAULT_GEMINI_MODEL,
     ConfigError,
     get_settings,
     parse_cors_origins,
     parse_port,
 )
+from planner.ai import generate_itinerary_guide, generate_location_note
+from planner.auth import AuthenticatedUser, verify_bearer_token
 from planner.content import PRICING_NOTE
 from planner.domain import LocationCard, LocationDetails, LocationImage, PublicTrip
-from planner.errors import CityNotFoundError, PlanningError
+from planner.errors import (
+    AuthenticationError,
+    CityNotFoundError,
+    OptionNotFoundError,
+    PlanningError,
+)
 from planner.repository import PostgresPlanningRepository
 from planner.schemas import (
+    AiItineraryRequest,
+    AiItineraryResponse,
     LocationCardOut,
     LocationImageOut,
     LocationInfoResponse,
@@ -31,6 +39,18 @@ from planner.service import build_trip_plan
 
 logger = logging.getLogger(__name__)
 
+API_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "geolocation=(self), camera=(), microphone=(), payment=()",
+    "Cross-Origin-Opener-Policy": "same-origin",
+    "Cross-Origin-Resource-Policy": "same-origin",
+    "X-Permitted-Cross-Domain-Policies": "none",
+    "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
+}
+
 app = FastAPI()
 
 # CORS: restrict in production via CORS_ORIGINS env var (comma-separated), default allows all.
@@ -41,9 +61,20 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=allow_origins,
     allow_credentials=allow_origins != ["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Accept", "Authorization", "Content-Type"],
 )
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    for header, value in SECURITY_HEADERS.items():
+        response.headers.setdefault(header, value)
+    path = request.url.path
+    if not (path.startswith("/docs") or path.startswith("/redoc")):
+        response.headers.setdefault("Content-Security-Policy", API_CSP)
+    return response
 
 
 @app.exception_handler(ConfigError)
@@ -53,7 +84,11 @@ async def config_error_handler(_request: Request, exc: ConfigError):
 
 @app.exception_handler(PlanningError)
 async def planning_error_handler(_request: Request, exc: PlanningError):
-    return JSONResponse(status_code=exc.status_code, content=exc.to_payload())
+    return JSONResponse(
+        status_code=exc.status_code,
+        content=exc.to_payload(),
+        headers=exc.headers,
+    )
 
 
 @app.get("/")
@@ -76,6 +111,26 @@ def health():
 
 def get_planning_repository() -> PostgresPlanningRepository:
     return PostgresPlanningRepository(get_settings().database_url)
+
+
+def get_request_user(request: Request) -> AuthenticatedUser:
+    """Validate a Supabase bearer token for AI endpoints."""
+    authorization = request.headers.get("authorization", "")
+    scheme, _, token = authorization.partition(" ")
+    if scheme.lower() != "bearer" or not token.strip():
+        raise AuthenticationError("Sign in to use AI features.")
+    return verify_bearer_token(token.strip())
+
+
+def _client_ip(request: Request) -> str | None:
+    forwarded = request.headers.get("x-forwarded-for", "")
+    if forwarded:
+        candidate = forwarded.split(",")[0].strip()
+        if candidate:
+            return candidate[:64]
+    if request.client and request.client.host:
+        return request.client.host[:64]
+    return None
 
 
 def _image_out(image: LocationImage) -> LocationImageOut:
@@ -136,6 +191,7 @@ def _location_card_out(card: LocationCard) -> LocationCardOut:
 def _location_info_out(
     details: LocationDetails,
     ai_pitch: str | None = None,
+    ai_notice: str | None = None,
 ) -> LocationInfoResponse:
     primary = details.primary_image
     image_url = (primary.thumb_url or primary.url) if primary else None
@@ -149,36 +205,10 @@ def _location_info_out(
         images=[_image_out(image) for image in details.images],
         image_url=image_url,
         ai_pitch=ai_pitch,
+        ai_notice=ai_notice,
         public_trips=[_public_trip_out(trip) for trip in details.public_trips],
         pricing_note=PRICING_NOTE,
     )
-
-
-def _configured_gemini_model() -> str:
-    return (os.getenv("GEMINI_MODEL") or DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
-
-
-def _generate_location_note(details: LocationDetails) -> str | None:
-    api_key = os.getenv("GEMINI_API_KEY")
-    if not api_key or not details.description:
-        return None
-    try:
-        client = genai.Client(api_key=api_key)
-        prompt = (
-            f"Write a concise two-sentence travel note for a destination panel about "
-            f"{details.name} in {details.state or 'India'}. Use only these facts and "
-            "do not add prices, timings, schedules or safety claims:\n"
-            f"{details.description}"
-        )
-        response = client.models.generate_content(
-            model=_configured_gemini_model(),
-            contents=prompt,
-        )
-        text = getattr(response, "text", None)
-        return text.strip() if isinstance(text, str) and text.strip() else None
-    except Exception:
-        logger.warning("Gemini location note failed for %s", details.name, exc_info=True)
-        return None
 
 
 @app.post("/plan-trip", response_model=TripPlanResponse)
@@ -228,12 +258,20 @@ def list_public_trips():
 
 @app.get("/location-info/{location_name}", response_model=LocationInfoResponse)
 def get_location_info(
-    location_name: str,
+    location_name: Annotated[str, Path(min_length=1, max_length=100)],
+    request: Request,
     include_ai: bool = Query(
         default=True,
-        description="Generate an optional Gemini travel note. Set false for a fast panel load.",
+        description=(
+            "Generate an optional Gemini travel note. Requires a Supabase bearer "
+            "token; set false for a fast public panel load."
+        ),
     ),
 ):
+    user: AuthenticatedUser | None = None
+    if include_ai:
+        user = get_request_user(request)
+
     try:
         details = get_planning_repository().get_location_details(location_name)
     except ConfigError:
@@ -246,54 +284,79 @@ def get_location_info(
         )
     if details is None:
         raise CityNotFoundError([location_name])
-    ai_pitch = _generate_location_note(details) if include_ai else None
-    return _location_info_out(details, ai_pitch)
+
+    ai_pitch: str | None = None
+    ai_notice: str | None = None
+    if include_ai and user is not None:
+        try:
+            ai_pitch, ai_notice = generate_location_note(
+                details,
+                user_id=user.id,
+                client_ip=_client_ip(request),
+            )
+        except (ConfigError, PlanningError):
+            raise
+        except Exception:
+            logger.exception("Unexpected error while generating an AI location note")
+            ai_notice = (
+                "An AI note is unavailable right now. The stored description above has you covered."
+            )
+    return _location_info_out(details, ai_pitch, ai_notice)
 
 
-@app.post("/generate-itinerary")
-def generate_itinerary(plan: dict):
-    api_key = os.getenv("GEMINI_API_KEY")
-
-    prompt = f"Act as an expert travel agent. I have a planned trip with a budget of Rs {plan.get('total_cost')}.\n"
-    prompt += "Here is the transit route:\n"
-    for leg in plan.get("travel_route", {}).get("legs", []):
-        prompt += f"- {leg['from']} to {leg['to']} via {leg['mode']} (Takes {leg['time_mins']} mins)\n"
-
-    prompt += "\nHere is the city breakdown:\n"
-    for city in plan.get("itinerary", []):
-        act_names = [a["name"] for a in city["activities"]]
-        acts = ", ".join(act_names) if act_names else "Relaxation and local sightseeing"
-        prompt += (
-            f"- {city['city']} for {city['days']} days. Hotel: "
-            f"{city['accommodation']['name']}. Planned Activities: {acts}.\n"
+def _generate_ai_itinerary_response(
+    payload: AiItineraryRequest,
+    request: Request,
+) -> AiItineraryResponse:
+    try:
+        user = get_request_user(request)
+        repository = get_planning_repository()
+        data = repository.load_snapshot()
+        plan = build_trip_plan(payload.request, data)
+        if payload.option_id is not None:
+            option = next(
+                (item for item in plan.options if item.id == payload.option_id),
+                None,
+            )
+            if option is None:
+                raise OptionNotFoundError(payload.option_id)
+        else:
+            option = next(
+                (item for item in plan.options if item.id == plan.recommended_option_id),
+                plan.options[0] if plan.options else None,
+            )
+            if option is None:
+                raise OptionNotFoundError("recommended")
+        contexts = repository.get_location_contexts(
+            [stop.city for stop in option.itinerary]
+        )
+        return generate_itinerary_guide(
+            request=payload.request,
+            option=option,
+            contexts=contexts,
+            known_cities=set(data.locations),
+            user_id=user.id,
+            client_ip=_client_ip(request),
+        )
+    except (ConfigError, PlanningError):
+        raise
+    except Exception:
+        logger.exception("Unexpected error while generating an AI itinerary guide")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to generate a trip guide right now.",
         )
 
-    prompt += (
-        "\nWrite a detailed, engaging Day-by-Day itinerary. Include realistic times "
-        "(e.g., 'Morning', 'Afternoon'). Format the output using clean HTML "
-        "(e.g., <h3>Day 1</h3>, <ul><li>...</li></ul>). Do not use markdown backticks, "
-        "just return raw HTML."
-    )
 
-    if api_key:
-        try:
-            client = genai.Client(api_key=api_key)
-            response = client.models.generate_content(
-                model=_configured_gemini_model(),
-                contents=prompt,
-            )
-            html_text = response.text.replace("```html", "").replace("```", "").strip()
-            return {"html_itinerary": html_text}
-        except Exception:
-            logger.exception("Gemini itinerary generation failed")
-            return {
-                "html_itinerary": (
-                    "<p style='color:#e74c3c;'>The AI itinerary is unavailable right now. "
-                    "Please try again later.</p>"
-                )
-            }
-    else:
-        return {"html_itinerary": "<p>Please add GEMINI_API_KEY to your .env file.</p>"}
+@app.post("/ai/itinerary", response_model=AiItineraryResponse)
+def ai_itinerary(payload: AiItineraryRequest, request: Request):
+    return _generate_ai_itinerary_response(payload, request)
+
+
+@app.post("/generate-itinerary", response_model=AiItineraryResponse, deprecated=True)
+def generate_itinerary(payload: AiItineraryRequest, request: Request):
+    """Deprecated alias for /ai/itinerary; returns structured JSON, never raw HTML."""
+    return _generate_ai_itinerary_response(payload, request)
 
 
 if __name__ == "__main__":

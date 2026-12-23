@@ -1,4 +1,5 @@
 import type {
+  AiItineraryResponse,
   LocationCard,
   LocationInfo,
   PublicTrip,
@@ -14,18 +15,21 @@ export class ApiError extends Error {
   status: number;
   code?: string;
   minimumBudget?: number;
+  retryAfterSeconds?: number;
 
   constructor(
     message: string,
     status: number,
     code?: string,
     minimumBudget?: number,
+    retryAfterSeconds?: number,
   ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
     this.minimumBudget = minimumBudget;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
@@ -33,17 +37,22 @@ type ErrorPayload = {
   detail?: unknown;
   code?: unknown;
   minimum_budget?: unknown;
+  retry_after_seconds?: unknown;
 };
 
 async function requestJson<T>(
   path: string,
   init?: RequestInit,
   signal?: AbortSignal,
+  accessToken?: string | null,
 ): Promise<T> {
   const headers = new Headers(init?.headers);
   headers.set("Accept", "application/json");
   if (init?.body) {
     headers.set("Content-Type", "application/json");
+  }
+  if (accessToken) {
+    headers.set("Authorization", `Bearer ${accessToken}`);
   }
 
   let response: Response;
@@ -89,7 +98,17 @@ async function requestJson<T>(
       typeof errorPayload.minimum_budget === "number"
         ? errorPayload.minimum_budget
         : undefined;
-    throw new ApiError(detail, response.status, code, minimumBudget);
+    const retryAfterSeconds =
+      typeof errorPayload.retry_after_seconds === "number"
+        ? errorPayload.retry_after_seconds
+        : undefined;
+    throw new ApiError(
+      detail,
+      response.status,
+      code,
+      minimumBudget,
+      retryAfterSeconds,
+    );
   }
 
   return payload as T;
@@ -101,7 +120,7 @@ export function getLocations(signal?: AbortSignal): Promise<LocationCard[]> {
 
 export function getLocationInfo(
   name: string,
-  options: { includeAi?: boolean } = {},
+  options: { includeAi?: boolean; accessToken?: string | null } = {},
   signal?: AbortSignal,
 ): Promise<LocationInfo> {
   const includeAi = options.includeAi ?? false;
@@ -109,6 +128,7 @@ export function getLocationInfo(
     `/location-info/${encodeURIComponent(name)}?include_ai=${includeAi ? "true" : "false"}`,
     undefined,
     signal,
+    options.accessToken,
   );
 }
 
@@ -127,6 +147,22 @@ export function planTrip(
       body: JSON.stringify(request),
     },
     signal,
+  );
+}
+
+export function generateAiItinerary(
+  payload: { request: TripRequest; option_id?: string | null },
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<AiItineraryResponse> {
+  return requestJson<AiItineraryResponse>(
+    "/ai/itinerary",
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+    signal,
+    accessToken,
   );
 }
 
