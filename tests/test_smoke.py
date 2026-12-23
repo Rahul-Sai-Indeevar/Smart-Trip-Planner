@@ -20,14 +20,22 @@ VALID_DATABASE_URL = (
 )
 
 
-def test_home_page_serves_ui():
+def test_root_describes_api_and_frontend_location():
     response = client.get("/")
     assert response.status_code == 200
-    assert "<title>AI Trip Planner</title>" in response.text
-    assert 'id="info-gallery"' in response.text
-    assert 'id="info-trips"' in response.text
-    assert "picsum.photos" not in response.text
-    assert "indicative INR estimates" in response.text
+    assert response.json() == {
+        "service": "Smart Trip Planner API",
+        "status": "ok",
+        "docs": "/docs",
+        "frontend": "http://localhost:3000",
+    }
+
+
+def test_root_redirects_when_frontend_url_is_configured(monkeypatch):
+    monkeypatch.setenv("FRONTEND_URL", "https://trips.example.com")
+    response = client.get("/", follow_redirects=False)
+    assert response.status_code == 307
+    assert response.headers["location"] == "https://trips.example.com"
 
 
 def test_health_endpoint():

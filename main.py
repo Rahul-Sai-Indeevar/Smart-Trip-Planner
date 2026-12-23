@@ -1,10 +1,9 @@
 import logging
 import os
-from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from google import genai
 
 from config import (
@@ -58,8 +57,16 @@ async def planning_error_handler(_request: Request, exc: PlanningError):
 
 
 @app.get("/")
-async def serve_index():
-    return FileResponse(Path(__file__).resolve().parent / "index.html")
+async def root():
+    frontend_url = os.getenv("FRONTEND_URL", "").strip()
+    if frontend_url:
+        return RedirectResponse(url=frontend_url, status_code=307)
+    return {
+        "service": "Smart Trip Planner API",
+        "status": "ok",
+        "docs": "/docs",
+        "frontend": "http://localhost:3000",
+    }
 
 
 @app.get("/health")
