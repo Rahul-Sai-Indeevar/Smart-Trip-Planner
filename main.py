@@ -7,7 +7,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from google import genai
 
-from config import ConfigError, get_settings, parse_cors_origins, parse_port
+from config import (
+    DEFAULT_GEMINI_MODEL,
+    ConfigError,
+    get_settings,
+    parse_cors_origins,
+    parse_port,
+)
 from planner.content import PRICING_NOTE
 from planner.domain import LocationCard, LocationDetails, LocationImage, PublicTrip
 from planner.errors import CityNotFoundError, PlanningError
@@ -141,6 +147,10 @@ def _location_info_out(
     )
 
 
+def _configured_gemini_model() -> str:
+    return (os.getenv("GEMINI_MODEL") or DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
+
+
 def _generate_location_note(details: LocationDetails) -> str | None:
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key or not details.description:
@@ -154,7 +164,7 @@ def _generate_location_note(details: LocationDetails) -> str | None:
             f"{details.description}"
         )
         response = client.models.generate_content(
-            model="gemini-1.5-flash",
+            model=_configured_gemini_model(),
             contents=prompt,
         )
         text = getattr(response, "text", None)
@@ -254,11 +264,20 @@ def generate_itinerary(plan: dict):
     if api_key:
         try:
             client = genai.Client(api_key=api_key)
-            response = client.models.generate_content(model="gemini-1.5-flash", contents=prompt)
+            response = client.models.generate_content(
+                model=_configured_gemini_model(),
+                contents=prompt,
+            )
             html_text = response.text.replace("```html", "").replace("```", "").strip()
             return {"html_itinerary": html_text}
-        except Exception as e:
-            return {"html_itinerary": f"<p style='color:red;'>Error connecting to Gemini: {str(e)}</p>"}
+        except Exception:
+            logger.exception("Gemini itinerary generation failed")
+            return {
+                "html_itinerary": (
+                    "<p style='color:#e74c3c;'>The AI itinerary is unavailable right now. "
+                    "Please try again later.</p>"
+                )
+            }
     else:
         return {"html_itinerary": "<p>Please add GEMINI_API_KEY to your .env file.</p>"}
 

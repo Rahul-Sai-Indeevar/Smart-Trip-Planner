@@ -434,6 +434,7 @@ def test_location_info_ai_pitch_is_opt_in_and_grounded(api_client, monkeypatch):
     assert body["ai_pitch"] == "A coastal cultural gateway."
     assert "A city beside the Bay of Bengal." in prompt_seen["contents"]
     assert "Use only these facts" in prompt_seen["contents"]
+    assert prompt_seen["model"] == main._configured_gemini_model()
 
 
 def test_location_info_gemini_failure_is_logged_without_secret_leak(

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass, field
 from urllib.parse import urlparse
 
@@ -11,6 +12,8 @@ from dotenv import load_dotenv
 load_dotenv()
 
 DATABASE_URL_SCHEMES = ("postgresql://", "postgres://")
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+GEMINI_MODEL_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$")
 
 
 class ConfigError(RuntimeError):
@@ -63,6 +66,21 @@ def parse_cors_origins(raw: str | None = None) -> list[str]:
     return origins
 
 
+def parse_gemini_model(raw: str | None = None) -> str:
+    """Validate the optional Gemini model override."""
+    value = (
+        raw if raw is not None else os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL)
+    ).strip()
+    value = value or DEFAULT_GEMINI_MODEL
+    if value.startswith("models/"):
+        value = value[len("models/") :]
+    if not GEMINI_MODEL_PATTERN.fullmatch(value):
+        raise ConfigError(
+            "GEMINI_MODEL must be a Gemini model ID such as gemini-3.5-flash-lite."
+        )
+    return value
+
+
 def parse_database_url(raw: str) -> str:
     """Validate a PostgreSQL connection URL without exposing its credentials."""
     value = raw.strip()
@@ -89,6 +107,7 @@ class Settings:
     gemini_api_key: str | None = field(repr=False)
     cors_origins: tuple[str, ...]
     port: int
+    gemini_model: str = DEFAULT_GEMINI_MODEL
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -104,6 +123,7 @@ class Settings:
             gemini_api_key=_read("GEMINI_API_KEY") or None,
             cors_origins=tuple(parse_cors_origins()),
             port=parse_port(),
+            gemini_model=parse_gemini_model(),
         )
 
 
@@ -121,5 +141,6 @@ if __name__ == "__main__":
     print("Configuration OK")
     print("  Database: PostgreSQL connection string validated")
     print(f"  Gemini API key: {'configured' if settings.gemini_api_key else 'not configured'}")
+    print(f"  Gemini model: {settings.gemini_model}")
     print(f"  CORS origins: {', '.join(settings.cors_origins)}")
     print(f"  Port: {settings.port}")
