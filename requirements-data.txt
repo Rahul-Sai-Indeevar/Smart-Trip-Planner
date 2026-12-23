@@ -1,5 +1,4 @@
 -r requirements.txt
 
-# Optional data-pipeline dependencies
-geopy==2.5.0
+# Optional Wikimedia Commons metadata refresh dependency
 requests==2.34.2
