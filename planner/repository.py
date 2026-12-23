@@ -5,12 +5,25 @@ from __future__ import annotations
 import logging
 import math
 from collections.abc import Iterable, Mapping
+from datetime import date, datetime
 from typing import Any
 
 import psycopg
 from psycopg.rows import dict_row
 
-from planner.domain import Activity, Hotel, Location, PlanningData, TravelEdge, TransportMode
+from planner.domain import (
+    Activity,
+    Hotel,
+    Location,
+    LocationCard,
+    LocationDetails,
+    LocationImage,
+    PlanningData,
+    PublicTrip,
+    PublicTripStop,
+    TravelEdge,
+    TransportMode,
+)
 
 
 logger = logging.getLogger(__name__)
@@ -42,8 +55,176 @@ def _as_tags(value: Any) -> tuple[str, ...]:
     if isinstance(value, str):
         return (value.strip(),) if value.strip() else ()
     if isinstance(value, (list, tuple, set)):
-        return tuple(str(item).strip() for item in value if str(item).strip())
+        return tuple(
+            str(item).strip()
+            for item in value
+            if item is not None and str(item).strip()
+        )
     return ()
+
+
+def _as_optional_str(value: Any) -> str | None:
+    if value is None:
+        return None
+    text = str(value).strip()
+    return text or None
+
+
+def _as_date(value: Any) -> date | None:
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    if isinstance(value, str):
+        try:
+            return date.fromisoformat(value[:10])
+        except ValueError:
+            return None
+    return None
+
+
+def _image_from_row(row: Mapping[str, Any]) -> LocationImage:
+    return LocationImage(
+        file_title=str(row.get("file_title") or ""),
+        url=str(row["url"]),
+        thumb_url=_as_optional_str(row.get("thumb_url")),
+        width=_as_int(row.get("width")),
+        height=_as_int(row.get("height")),
+        alt_text=str(row.get("alt_text") or ""),
+        caption=_as_optional_str(row.get("caption")),
+        author=str(row.get("author") or "Wikimedia Commons contributor"),
+        license_name=str(row.get("license_name") or ""),
+        license_url=_as_optional_str(row.get("license_url")),
+        source_page_url=str(row.get("source_page_url") or ""),
+        is_primary=bool(row.get("is_primary")),
+        sort_order=_as_int(row.get("sort_order")) or 0,
+    )
+
+
+def build_public_trips(
+    trip_rows: Iterable[Mapping[str, Any]],
+    stop_rows: Iterable[Mapping[str, Any]],
+) -> list[PublicTrip]:
+    """Build published trips with their ordered stops."""
+    stops_by_trip: dict[int, list[tuple[int, PublicTripStop]]] = {}
+    for row in stop_rows:
+        trip_id = _as_int(row.get("trip_id"))
+        city = _as_optional_str(row.get("city"))
+        days = _as_int(row.get("days"))
+        if trip_id is None or city is None or days is None or days <= 0:
+            continue
+        position = _as_int(row.get("position")) or 0
+        stops_by_trip.setdefault(trip_id, []).append(
+            (
+                position,
+                PublicTripStop(
+                    city=city,
+                    days=days,
+                    highlights=_as_tags(row.get("highlights")),
+                ),
+            )
+        )
+
+    trips: list[PublicTrip] = []
+    for row in trip_rows:
+        trip_id = _as_int(row.get("id"))
+        if trip_id is None:
+            continue
+        modes: list[TransportMode] = []
+        for raw_mode in row.get("travel_modes") or ():
+            try:
+                mode = TransportMode(str(raw_mode).strip().upper())
+            except ValueError:
+                continue
+            if mode not in modes:
+                modes.append(mode)
+        stops = tuple(
+            stop
+            for _position, stop in sorted(
+                stops_by_trip.get(trip_id, []),
+                key=lambda entry: entry[0],
+            )
+        )
+        trips.append(
+            PublicTrip(
+                slug=str(row.get("slug") or ""),
+                title=str(row.get("title") or ""),
+                author_name=str(row.get("author_name") or ""),
+                summary=str(row.get("summary") or ""),
+                days=_as_int(row.get("days")) or 0,
+                budget_inr=_as_int(row.get("budget_inr")) or 0,
+                travel_modes=tuple(modes),
+                is_demo=bool(row.get("is_demo")),
+                stops=stops,
+            )
+        )
+    return trips
+
+
+def build_location_details(
+    location_row: Mapping[str, Any],
+    image_rows: Iterable[Mapping[str, Any]],
+    trip_rows: Iterable[Mapping[str, Any]],
+    stop_rows: Iterable[Mapping[str, Any]],
+) -> LocationDetails:
+    return LocationDetails(
+        name=str(location_row["name"]),
+        slug=str(location_row.get("slug") or ""),
+        state=_as_optional_str(location_row.get("state")),
+        lat=_as_float(location_row.get("lat")),
+        lon=_as_float(location_row.get("lon")),
+        description=_as_optional_str(location_row.get("description")),
+        source_url=_as_optional_str(location_row.get("source_url")),
+        currency=str(location_row.get("currency") or "INR"),
+        price_checked_at=_as_date(location_row.get("price_checked_at")),
+        images=tuple(_image_from_row(row) for row in image_rows),
+        public_trips=tuple(build_public_trips(trip_rows, stop_rows)),
+    )
+
+
+def build_location_cards(
+    location_rows: Iterable[Mapping[str, Any]],
+    image_rows: Iterable[Mapping[str, Any]],
+    trip_count_rows: Iterable[Mapping[str, Any]],
+) -> list[LocationCard]:
+    images_by_location: dict[int, list[LocationImage]] = {}
+    for row in image_rows:
+        location_id = _as_int(row.get("location_id"))
+        if location_id is None:
+            continue
+        images_by_location.setdefault(location_id, []).append(_image_from_row(row))
+
+    trip_counts = {
+        int(row["location_id"]): int(row.get("public_trip_count") or 0)
+        for row in trip_count_rows
+        if row.get("location_id") is not None
+    }
+    cards: list[LocationCard] = []
+    for row in location_rows:
+        location_id = _as_int(row.get("id"))
+        if location_id is None:
+            continue
+        images = images_by_location.get(location_id, [])
+        primary = next((image for image in images if image.is_primary), None)
+        if primary is None and images:
+            primary = images[0]
+        cards.append(
+            LocationCard(
+                name=str(row["name"]),
+                slug=str(row.get("slug") or ""),
+                state=_as_optional_str(row.get("state")),
+                lat=_as_float(row.get("lat")),
+                lon=_as_float(row.get("lon")),
+                description=_as_optional_str(row.get("description")),
+                currency=str(row.get("currency") or "INR"),
+                price_checked_at=_as_date(row.get("price_checked_at")),
+                primary_image=primary,
+                public_trip_count=trip_counts.get(location_id, 0),
+            )
+        )
+    return cards
 
 
 def build_planning_data(
@@ -190,6 +371,117 @@ class PostgresPlanningRepository:
             ).fetchall()
 
         return build_planning_data(locations, hotels, activities, routes)
+
+    def list_location_cards(self) -> list[LocationCard]:
+        with self._connect() as connection:
+            location_rows = connection.execute(
+                """
+                select id, name, slug, state, lat, lon, description,
+                       currency, price_checked_at
+                from public.locations
+                order by name
+                """
+            ).fetchall()
+            image_rows = connection.execute(
+                """
+                select li.location_id, li.file_title, li.url, li.thumb_url,
+                       li.width, li.height, li.alt_text, li.caption, li.author,
+                       li.license_name, li.license_url, li.source_page_url,
+                       li.is_primary, li.sort_order
+                from public.location_images as li
+                order by li.location_id, li.is_primary desc, li.sort_order, li.id
+                """
+            ).fetchall()
+            count_rows = connection.execute(
+                """
+                select s.location_id,
+                       count(distinct t.id)::int as public_trip_count
+                from public.public_trip_stops as s
+                join public.public_trips as t on t.id = s.trip_id
+                where t.is_published
+                group by s.location_id
+                """
+            ).fetchall()
+        return build_location_cards(location_rows, image_rows, count_rows)
+
+    def get_location_details(self, location_name: str) -> LocationDetails | None:
+        with self._connect() as connection:
+            location_row = connection.execute(
+                """
+                select id, name, slug, state, lat, lon, description,
+                       source_url, currency, price_checked_at
+                from public.locations
+                where lower(name) = lower(%s)
+                limit 1
+                """,
+                (location_name,),
+            ).fetchone()
+            if location_row is None:
+                return None
+            location_id = int(location_row["id"])
+            image_rows = connection.execute(
+                """
+                select file_title, url, thumb_url, width, height, alt_text,
+                       caption, author, license_name, license_url,
+                       source_page_url, is_primary, sort_order
+                from public.location_images
+                where location_id = %s
+                order by is_primary desc, sort_order, id
+                """,
+                (location_id,),
+            ).fetchall()
+            trip_rows = connection.execute(
+                """
+                select distinct t.id, t.slug, t.title, t.author_name, t.summary,
+                       t.days, t.budget_inr, t.travel_modes, t.is_demo
+                from public.public_trips as t
+                join public.public_trip_stops as s on s.trip_id = t.id
+                where t.is_published and s.location_id = %s
+                order by t.id
+                """,
+                (location_id,),
+            ).fetchall()
+            trip_ids = [int(row["id"]) for row in trip_rows]
+            stop_rows = []
+            if trip_ids:
+                stop_rows = connection.execute(
+                    """
+                    select s.trip_id, l.name as city, s.position, s.days,
+                           s.highlights
+                    from public.public_trip_stops as s
+                    join public.locations as l on l.id = s.location_id
+                    where s.trip_id = any(%s)
+                    order by s.trip_id, s.position
+                    """,
+                    (trip_ids,),
+                ).fetchall()
+        return build_location_details(
+            location_row, image_rows, trip_rows, stop_rows
+        )
+
+    def list_public_trips(self) -> list[PublicTrip]:
+        with self._connect() as connection:
+            trip_rows = connection.execute(
+                """
+                select id, slug, title, author_name, summary, days, budget_inr,
+                       travel_modes, is_demo
+                from public.public_trips
+                where is_published
+                order by id
+                """
+            ).fetchall()
+            stop_rows = connection.execute(
+                """
+                select s.trip_id, l.name as city, s.position, s.days,
+                       s.highlights
+                from public.public_trip_stops as s
+                join public.locations as l on l.id = s.location_id
+                join public.public_trips as t on t.id = s.trip_id
+                where t.is_published
+                order by s.trip_id, s.position
+                """
+            ).fetchall()
+        return build_public_trips(trip_rows, stop_rows)
 
     def get_location_description(self, location_name: str) -> str | None:
         with self._connect() as connection:

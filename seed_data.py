@@ -12,14 +12,9 @@ from collections import deque
 from pathlib import Path
 from typing import Any
 
+from planner.content import PRICE_ESTIMATE_DATE, PRICING_NOTE
 from planner.domain import Activity, Hotel, Location, PlanningData, TravelEdge, TransportMode
 
-PRICE_ESTIMATE_DATE = "2026-12-23"
-PRICING_NOTE = (
-    "All prices are indicative INR estimates reviewed on 23 December 2026. "
-    "Fares, entry fees and room rates vary by date, availability and operator; "
-    "they are not live quotes."
-)
 ALLOWED_PREFERENCES = ("any", "adventure", "scenery", "historical", "relaxation", "food")
 ALLOWED_MODES = tuple(mode.value for mode in TransportMode)
 SEED_IMAGES_PATH = Path(__file__).resolve().parent / "supabase" / "seed" / "location_images.json"

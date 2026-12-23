@@ -8,9 +8,19 @@ from fastapi.responses import FileResponse, JSONResponse
 from google import genai
 
 from config import ConfigError, get_settings, parse_cors_origins, parse_port
-from planner.errors import PlanningError
+from planner.content import PRICING_NOTE
+from planner.domain import LocationCard, LocationDetails, LocationImage, PublicTrip
+from planner.errors import CityNotFoundError, PlanningError
 from planner.repository import PostgresPlanningRepository
-from planner.schemas import TripPlanResponse, TripRequest
+from planner.schemas import (
+    LocationCardOut,
+    LocationImageOut,
+    LocationInfoResponse,
+    PublicTripOut,
+    PublicTripStopOut,
+    TripPlanResponse,
+    TripRequest,
+)
 from planner.service import build_trip_plan
 
 
@@ -55,6 +65,105 @@ def get_planning_repository() -> PostgresPlanningRepository:
     return PostgresPlanningRepository(get_settings().database_url)
 
 
+def _image_out(image: LocationImage) -> LocationImageOut:
+    return LocationImageOut(
+        file_title=image.file_title,
+        url=image.url,
+        thumb_url=image.thumb_url,
+        width=image.width,
+        height=image.height,
+        alt_text=image.alt_text,
+        caption=image.caption,
+        author=image.author,
+        license_name=image.license_name,
+        license_url=image.license_url,
+        source_page_url=image.source_page_url,
+        attribution=image.attribution,
+        is_primary=image.is_primary,
+        sort_order=image.sort_order,
+    )
+
+
+def _public_trip_out(trip: PublicTrip) -> PublicTripOut:
+    return PublicTripOut(
+        slug=trip.slug,
+        title=trip.title,
+        author_name=trip.author_name,
+        summary=trip.summary,
+        days=trip.days,
+        budget_inr=trip.budget_inr,
+        travel_modes=list(trip.travel_modes),
+        is_demo=trip.is_demo,
+        stops=[
+            PublicTripStopOut(
+                city=stop.city,
+                days=stop.days,
+                highlights=list(stop.highlights),
+            )
+            for stop in trip.stops
+        ],
+    )
+
+
+def _location_card_out(card: LocationCard) -> LocationCardOut:
+    return LocationCardOut(
+        name=card.name,
+        slug=card.slug,
+        state=card.state,
+        lat=card.lat,
+        lon=card.lon,
+        description=card.description,
+        currency=card.currency,
+        price_checked_at=card.price_checked_at,
+        primary_image=_image_out(card.primary_image) if card.primary_image else None,
+        public_trip_count=card.public_trip_count,
+    )
+
+
+def _location_info_out(
+    details: LocationDetails,
+    ai_pitch: str | None = None,
+) -> LocationInfoResponse:
+    primary = details.primary_image
+    image_url = (primary.thumb_url or primary.url) if primary else None
+    return LocationInfoResponse(
+        name=details.name,
+        state=details.state,
+        description=details.description or "No description is available yet.",
+        source_url=details.source_url,
+        currency=details.currency,
+        price_checked_at=details.price_checked_at,
+        images=[_image_out(image) for image in details.images],
+        image_url=image_url,
+        ai_pitch=ai_pitch,
+        public_trips=[_public_trip_out(trip) for trip in details.public_trips],
+        pricing_note=PRICING_NOTE,
+    )
+
+
+def _generate_location_note(details: LocationDetails) -> str | None:
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key or not details.description:
+        return None
+    try:
+        client = genai.Client(api_key=api_key)
+        prompt = (
+            f"Write a concise two-sentence travel note for a destination panel about "
+            f"{details.name} in {details.state or 'India'}. Use only these facts and "
+            "do not add prices, timings, schedules or safety claims:\n"
+            f"{details.description}"
+        )
+        response = client.models.generate_content(
+            model="gemini-1.5-flash",
+            contents=prompt,
+        )
+        text = getattr(response, "text", None)
+        return text.strip() if isinstance(text, str) and text.strip() else None
+    except Exception:
+        logger.warning("Gemini location note failed for %s", details.name, exc_info=True)
+        return None
+
+
 @app.post("/plan-trip", response_model=TripPlanResponse)
 def plan_trip(req: TripRequest):
     try:
@@ -70,30 +179,51 @@ def plan_trip(req: TripRequest):
         )
 
 
-@app.get("/location-info/{location_name}")
+@app.get("/locations", response_model=list[LocationCardOut])
+def list_locations():
+    try:
+        cards = get_planning_repository().list_location_cards()
+    except ConfigError:
+        raise
+    except Exception:
+        logger.exception("Unexpected error while listing locations")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to load destinations right now.",
+        )
+    return [_location_card_out(card) for card in cards]
+
+
+@app.get("/public-trips", response_model=list[PublicTripOut])
+def list_public_trips():
+    try:
+        trips = get_planning_repository().list_public_trips()
+    except ConfigError:
+        raise
+    except Exception:
+        logger.exception("Unexpected error while listing public trips")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to load public trips right now.",
+        )
+    return [_public_trip_out(trip) for trip in trips]
+
+
+@app.get("/location-info/{location_name}", response_model=LocationInfoResponse)
 def get_location_info(location_name: str):
-    context = (
-        get_planning_repository().get_location_description(location_name)
-        or "No specific data found."
-    )
-
-    api_key = os.getenv("GEMINI_API_KEY")
-    if api_key:
-        try:
-            client = genai.Client(api_key=api_key)
-            prompt = f"Based on this: '{context}', write a 2-sentence exciting travel pitch for {location_name}."
-            response = client.models.generate_content(model="gemini-1.5-flash", contents=prompt)
-            ai_description = response.text
-        except Exception as e:
-            ai_description = f"Error connecting to Gemini: {str(e)}"
-    else:
-        ai_description = f"✨ {context}"
-
-    return {
-        "name": location_name,
-        "description": ai_description,
-        "image_url": f"https://picsum.photos/seed/{location_name}/400/250",
-    }
+    try:
+        details = get_planning_repository().get_location_details(location_name)
+    except ConfigError:
+        raise
+    except Exception:
+        logger.exception("Unexpected error while loading location info")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to load location information right now.",
+        )
+    if details is None:
+        raise CityNotFoundError([location_name])
+    return _location_info_out(details, _generate_location_note(details))
 
 
 @app.post("/generate-itinerary")

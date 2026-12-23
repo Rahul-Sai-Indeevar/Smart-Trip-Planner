@@ -16,6 +16,10 @@ def test_home_page_serves_ui():
     response = client.get("/")
     assert response.status_code == 200
     assert "<title>AI Trip Planner</title>" in response.text
+    assert 'id="info-gallery"' in response.text
+    assert 'id="info-trips"' in response.text
+    assert "picsum.photos" not in response.text
+    assert "indicative INR estimates" in response.text
 
 
 def test_health_endpoint():

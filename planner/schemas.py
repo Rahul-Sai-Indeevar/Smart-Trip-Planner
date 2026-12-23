@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from enum import Enum
 from typing import Annotated
 
@@ -121,6 +122,68 @@ class RouteOut(BaseModel):
     legs: list[LegOut]
     travel_cost: int
     travel_time_mins: int
+
+
+class LocationImageOut(BaseModel):
+    file_title: str
+    url: str
+    thumb_url: str | None = None
+    width: int | None = None
+    height: int | None = None
+    alt_text: str
+    caption: str | None = None
+    author: str
+    license_name: str
+    license_url: str | None = None
+    source_page_url: str
+    attribution: str
+    is_primary: bool
+    sort_order: int
+
+
+class PublicTripStopOut(BaseModel):
+    city: str
+    days: int
+    highlights: list[str] = Field(default_factory=list)
+
+
+class PublicTripOut(BaseModel):
+    slug: str
+    title: str
+    author_name: str
+    summary: str
+    days: int
+    budget_inr: int
+    travel_modes: list[TransportMode]
+    is_demo: bool
+    stops: list[PublicTripStopOut]
+
+
+class LocationCardOut(BaseModel):
+    name: str
+    slug: str
+    state: str | None = None
+    lat: float | None = None
+    lon: float | None = None
+    description: str | None = None
+    currency: str
+    price_checked_at: date | None = None
+    primary_image: LocationImageOut | None = None
+    public_trip_count: int = 0
+
+
+class LocationInfoResponse(BaseModel):
+    name: str
+    state: str | None = None
+    description: str
+    source_url: str | None = None
+    currency: str
+    price_checked_at: date | None = None
+    images: list[LocationImageOut] = Field(default_factory=list)
+    image_url: str | None = None
+    ai_pitch: str | None = None
+    public_trips: list[PublicTripOut] = Field(default_factory=list)
+    pricing_note: str
 
 
 class HotelOut(BaseModel):

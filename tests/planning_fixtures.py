@@ -1,6 +1,20 @@
 from __future__ import annotations
 
-from planner.domain import Activity, Hotel, Location, PlanningData, TravelEdge, TransportMode
+from datetime import date
+
+from planner.domain import (
+    Activity,
+    Hotel,
+    Location,
+    LocationCard,
+    LocationDetails,
+    LocationImage,
+    PlanningData,
+    PublicTrip,
+    PublicTripStop,
+    TravelEdge,
+    TransportMode,
+)
 
 
 def make_location(
@@ -115,3 +129,95 @@ def demo_planning_data() -> PlanningData:
     add_both("Chennai", "Port Blair", TransportMode.FERRY, 4000, 3600)
 
     return make_planning_data(locations, edges)
+
+
+def demo_location_image(
+    *,
+    is_primary: bool = True,
+    sort_order: int = 1,
+    caption: str = "Marina Beach",
+) -> LocationImage:
+    filename = "Marina_Beach.jpg" if is_primary else "Kapaleeshwarar_Temple.jpg"
+    return LocationImage(
+        file_title=f"File:{filename}",
+        url=f"https://upload.wikimedia.org/wikipedia/commons/test/{filename}",
+        thumb_url=f"https://thumb.wikimedia.org/wikipedia/commons/thumb/test/{filename}/1280px-{filename}",
+        width=1600,
+        height=1067,
+        alt_text=f"Photo of {caption}",
+        caption=caption,
+        author="Test Photographer",
+        license_name="CC BY-SA 4.0",
+        license_url="https://creativecommons.org/licenses/by-sa/4.0",
+        source_page_url=f"https://commons.wikimedia.org/wiki/File:{filename}",
+        is_primary=is_primary,
+        sort_order=sort_order,
+    )
+
+
+def demo_public_trip() -> PublicTrip:
+    return PublicTrip(
+        slug="tamil-nadu-demo-circuit",
+        title="Tamil Nadu temples and coast",
+        author_name="Demo traveller: Priya",
+        summary="A demo rail-and-road circuit through Tamil Nadu.",
+        days=6,
+        budget_inr=42000,
+        travel_modes=(TransportMode.TRAIN, TransportMode.BUS),
+        is_demo=True,
+        stops=(
+            PublicTripStop(
+                city="Chennai",
+                days=2,
+                highlights=("Marina Beach", "Kapaleeshwarar Temple"),
+            ),
+            PublicTripStop(
+                city="Rameshwaram",
+                days=2,
+                highlights=("Ramanathaswamy Temple", "Pamban Bridge"),
+            ),
+            PublicTripStop(
+                city="Madurai",
+                days=2,
+                highlights=("Meenakshi Amman Temple",),
+            ),
+        ),
+    )
+
+
+def demo_location_details() -> LocationDetails:
+    return LocationDetails(
+        name="Chennai",
+        slug="chennai",
+        state="Tamil Nadu",
+        lat=13.083,
+        lon=80.270,
+        description="A city beside the Bay of Bengal.",
+        source_url="https://en.wikipedia.org/wiki/Chennai",
+        currency="INR",
+        price_checked_at=date(2026, 12, 23),
+        images=(
+            demo_location_image(is_primary=True, sort_order=1),
+            demo_location_image(
+                is_primary=False,
+                sort_order=2,
+                caption="Kapaleeshwarar Temple",
+            ),
+        ),
+        public_trips=(demo_public_trip(),),
+    )
+
+
+def demo_location_card() -> LocationCard:
+    return LocationCard(
+        name="Chennai",
+        slug="chennai",
+        state="Tamil Nadu",
+        lat=13.083,
+        lon=80.270,
+        description="A city beside the Bay of Bengal.",
+        currency="INR",
+        price_checked_at=date(2026, 12, 23),
+        primary_image=demo_location_image(),
+        public_trip_count=2,
+    )

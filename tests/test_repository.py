@@ -1,5 +1,13 @@
+from datetime import date
+
 from planner.domain import TransportMode
-from planner.repository import PostgresPlanningRepository, build_planning_data
+from planner.repository import (
+    PostgresPlanningRepository,
+    build_location_cards,
+    build_location_details,
+    build_planning_data,
+    build_public_trips,
+)
 
 
 def test_build_planning_data_from_relational_rows():
@@ -137,3 +145,160 @@ def test_missing_location_description_returns_none(monkeypatch):
     monkeypatch.setattr(repository, "_connect", lambda: connection)
 
     assert repository.get_location_description("Unknown") is None
+
+
+def _image_row(location_id=1, *, primary=True, order=1):
+    return {
+        "location_id": location_id,
+        "file_title": f"File:Photo_{order}.jpg",
+        "url": f"https://upload.wikimedia.org/wikipedia/commons/photo_{order}.jpg",
+        "thumb_url": f"https://thumb.wikimedia.org/wikipedia/commons/photo_{order}.jpg",
+        "width": 1600,
+        "height": 1000,
+        "alt_text": f"Destination photo {order}",
+        "caption": f"Caption {order}",
+        "author": "Photographer",
+        "license_name": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source_page_url": f"https://commons.wikimedia.org/wiki/File:Photo_{order}.jpg",
+        "is_primary": primary,
+        "sort_order": order,
+    }
+
+
+def test_build_location_details_maps_images_and_orders_trip_stops():
+    location_row = {
+        "id": 1,
+        "name": "Chennai",
+        "slug": "chennai",
+        "state": "Tamil Nadu",
+        "lat": "13.083",
+        "lon": 80.270,
+        "description": "A city beside the Bay of Bengal.",
+        "source_url": "https://en.wikipedia.org/wiki/Chennai",
+        "currency": "INR",
+        "price_checked_at": "2026-12-23",
+    }
+    image_rows = [_image_row(primary=True, order=1), _image_row(primary=False, order=2)]
+    trip_rows = [
+        {
+            "id": 7,
+            "slug": "demo-circuit",
+            "title": "Demo circuit",
+            "author_name": "Demo traveller: Priya",
+            "summary": "A demo trip.",
+            "days": 4,
+            "budget_inr": "42000",
+            "travel_modes": ["TRAIN", "SPACESHIP", "TRAIN"],
+            "is_demo": True,
+        }
+    ]
+    stop_rows = [
+        {
+            "trip_id": 7,
+            "city": "Madurai",
+            "position": 2,
+            "days": 2,
+            "highlights": ["Meenakshi Temple"],
+        },
+        {
+            "trip_id": "7",
+            "city": "Chennai",
+            "position": 1,
+            "days": 2,
+            "highlights": ["Marina Beach", "", None],
+        },
+    ]
+
+    details = build_location_details(location_row, image_rows, trip_rows, stop_rows)
+
+    assert details.name == "Chennai"
+    assert details.lat == 13.083
+    assert details.price_checked_at == date(2026, 12, 23)
+    assert len(details.images) == 2
+    assert details.primary_image is details.images[0]
+    assert details.primary_image.attribution == (
+        "Photographer (CC BY-SA 4.0), via Wikimedia Commons"
+    )
+    assert len(details.public_trips) == 1
+    trip = details.public_trips[0]
+    assert trip.budget_inr == 42000
+    assert trip.travel_modes == (TransportMode.TRAIN,)
+    assert [stop.city for stop in trip.stops] == ["Chennai", "Madurai"]
+    assert trip.stops[0].highlights == ("Marina Beach",)
+
+
+def test_build_public_trips_handles_empty_and_invalid_stops():
+    trip_rows = [
+        {
+            "id": 1,
+            "slug": "demo",
+            "title": "Demo",
+            "author_name": "Demo traveller",
+            "summary": "Summary",
+            "days": 3,
+            "budget_inr": 10000,
+            "travel_modes": None,
+            "is_demo": True,
+        }
+    ]
+    stop_rows = [
+        {"trip_id": 1, "city": "Chennai", "position": 1, "days": 0, "highlights": []},
+        {"trip_id": 1, "city": "Madurai", "position": 2, "days": 3, "highlights": []},
+    ]
+
+    trips = build_public_trips(trip_rows, stop_rows)
+
+    assert len(trips) == 1
+    assert trips[0].travel_modes == ()
+    assert [stop.city for stop in trips[0].stops] == ["Madurai"]
+
+
+def test_build_location_cards_picks_primary_image_and_trip_counts():
+    location_rows = [
+        {
+            "id": 1,
+            "name": "Chennai",
+            "slug": "chennai",
+            "state": "Tamil Nadu",
+            "lat": 13.083,
+            "lon": 80.270,
+            "description": "Chennai description",
+            "currency": "INR",
+            "price_checked_at": "2026-12-23",
+        },
+        {
+            "id": 2,
+            "name": "Ooty",
+            "slug": "ooty",
+            "state": "Tamil Nadu",
+            "lat": 11.410,
+            "lon": 76.695,
+            "description": None,
+            "currency": "INR",
+            "price_checked_at": None,
+        },
+    ]
+    image_rows = [
+        _image_row(location_id=1, primary=False, order=2),
+        _image_row(location_id=1, primary=True, order=1),
+    ]
+    count_rows = [{"location_id": 1, "public_trip_count": 3}]
+
+    cards = build_location_cards(location_rows, image_rows, count_rows)
+
+    assert [card.name for card in cards] == ["Chennai", "Ooty"]
+    assert cards[0].primary_image.file_title == "File:Photo_1.jpg"
+    assert cards[0].public_trip_count == 3
+    assert cards[1].primary_image is None
+    assert cards[1].public_trip_count == 0
+
+
+def test_missing_location_details_returns_none(monkeypatch):
+    repository = PostgresPlanningRepository("postgresql://example")
+    connection = _FakeConnection(None)
+    monkeypatch.setattr(repository, "_connect", lambda: connection)
+
+    assert repository.get_location_details("Unknown") is None
+    assert connection.calls[0][1] == ("Unknown",)
+    assert "lower(name) = lower(%s)" in connection.calls[0][0]

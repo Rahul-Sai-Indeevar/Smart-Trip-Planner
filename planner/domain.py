@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import date
 
 from planner.schemas import TransportMode
 
@@ -117,3 +118,80 @@ class BudgetedPlan:
     stops: tuple[StopPlan, ...]
     budget: BudgetNumbers
     feasible: bool
+
+
+@dataclass(frozen=True)
+class LocationImage:
+    file_title: str
+    url: str
+    thumb_url: str | None
+    width: int | None
+    height: int | None
+    alt_text: str
+    caption: str | None
+    author: str
+    license_name: str
+    license_url: str | None
+    source_page_url: str
+    is_primary: bool
+    sort_order: int
+
+    @property
+    def attribution(self) -> str:
+        return f"{self.author} ({self.license_name}), via Wikimedia Commons"
+
+
+@dataclass(frozen=True)
+class PublicTripStop:
+    city: str
+    days: int
+    highlights: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class PublicTrip:
+    slug: str
+    title: str
+    author_name: str
+    summary: str
+    days: int
+    budget_inr: int
+    travel_modes: tuple[TransportMode, ...]
+    is_demo: bool
+    stops: tuple[PublicTripStop, ...]
+
+
+@dataclass(frozen=True)
+class LocationCard:
+    name: str
+    slug: str
+    state: str | None
+    lat: float | None
+    lon: float | None
+    description: str | None
+    currency: str
+    price_checked_at: date | None
+    primary_image: LocationImage | None
+    public_trip_count: int
+
+
+@dataclass(frozen=True)
+class LocationDetails:
+    name: str
+    slug: str
+    state: str | None
+    lat: float | None
+    lon: float | None
+    description: str | None
+    source_url: str | None
+    currency: str
+    price_checked_at: date | None
+    images: tuple[LocationImage, ...]
+    public_trips: tuple[PublicTrip, ...]
+
+    @property
+    def primary_image(self) -> LocationImage | None:
+        for image in self.images:
+            if image.is_primary:
+                return image
+        return self.images[0] if self.images else None

@@ -7,8 +7,14 @@ from pydantic import ValidationError
 
 import main
 from planner.domain import PlanningData
+from planner.content import PRICING_NOTE
 from planner.schemas import TransportMode, TripRequest
-from tests.planning_fixtures import demo_planning_data
+from tests.planning_fixtures import (
+    demo_location_card,
+    demo_location_details,
+    demo_planning_data,
+    demo_public_trip,
+)
 
 
 class FakeRepository:
@@ -17,10 +23,17 @@ class FakeRepository:
         data=None,
         error: Exception | None = None,
         description: str | None = None,
+        *,
+        details=None,
+        cards=None,
+        trips=None,
     ):
         self.data = data
         self.error = error
         self.description = description
+        self.details = details
+        self.cards = [] if cards is None else cards
+        self.trips = [] if trips is None else trips
 
     def load_snapshot(self):
         if self.error is not None:
@@ -30,6 +43,21 @@ class FakeRepository:
     def get_location_description(self, location_name: str):
         return self.description
 
+    def get_location_details(self, location_name: str):
+        if self.error is not None:
+            raise self.error
+        return self.details
+
+    def list_location_cards(self):
+        if self.error is not None:
+            raise self.error
+        return self.cards
+
+    def list_public_trips(self):
+        if self.error is not None:
+            raise self.error
+        return self.trips
+
 
 @pytest.fixture
 def api_client(monkeypatch):
@@ -37,8 +65,14 @@ def api_client(monkeypatch):
         data=None,
         error: Exception | None = None,
         description: str | None = None,
+        **repository_options,
     ):
-        repository = FakeRepository(data, error, description)
+        repository = FakeRepository(
+            data,
+            error,
+            description,
+            **repository_options,
+        )
         monkeypatch.setattr(main, "get_planning_repository", lambda: repository)
         return TestClient(main.app)
 
@@ -330,21 +364,152 @@ def test_unexpected_errors_are_logged_without_leaking_details(api_client, caplog
     assert "Unexpected error while planning a trip" in caplog.text
 
 
-def test_location_info_reads_description_from_repository(api_client, monkeypatch):
-    client = api_client(description="A city beside the Bay of Bengal.")
-    original_getenv = main.os.getenv
-    monkeypatch.setattr(
-        main.os,
-        "getenv",
-        lambda key, default=None: None if key == "GEMINI_API_KEY" else original_getenv(key, default),
+def test_location_info_returns_images_description_and_public_trips(api_client, monkeypatch):
+    client = api_client(details=demo_location_details())
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+
+    response = client.get("/location-info/chennai")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["name"] == "Chennai"
+    assert body["description"] == "A city beside the Bay of Bengal."
+    assert body["source_url"] == "https://en.wikipedia.org/wiki/Chennai"
+    assert body["ai_pitch"] is None
+    assert body["currency"] == "INR"
+    assert body["price_checked_at"] == "2026-12-23"
+    assert body["pricing_note"] == PRICING_NOTE
+    assert body["image_url"].startswith("https://thumb.wikimedia.org/")
+    assert "picsum.photos" not in response.text
+
+    images = body["images"]
+    assert len(images) == 2
+    assert images[0]["is_primary"] is True
+    assert images[0]["author"] == "Test Photographer"
+    assert images[0]["license_name"] == "CC BY-SA 4.0"
+    assert images[0]["license_url"].startswith("https://creativecommons.org/")
+    assert images[0]["source_page_url"].startswith(
+        "https://commons.wikimedia.org/wiki/File:"
     )
+    assert images[0]["attribution"] == (
+        "Test Photographer (CC BY-SA 4.0), via Wikimedia Commons"
+    )
+
+    trips = body["public_trips"]
+    assert len(trips) == 1
+    assert trips[0]["title"] == "Tamil Nadu temples and coast"
+    assert trips[0]["author_name"] == "Demo traveller: Priya"
+    assert trips[0]["is_demo"] is True
+    assert trips[0]["travel_modes"] == ["TRAIN", "BUS"]
+    assert [stop["city"] for stop in trips[0]["stops"]] == [
+        "Chennai",
+        "Rameshwaram",
+        "Madurai",
+    ]
+    assert sum(stop["days"] for stop in trips[0]["stops"]) == trips[0]["days"]
+
+
+def test_location_info_ai_pitch_is_opt_in_and_grounded(api_client, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    prompt_seen = {}
+
+    class FakeModels:
+        def generate_content(self, *, model, contents):
+            prompt_seen["model"] = model
+            prompt_seen["contents"] = contents
+            return type("FakeResponse", (), {"text": "  A coastal cultural gateway.  "})()
+
+    class FakeClient:
+        def __init__(self, api_key):
+            self.models = FakeModels()
+
+    monkeypatch.setattr(main.genai, "Client", FakeClient)
+    client = api_client(details=demo_location_details())
 
     response = client.get("/location-info/Chennai")
 
     assert response.status_code == 200
     body = response.json()
-    assert body["name"] == "Chennai"
-    assert "A city beside the Bay of Bengal." in body["description"]
+    assert body["description"] == "A city beside the Bay of Bengal."
+    assert body["ai_pitch"] == "A coastal cultural gateway."
+    assert "A city beside the Bay of Bengal." in prompt_seen["contents"]
+    assert "Use only these facts" in prompt_seen["contents"]
+
+
+def test_location_info_gemini_failure_is_logged_without_secret_leak(
+    api_client, monkeypatch, caplog
+):
+    class BrokenClient:
+        def __init__(self, api_key):
+            raise RuntimeError(f"provider failed for key {api_key}")
+
+    monkeypatch.setattr(main.genai, "Client", BrokenClient)
+    monkeypatch.setenv("GEMINI_API_KEY", "super-secret-test-key")
+    client = api_client(details=demo_location_details())
+
+    with caplog.at_level(logging.WARNING):
+        response = client.get("/location-info/Chennai")
+
+    assert response.status_code == 200
+    assert response.json()["ai_pitch"] is None
+    assert "super-secret-test-key" not in response.text
+    assert "Gemini location note failed for Chennai" in caplog.text
+
+
+def test_unknown_location_info_returns_structured_404(api_client):
+    client = api_client(details=None)
+
+    response = client.get("/location-info/Atlantis")
+
+    assert response.status_code == 404
+    body = response.json()
+    assert body["code"] == "CITY_NOT_FOUND"
+    assert body["unknown_cities"] == ["Atlantis"]
+
+
+def test_locations_endpoint_returns_attributed_cards(api_client):
+    client = api_client(cards=[demo_location_card()])
+
+    response = client.get("/locations")
+
+    assert response.status_code == 200
+    cards = response.json()
+    assert len(cards) == 1
+    card = cards[0]
+    assert card["name"] == "Chennai"
+    assert card["state"] == "Tamil Nadu"
+    assert card["public_trip_count"] == 2
+    assert card["price_checked_at"] == "2026-12-23"
+    image = card["primary_image"]
+    assert image["is_primary"] is True
+    assert image["license_name"] == "CC BY-SA 4.0"
+    assert image["source_page_url"].startswith("https://commons.wikimedia.org/")
+
+
+def test_public_trips_endpoint_returns_demo_itineraries(api_client):
+    client = api_client(trips=[demo_public_trip()])
+
+    response = client.get("/public-trips")
+
+    assert response.status_code == 200
+    trips = response.json()
+    assert len(trips) == 1
+    assert trips[0]["slug"] == "tamil-nadu-demo-circuit"
+    assert trips[0]["days"] == 6
+    assert sum(stop["days"] for stop in trips[0]["stops"]) == 6
+    assert all(stop["highlights"] for stop in trips[0]["stops"])
+
+
+def test_catalogue_endpoints_hide_unexpected_database_errors(api_client, caplog):
+    client = api_client(error=RuntimeError("database password leaked"))
+
+    with caplog.at_level(logging.ERROR):
+        response = client.get("/locations")
+
+    assert response.status_code == 500
+    assert response.json()["detail"] == "Unable to load destinations right now."
+    assert "database password leaked" not in response.text
+    assert "Unexpected error while listing locations" in caplog.text
 
 
 def test_default_frontend_payload_still_works(api_client):
