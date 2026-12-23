@@ -327,6 +327,81 @@ LOCATIONS: list[dict[str, Any]] = [
         ),
         "source_url": "https://en.wikipedia.org/wiki/Mumbai",
     },
+    {
+        "name": "Hampi",
+        "slug": "hampi",
+        "state": "Karnataka",
+        "lat": 15.335,
+        "lon": 76.462,
+        "food_cost": 650,
+        "description": (
+            "Hampi is the site of the Vijayanagara empire's ruined capital, spread "
+            "across a boulder-strewn landscape beside the Tungabhadra River. Its temple "
+            "complexes, stone chariot, market streets and royal enclosures make it one "
+            "of India's great open-air archaeological landscapes."
+        ),
+        "source_url": "https://en.wikipedia.org/wiki/Hampi",
+    },
+    {
+        "name": "Karaikudi",
+        "slug": "karaikudi",
+        "state": "Tamil Nadu",
+        "lat": 10.073,
+        "lon": 78.780,
+        "food_cost": 750,
+        "description": (
+            "Karaikudi anchors the Chettinad region of Tamil Nadu, known for grand "
+            "merchant mansions, Athangudi floor tiles, Kandangi cotton sarees and a "
+            "distinctive spicy cuisine. It rewards slow walking, craft visits and "
+            "generous home-style meals away from the coast."
+        ),
+        "source_url": "https://en.wikipedia.org/wiki/Karaikudi",
+    },
+    {
+        "name": "Orchha",
+        "slug": "orchha",
+        "state": "Madhya Pradesh",
+        "lat": 25.350,
+        "lon": 78.640,
+        "food_cost": 700,
+        "description": (
+            "Orchha is a small historic town on the Betwa River in Madhya Pradesh, "
+            "centred on the Bundela dynasty's fort complex, riverside chhatris and "
+            "tall temples. It is an unhurried heritage stop between Agra, Gwalior and "
+            "Khajuraho."
+        ),
+        "source_url": "https://en.wikipedia.org/wiki/Orchha",
+    },
+    {
+        "name": "Bhubaneswar",
+        "slug": "bhubaneswar",
+        "state": "Odisha",
+        "lat": 20.296,
+        "lon": 85.824,
+        "food_cost": 800,
+        "description": (
+            "Bhubaneswar is Odisha's temple city, where the Kalinga style reaches its "
+            "height in the Lingaraj, Mukteshwar and Rajarani temples. It makes a "
+            "compact cultural base for the nearby Konark Sun Temple, Puri's coast and "
+            "Chilika Lake."
+        ),
+        "source_url": "https://en.wikipedia.org/wiki/Bhubaneswar",
+    },
+    {
+        "name": "Guwahati",
+        "slug": "guwahati",
+        "state": "Assam",
+        "lat": 26.145,
+        "lon": 91.736,
+        "food_cost": 850,
+        "description": (
+            "Guwahati spreads along the Brahmaputra River in Assam, with the hilltop "
+            "Kamakhya Temple, riverfront ghats and busy markets. It is the practical "
+            "air and rail gateway for exploring Northeast India, including Majuli, "
+            "Kaziranga and Shillong."
+        ),
+        "source_url": "https://en.wikipedia.org/wiki/Guwahati",
+    },
 ]
 
 # Pairs are seeded in both directions. All values are indicative planning estimates.
@@ -432,6 +507,43 @@ ROUTES: list[tuple[str, str, str, int, int]] = [
     ("Delhi", "Mumbai", "TRAIN", 1800, 1000),
     ("Jaipur", "Mumbai", "FLIGHT", 4800, 120),
     ("Jaipur", "Mumbai", "TRAIN", 1500, 900),
+    ("Bengaluru", "Hampi", "TRAIN", 500, 480),
+    ("Bengaluru", "Hampi", "BUS", 900, 540),
+    ("Bengaluru", "Hampi", "ROAD", 1200, 420),
+    ("Hyderabad", "Hampi", "TRAIN", 600, 600),
+    ("Hyderabad", "Hampi", "BUS", 1000, 600),
+    ("Goa", "Hampi", "BUS", 1000, 600),
+    ("Goa", "Hampi", "ROAD", 1500, 420),
+    ("Madurai", "Karaikudi", "TRAIN", 200, 150),
+    ("Madurai", "Karaikudi", "BUS", 250, 150),
+    ("Madurai", "Karaikudi", "ROAD", 300, 120),
+    ("Thanjavur", "Karaikudi", "BUS", 300, 180),
+    ("Thanjavur", "Karaikudi", "ROAD", 350, 150),
+    ("Chennai", "Karaikudi", "TRAIN", 650, 540),
+    ("Chennai", "Karaikudi", "BUS", 800, 570),
+    ("Puducherry", "Karaikudi", "BUS", 500, 270),
+    ("Agra", "Orchha", "TRAIN", 300, 300),
+    ("Agra", "Orchha", "BUS", 500, 360),
+    ("Agra", "Orchha", "ROAD", 600, 300),
+    ("Delhi", "Orchha", "TRAIN", 500, 360),
+    ("Delhi", "Orchha", "ROAD", 1200, 480),
+    ("Jaipur", "Orchha", "TRAIN", 500, 420),
+    ("Jaipur", "Orchha", "BUS", 700, 480),
+    ("Chennai", "Bhubaneswar", "FLIGHT", 4800, 120),
+    ("Chennai", "Bhubaneswar", "TRAIN", 1400, 1260),
+    ("Hyderabad", "Bhubaneswar", "FLIGHT", 4200, 110),
+    ("Hyderabad", "Bhubaneswar", "TRAIN", 1200, 1200),
+    ("Delhi", "Bhubaneswar", "FLIGHT", 5200, 150),
+    ("Delhi", "Bhubaneswar", "TRAIN", 1900, 1680),
+    ("Mumbai", "Bhubaneswar", "FLIGHT", 5000, 150),
+    ("Mumbai", "Bhubaneswar", "TRAIN", 1600, 1800),
+    ("Delhi", "Guwahati", "FLIGHT", 6200, 150),
+    ("Delhi", "Guwahati", "TRAIN", 2800, 1740),
+    ("Mumbai", "Guwahati", "FLIGHT", 6500, 180),
+    ("Bengaluru", "Guwahati", "FLIGHT", 6800, 210),
+    ("Chennai", "Guwahati", "FLIGHT", 6200, 180),
+    ("Hyderabad", "Guwahati", "FLIGHT", 6000, 180),
+    ("Bhubaneswar", "Guwahati", "FLIGHT", 4500, 120),
 ]
 
 HOTELS: list[tuple[str, str, str, int]] = [
@@ -475,6 +587,16 @@ HOTELS: list[tuple[str, str, str, int]] = [
     ("Jaipur", "Hawa Mahal Heritage Hotel", "Mid-range", 2700),
     ("Mumbai", "Mumbai Budget Rooms", "Budget", 1200),
     ("Mumbai", "Marine Drive Hotel", "Mid-range", 3800),
+    ("Hampi", "Hampi Bazaar Guesthouse", "Budget", 700),
+    ("Hampi", "Rockview Heritage Stay", "Mid-range", 2200),
+    ("Karaikudi", "Chettinad Thinnai Lodge", "Budget", 900),
+    ("Karaikudi", "Mansion Courtyard Stay", "Mid-range", 2600),
+    ("Orchha", "Betwa Riverside Guest House", "Budget", 700),
+    ("Orchha", "Bundela Courtyard Hotel", "Mid-range", 2000),
+    ("Bhubaneswar", "Ekamra Budget Stay", "Budget", 800),
+    ("Bhubaneswar", "Kalinga Heritage Hotel", "Mid-range", 2400),
+    ("Guwahati", "Brahmaputra Budget Inn", "Budget", 900),
+    ("Guwahati", "Kamakhya View Hotel", "Mid-range", 2600),
 ]
 
 ACTIVITIES: list[tuple[str, str, int, tuple[str, ...], float]] = [
@@ -570,6 +692,26 @@ ACTIVITIES: list[tuple[str, str, int, tuple[str, ...], float]] = [
     ("Mumbai", "Marine Drive Sunset Walk", 0, ("relaxation", "scenery"), 2),
     ("Mumbai", "Elephanta Caves Ferry Trip", 600, ("historical", "adventure"), 4),
     ("Mumbai", "Mumbai Street Food Tour", 900, ("food", "culture"), 3),
+    ("Hampi", "Vittala Temple and Stone Chariot Visit", 100, ("historical", "culture"), 2),
+    ("Hampi", "Virupaksha Temple and Hampi Bazaar Walk", 0, ("historical", "culture"), 2),
+    ("Hampi", "Matanga Hill Sunrise Hike", 0, ("adventure", "scenery"), 2),
+    ("Hampi", "Coracle Ride on Tungabhadra", 300, ("relaxation", "scenery"), 1.5),
+    ("Karaikudi", "Chettinad Mansion Architecture Walk", 300, ("historical", "culture"), 2.5),
+    ("Karaikudi", "Athangudi Tile Workshop Visit", 200, ("culture", "art"), 2),
+    ("Karaikudi", "Chettinad Kitchen Food Trail", 700, ("food", "culture"), 2.5),
+    ("Karaikudi", "Kandangi Saree Weaving Visit", 200, ("culture", "art"), 2),
+    ("Orchha", "Orchha Fort Complex Tour", 300, ("historical", "culture"), 3),
+    ("Orchha", "Ram Raja Temple and Chaturbhuj Temple Walk", 0, ("historical", "culture"), 2),
+    ("Orchha", "Betwa River Boat Ride and Chhatris", 400, ("relaxation", "scenery"), 2),
+    ("Orchha", "Orchha Heritage Cycle Ride", 200, ("adventure", "scenery"), 2),
+    ("Bhubaneswar", "Lingaraj Temple and Old Town Walk", 100, ("historical", "culture"), 2),
+    ("Bhubaneswar", "Mukteshwar and Parasurameswara Temple Tour", 100, ("historical", "culture"), 2),
+    ("Bhubaneswar", "Udayagiri and Khandagiri Caves", 100, ("historical", "adventure"), 2.5),
+    ("Bhubaneswar", "Odissi Dance and Odia Food Evening", 500, ("culture", "food"), 2.5),
+    ("Guwahati", "Kamakhya Temple Visit", 0, ("historical", "culture"), 2.5),
+    ("Guwahati", "Brahmaputra River Sunset Cruise", 800, ("relaxation", "scenery"), 2),
+    ("Guwahati", "Assam State Museum and Heritage Walk", 200, ("historical", "culture"), 2),
+    ("Guwahati", "Assamese Food and Market Trail", 600, ("food", "culture"), 2.5),
 ]
 
 # Editorial demonstration trips. Real user trips must only be published with consent.

@@ -1,13 +1,17 @@
 {
   "schema_version": 1,
-  "data_version": "2026-12-23.1",
+  "data_version": "2026-12-23.2",
   "verified_at": "2026-12-23",
-  "provenance_note": "Curated planning metadata maintained in-repo. Destination profiles inherit source_url from the base catalogue (Wikipedia) and give editorial planning guidance reviewed on last_verified_at, not live quotes or operator schedules. Entries in hotels, activities, routes, service_patterns and nearby_excursions must include a public source_url and last_verified_at so provenance stays explicit.",
+  "provenance_note": "Curated Phase 6B planning metadata maintained in-repo. Destination profiles, stay-category guidance, activity notes, route guidance and nearby excursions are editorial planning estimates reviewed on last_verified_at, not live quotes, operator schedules or safety guarantees. Every enrichment entry carries a public source_url and verification date; demo hotel names describe categories rather than specific bookable properties.",
   "locations": [
     {
       "slug": "hyderabad",
       "region": "South India",
-      "themes": ["heritage", "food", "city"],
+      "themes": [
+        "heritage",
+        "food",
+        "city"
+      ],
       "coverage_level": "full",
       "best_season": "October–February",
       "ideal_days": 2,
@@ -17,7 +21,12 @@
     {
       "slug": "chennai",
       "region": "South India",
-      "themes": ["heritage", "food", "city", "coastal"],
+      "themes": [
+        "heritage",
+        "food",
+        "city",
+        "coastal"
+      ],
       "coverage_level": "full",
       "best_season": "November–February",
       "ideal_days": 3,
@@ -27,7 +36,11 @@
     {
       "slug": "rameshwaram",
       "region": "South India",
-      "themes": ["pilgrimage", "coastal", "heritage"],
+      "themes": [
+        "pilgrimage",
+        "coastal",
+        "heritage"
+      ],
       "coverage_level": "full",
       "best_season": "October–March",
       "ideal_days": 2,
@@ -37,7 +50,11 @@
     {
       "slug": "madurai",
       "region": "South India",
-      "themes": ["heritage", "pilgrimage", "food"],
+      "themes": [
+        "heritage",
+        "pilgrimage",
+        "food"
+      ],
       "coverage_level": "full",
       "best_season": "October–March",
       "ideal_days": 2,
@@ -47,7 +64,11 @@
     {
       "slug": "thanjavur",
       "region": "South India",
-      "themes": ["heritage", "culture", "food"],
+      "themes": [
+        "heritage",
+        "culture",
+        "food"
+      ],
       "coverage_level": "full",
       "best_season": "November–February",
       "ideal_days": 2,
@@ -57,7 +78,11 @@
     {
       "slug": "kanyakumari",
       "region": "South India",
-      "themes": ["coastal", "pilgrimage", "scenery"],
+      "themes": [
+        "coastal",
+        "pilgrimage",
+        "scenery"
+      ],
       "coverage_level": "full",
       "best_season": "October–March",
       "ideal_days": 2,
@@ -67,7 +92,11 @@
     {
       "slug": "ooty",
       "region": "South India",
-      "themes": ["hill-station", "nature", "scenery"],
+      "themes": [
+        "hill-station",
+        "nature",
+        "scenery"
+      ],
       "coverage_level": "full",
       "best_season": "March–June, September–November",
       "ideal_days": 3,
@@ -77,7 +106,11 @@
     {
       "slug": "coimbatore",
       "region": "South India",
-      "themes": ["city", "food", "nature"],
+      "themes": [
+        "city",
+        "food",
+        "nature"
+      ],
       "coverage_level": "full",
       "best_season": "November–February",
       "ideal_days": 2,
@@ -87,7 +120,12 @@
     {
       "slug": "puducherry",
       "region": "South India",
-      "themes": ["coastal", "heritage", "food", "relaxation"],
+      "themes": [
+        "coastal",
+        "heritage",
+        "food",
+        "relaxation"
+      ],
       "coverage_level": "full",
       "best_season": "October–March",
       "ideal_days": 3,
@@ -97,7 +135,11 @@
     {
       "slug": "bengaluru",
       "region": "South India",
-      "themes": ["city", "food", "nature"],
+      "themes": [
+        "city",
+        "food",
+        "nature"
+      ],
       "coverage_level": "full",
       "best_season": "October–February",
       "ideal_days": 2,
@@ -107,7 +149,11 @@
     {
       "slug": "mysuru",
       "region": "South India",
-      "themes": ["heritage", "culture", "food"],
+      "themes": [
+        "heritage",
+        "culture",
+        "food"
+      ],
       "coverage_level": "full",
       "best_season": "October–February",
       "ideal_days": 2,
@@ -117,7 +163,11 @@
     {
       "slug": "kochi",
       "region": "South India",
-      "themes": ["coastal", "heritage", "food"],
+      "themes": [
+        "coastal",
+        "heritage",
+        "food"
+      ],
       "coverage_level": "full",
       "best_season": "October–March",
       "ideal_days": 3,
@@ -127,7 +177,11 @@
     {
       "slug": "munnar",
       "region": "South India",
-      "themes": ["hill-station", "nature", "tea-estates"],
+      "themes": [
+        "hill-station",
+        "nature",
+        "tea-estates"
+      ],
       "coverage_level": "full",
       "best_season": "September–May",
       "ideal_days": 3,
@@ -137,7 +191,12 @@
     {
       "slug": "goa",
       "region": "West India",
-      "themes": ["beach", "nightlife", "heritage", "food"],
+      "themes": [
+        "beach",
+        "nightlife",
+        "heritage",
+        "food"
+      ],
       "coverage_level": "full",
       "best_season": "November–February",
       "ideal_days": 4,
@@ -147,7 +206,12 @@
     {
       "slug": "port-blair",
       "region": "Islands",
-      "themes": ["islands", "heritage", "beach", "nature"],
+      "themes": [
+        "islands",
+        "heritage",
+        "beach",
+        "nature"
+      ],
       "coverage_level": "full",
       "best_season": "October–May",
       "ideal_days": 3,
@@ -157,7 +221,12 @@
     {
       "slug": "havelock-island",
       "region": "Islands",
-      "themes": ["islands", "beach", "adventure", "relaxation"],
+      "themes": [
+        "islands",
+        "beach",
+        "adventure",
+        "relaxation"
+      ],
       "coverage_level": "full",
       "best_season": "October–May",
       "ideal_days": 4,
@@ -167,7 +236,11 @@
     {
       "slug": "delhi",
       "region": "North India",
-      "themes": ["heritage", "food", "city"],
+      "themes": [
+        "heritage",
+        "food",
+        "city"
+      ],
       "coverage_level": "full",
       "best_season": "October–March",
       "ideal_days": 3,
@@ -177,7 +250,10 @@
     {
       "slug": "agra",
       "region": "North India",
-      "themes": ["heritage", "culture"],
+      "themes": [
+        "heritage",
+        "culture"
+      ],
       "coverage_level": "full",
       "best_season": "October–March",
       "ideal_days": 2,
@@ -187,7 +263,11 @@
     {
       "slug": "jaipur",
       "region": "North India",
-      "themes": ["heritage", "food", "shopping"],
+      "themes": [
+        "heritage",
+        "food",
+        "shopping"
+      ],
       "coverage_level": "full",
       "best_season": "October–March",
       "ideal_days": 3,
@@ -197,17 +277,3497 @@
     {
       "slug": "mumbai",
       "region": "West India",
-      "themes": ["city", "coastal", "food", "heritage"],
+      "themes": [
+        "city",
+        "coastal",
+        "food",
+        "heritage"
+      ],
       "coverage_level": "full",
       "best_season": "November–February",
       "ideal_days": 3,
       "budget_tier": "premium",
       "last_verified_at": "2026-12-23"
+    },
+    {
+      "slug": "hampi",
+      "region": "South India",
+      "themes": [
+        "heritage",
+        "nature",
+        "adventure",
+        "photography"
+      ],
+      "coverage_level": "full",
+      "best_season": "October–February",
+      "ideal_days": 3,
+      "budget_tier": "budget",
+      "nearest_hub_slug": "bengaluru",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "slug": "karaikudi",
+      "region": "South India",
+      "themes": [
+        "heritage",
+        "food",
+        "crafts",
+        "architecture"
+      ],
+      "coverage_level": "full",
+      "best_season": "November–February",
+      "ideal_days": 2,
+      "budget_tier": "midrange",
+      "nearest_hub_slug": "madurai",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "slug": "orchha",
+      "region": "Central India",
+      "themes": [
+        "heritage",
+        "culture",
+        "nature",
+        "photography"
+      ],
+      "coverage_level": "full",
+      "best_season": "October–March",
+      "ideal_days": 2,
+      "budget_tier": "budget",
+      "nearest_hub_slug": "agra",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "slug": "bhubaneswar",
+      "region": "East India",
+      "themes": [
+        "heritage",
+        "temples",
+        "culture",
+        "food"
+      ],
+      "coverage_level": "full",
+      "best_season": "October–March",
+      "ideal_days": 3,
+      "budget_tier": "midrange",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "slug": "guwahati",
+      "region": "Northeast India",
+      "themes": [
+        "culture",
+        "pilgrimage",
+        "food",
+        "river"
+      ],
+      "coverage_level": "full",
+      "best_season": "November–March",
+      "ideal_days": 3,
+      "budget_tier": "midrange",
+      "last_verified_at": "2026-12-23"
     }
   ],
-  "hotels": [],
-  "activities": [],
-  "routes": [],
+  "hotels": [
+    {
+      "location_slug": "hyderabad",
+      "hotel_name": "Deccan Budget Rooms",
+      "area": "Lakdikapul / Nampally",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Hot water (confirm)",
+        "Luggage storage (confirm)"
+      ],
+      "booking_note": "Demo budget-category stay, not a specific bookable property. Confirm room type, bathroom arrangement, taxes and house rules before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Hyderabad",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "hyderabad",
+      "hotel_name": "Charminar Heritage Stay",
+      "area": "Charminar / Laad Bazaar",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Breakfast (confirm)",
+        "Air conditioning (confirm)",
+        "24-hour desk (confirm)"
+      ],
+      "booking_note": "Demo mid-range stay category, not a specific bookable property. Confirm room amenities, breakfast, taxes and cancellation terms before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Charminar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "chennai",
+      "hotel_name": "Chennai Budget Stay",
+      "area": "Egmore / Chennai Central",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Hot water (confirm)",
+        "Luggage storage (confirm)"
+      ],
+      "booking_note": "Demo budget-category stay, not a specific bookable property. Confirm room type, bathroom arrangement, taxes and house rules before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Chennai",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "chennai",
+      "hotel_name": "Marina View Hotel",
+      "area": "Marina Beach / Triplicane",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Breakfast (confirm)",
+        "Air conditioning (confirm)",
+        "24-hour desk (confirm)"
+      ],
+      "booking_note": "Demo mid-range stay category, not a specific bookable property. Confirm room amenities, breakfast, taxes and cancellation terms before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Marina_Beach",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "rameshwaram",
+      "hotel_name": "Pilgrim Rest House",
+      "area": "Near Ramanathaswamy Temple",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Hot water (confirm)",
+        "Luggage storage (confirm)"
+      ],
+      "booking_note": "Demo budget-category stay, not a specific bookable property. Confirm room type, bathroom arrangement, taxes and house rules before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Ramanathaswamy_Temple",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "rameshwaram",
+      "hotel_name": "Pamban Sea View Lodge",
+      "area": "Pamban Road / island approach",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Breakfast (confirm)",
+        "Air conditioning (confirm)",
+        "24-hour desk (confirm)"
+      ],
+      "booking_note": "Demo mid-range stay category, not a specific bookable property. Confirm room amenities, breakfast, taxes and cancellation terms before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Pamban_Bridge",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "madurai",
+      "hotel_name": "Madurai Temple Inn",
+      "area": "Meenakshi Amman Temple / Chithirai Street",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Hot water (confirm)",
+        "Luggage storage (confirm)"
+      ],
+      "booking_note": "Demo budget-category stay, not a specific bookable property. Confirm room type, bathroom arrangement, taxes and house rules before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Meenakshi_Temple",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "madurai",
+      "hotel_name": "Vaigai Comfort Hotel",
+      "area": "Vaigai riverfront / Periyar Bus Stand",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Breakfast (confirm)",
+        "Air conditioning (confirm)",
+        "24-hour desk (confirm)"
+      ],
+      "booking_note": "Demo mid-range stay category, not a specific bookable property. Confirm room amenities, breakfast, taxes and cancellation terms before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Madurai",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "thanjavur",
+      "hotel_name": "Thanjavur Budget Stay",
+      "area": "Old Town / Brihadisvara Temple",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Hot water (confirm)",
+        "Luggage storage (confirm)"
+      ],
+      "booking_note": "Demo budget-category stay, not a specific bookable property. Confirm room type, bathroom arrangement, taxes and house rules before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Brihadisvara_Temple,_Thanjavur",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "thanjavur",
+      "hotel_name": "Chola Heritage Hotel",
+      "area": "Thanjavur Junction / Medical College Road",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Breakfast (confirm)",
+        "Air conditioning (confirm)",
+        "24-hour desk (confirm)"
+      ],
+      "booking_note": "Demo mid-range stay category, not a specific bookable property. Confirm room amenities, breakfast, taxes and cancellation terms before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Thanjavur",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "kanyakumari",
+      "hotel_name": "Cape Budget Inn",
+      "area": "Near Kanyakumari Railway Station",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Hot water (confirm)",
+        "Luggage storage (confirm)"
+      ],
+      "booking_note": "Demo budget-category stay, not a specific bookable property. Confirm room type, bathroom arrangement, taxes and house rules before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Kanyakumari",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "kanyakumari",
+      "hotel_name": "Sunset Point Hotel",
+      "area": "Near Sunset View Point",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Breakfast (confirm)",
+        "Air conditioning (confirm)",
+        "24-hour desk (confirm)"
+      ],
+      "booking_note": "Demo mid-range stay category, not a specific bookable property. Confirm room amenities, breakfast, taxes and cancellation terms before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Kanyakumari",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "ooty",
+      "hotel_name": "Backpacker Hostel Ooty",
+      "area": "Ooty Town / Charing Cross",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Hot water (confirm)",
+        "Luggage storage (confirm)"
+      ],
+      "booking_note": "Demo budget-category stay, not a specific bookable property. Confirm room type, bathroom arrangement, taxes and house rules before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Ooty",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "ooty",
+      "hotel_name": "Tea Estate Resort",
+      "area": "Coonoor Road / tea slopes",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Breakfast (confirm)",
+        "Air conditioning (confirm)",
+        "24-hour desk (confirm)"
+      ],
+      "booking_note": "Demo mid-range stay category, not a specific bookable property. Confirm room amenities, breakfast, taxes and cancellation terms before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Nilgiri_Hills",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "coimbatore",
+      "hotel_name": "Coimbatore Budget Rooms",
+      "area": "Town Hall / Gandhipuram",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Hot water (confirm)",
+        "Luggage storage (confirm)"
+      ],
+      "booking_note": "Demo budget-category stay, not a specific bookable property. Confirm room type, bathroom arrangement, taxes and house rules before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Coimbatore",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "coimbatore",
+      "hotel_name": "Kovai Comfort Hotel",
+      "area": "RS Puram / Race Course Road",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Breakfast (confirm)",
+        "Air conditioning (confirm)",
+        "24-hour desk (confirm)"
+      ],
+      "booking_note": "Demo mid-range stay category, not a specific bookable property. Confirm room amenities, breakfast, taxes and cancellation terms before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Coimbatore",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "puducherry",
+      "hotel_name": "White Town Guest House",
+      "area": "White Town / French Quarter",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Hot water (confirm)",
+        "Luggage storage (confirm)"
+      ],
+      "booking_note": "Demo budget-category stay, not a specific bookable property. Confirm room type, bathroom arrangement, taxes and house rules before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Puducherry",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "puducherry",
+      "hotel_name": "French Quarter Hotel",
+      "area": "Near Rock Beach / Dumas Street",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Breakfast (confirm)",
+        "Air conditioning (confirm)",
+        "24-hour desk (confirm)"
+      ],
+      "booking_note": "Demo mid-range stay category, not a specific bookable property. Confirm room amenities, breakfast, taxes and cancellation terms before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Puducherry",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "bengaluru",
+      "hotel_name": "Bengaluru Budget Stay",
+      "area": "Majestic / KG Road",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Hot water (confirm)",
+        "Luggage storage (confirm)"
+      ],
+      "booking_note": "Demo budget-category stay, not a specific bookable property. Confirm room type, bathroom arrangement, taxes and house rules before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Bengaluru",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "bengaluru",
+      "hotel_name": "Garden City Hotel",
+      "area": "MG Road / Cubbon Park",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Breakfast (confirm)",
+        "Air conditioning (confirm)",
+        "24-hour desk (confirm)"
+      ],
+      "booking_note": "Demo mid-range stay category, not a specific bookable property. Confirm room amenities, breakfast, taxes and cancellation terms before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Cubbon_Park",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "mysuru",
+      "hotel_name": "Mysuru Budget Inn",
+      "area": "Near Mysore Palace / Sayyaji Rao Road",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Hot water (confirm)",
+        "Luggage storage (confirm)"
+      ],
+      "booking_note": "Demo budget-category stay, not a specific bookable property. Confirm room type, bathroom arrangement, taxes and house rules before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Mysore_Palace",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "mysuru",
+      "hotel_name": "Palace View Hotel",
+      "area": "Nazarbad / palace area",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Breakfast (confirm)",
+        "Air conditioning (confirm)",
+        "24-hour desk (confirm)"
+      ],
+      "booking_note": "Demo mid-range stay category, not a specific bookable property. Confirm room amenities, breakfast, taxes and cancellation terms before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Mysore",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "kochi",
+      "hotel_name": "Fort Kochi Hostel",
+      "area": "Fort Kochi / Princess Street",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Hot water (confirm)",
+        "Luggage storage (confirm)"
+      ],
+      "booking_note": "Demo budget-category stay, not a specific bookable property. Confirm room type, bathroom arrangement, taxes and house rules before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Fort_Kochi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "kochi",
+      "hotel_name": "Harbour View Hotel",
+      "area": "Marine Drive / Ernakulam harbour",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Breakfast (confirm)",
+        "Air conditioning (confirm)",
+        "24-hour desk (confirm)"
+      ],
+      "booking_note": "Demo mid-range stay category, not a specific bookable property. Confirm room amenities, breakfast, taxes and cancellation terms before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Kochi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "munnar",
+      "hotel_name": "Munnar Tea Hostel",
+      "area": "Munnar Town / Aluva–Munnar Road",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Hot water (confirm)",
+        "Luggage storage (confirm)"
+      ],
+      "booking_note": "Demo budget-category stay, not a specific bookable property. Confirm room type, bathroom arrangement, taxes and house rules before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Munnar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "munnar",
+      "hotel_name": "Valley View Resort",
+      "area": "Chithirapuram / Kochi–Munnar Road",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Breakfast (confirm)",
+        "Air conditioning (confirm)",
+        "24-hour desk (confirm)"
+      ],
+      "booking_note": "Demo mid-range stay category, not a specific bookable property. Confirm room amenities, breakfast, taxes and cancellation terms before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Munnar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "goa",
+      "hotel_name": "Goa Beach Hostel",
+      "area": "Anjuna / North Goa coast",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Hot water (confirm)",
+        "Luggage storage (confirm)"
+      ],
+      "booking_note": "Demo budget-category stay, not a specific bookable property. Confirm room type, bathroom arrangement, taxes and house rules before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/North_Goa",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "goa",
+      "hotel_name": "Mandovi Retreat",
+      "area": "Panaji / Mandovi riverfront",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Breakfast (confirm)",
+        "Air conditioning (confirm)",
+        "24-hour desk (confirm)"
+      ],
+      "booking_note": "Demo mid-range stay category, not a specific bookable property. Confirm room amenities, breakfast, taxes and cancellation terms before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Panaji",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "port-blair",
+      "hotel_name": "Islander Guest House",
+      "area": "Aberdeen Bazaar / central Port Blair",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Hot water (confirm)",
+        "Luggage storage (confirm)"
+      ],
+      "booking_note": "Demo budget-category stay, not a specific bookable property. Confirm room type, bathroom arrangement, taxes and house rules before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Port_Blair",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "port-blair",
+      "hotel_name": "SeaShell Resort",
+      "area": "Corbyn's Cove / seaward side",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Breakfast (confirm)",
+        "Air conditioning (confirm)",
+        "24-hour desk (confirm)"
+      ],
+      "booking_note": "Demo mid-range stay category, not a specific bookable property. Confirm room amenities, breakfast, taxes and cancellation terms before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Port_Blair",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "havelock-island",
+      "hotel_name": "Havelock Dive Hostel",
+      "area": "Govind Nagar / Havelock Jetty road",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Hot water (confirm)",
+        "Luggage storage (confirm)"
+      ],
+      "booking_note": "Demo budget-category stay, not a specific bookable property. Confirm room type, bathroom arrangement, taxes and house rules before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Swaraj_Dweep",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "havelock-island",
+      "hotel_name": "Radhanagar Beach Resort",
+      "area": "Near Radhanagar Beach (Beach No. 7)",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Breakfast (confirm)",
+        "Air conditioning (confirm)",
+        "24-hour desk (confirm)"
+      ],
+      "booking_note": "Demo mid-range stay category, not a specific bookable property. Confirm room amenities, breakfast, taxes and cancellation terms before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Swaraj_Dweep",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "delhi",
+      "hotel_name": "Delhi Backpackers Inn",
+      "area": "Paharganj / New Delhi Station",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Hot water (confirm)",
+        "Luggage storage (confirm)"
+      ],
+      "booking_note": "Demo budget-category stay, not a specific bookable property. Confirm room type, bathroom arrangement, taxes and house rules before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Paharganj",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "delhi",
+      "hotel_name": "Connaught Place Hotel",
+      "area": "Connaught Place / Rajiv Chowk",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Breakfast (confirm)",
+        "Air conditioning (confirm)",
+        "24-hour desk (confirm)"
+      ],
+      "booking_note": "Demo mid-range stay category, not a specific bookable property. Confirm room amenities, breakfast, taxes and cancellation terms before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Connaught_Place,_New_Delhi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "agra",
+      "hotel_name": "Taj Budget Guest House",
+      "area": "Taj Ganj / near Taj Mahal",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Hot water (confirm)",
+        "Luggage storage (confirm)"
+      ],
+      "booking_note": "Demo budget-category stay, not a specific bookable property. Confirm room type, bathroom arrangement, taxes and house rules before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Taj_Mahal",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "agra",
+      "hotel_name": "Mughal View Hotel",
+      "area": "Fatehabad Road / Taj Mahal area",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Breakfast (confirm)",
+        "Air conditioning (confirm)",
+        "24-hour desk (confirm)"
+      ],
+      "booking_note": "Demo mid-range stay category, not a specific bookable property. Confirm room amenities, breakfast, taxes and cancellation terms before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Agra",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "jaipur",
+      "hotel_name": "Pink City Hostel",
+      "area": "MI Road / Old City edge",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Hot water (confirm)",
+        "Luggage storage (confirm)"
+      ],
+      "booking_note": "Demo budget-category stay, not a specific bookable property. Confirm room type, bathroom arrangement, taxes and house rules before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Jaipur",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "jaipur",
+      "hotel_name": "Hawa Mahal Heritage Hotel",
+      "area": "Near Hawa Mahal / Johari Bazaar",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Breakfast (confirm)",
+        "Air conditioning (confirm)",
+        "24-hour desk (confirm)"
+      ],
+      "booking_note": "Demo mid-range stay category, not a specific bookable property. Confirm room amenities, breakfast, taxes and cancellation terms before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Hawa_Mahal",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "mumbai",
+      "hotel_name": "Mumbai Budget Rooms",
+      "area": "Fort / Chhatrapati Shivaji Terminus",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Hot water (confirm)",
+        "Luggage storage (confirm)"
+      ],
+      "booking_note": "Demo budget-category stay, not a specific bookable property. Confirm room type, bathroom arrangement, taxes and house rules before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Fort_(Mumbai)",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "mumbai",
+      "hotel_name": "Marine Drive Hotel",
+      "area": "Marine Drive / Churchgate",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Breakfast (confirm)",
+        "Air conditioning (confirm)",
+        "24-hour desk (confirm)"
+      ],
+      "booking_note": "Demo mid-range stay category, not a specific bookable property. Confirm room amenities, breakfast, taxes and cancellation terms before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Marine_Drive",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "hampi",
+      "hotel_name": "Hampi Bazaar Guesthouse",
+      "area": "Hampi Bazaar / Virupaksha Temple",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Hot water (confirm)",
+        "Luggage storage (confirm)"
+      ],
+      "booking_note": "Demo budget-category stay, not a specific bookable property. Confirm room type, bathroom arrangement, taxes and house rules before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Hampi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "hampi",
+      "hotel_name": "Rockview Heritage Stay",
+      "area": "Kamalapuram / Hampi ruins",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Breakfast (confirm)",
+        "Air conditioning (confirm)",
+        "24-hour desk (confirm)"
+      ],
+      "booking_note": "Demo mid-range stay category, not a specific bookable property. Confirm room amenities, breakfast, taxes and cancellation terms before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Hampi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "karaikudi",
+      "hotel_name": "Chettinad Thinnai Lodge",
+      "area": "Karaikudi Town / Sekkalai Road",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Hot water (confirm)",
+        "Luggage storage (confirm)"
+      ],
+      "booking_note": "Demo budget-category stay, not a specific bookable property. Confirm room type, bathroom arrangement, taxes and house rules before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Karaikudi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "karaikudi",
+      "hotel_name": "Mansion Courtyard Stay",
+      "area": "Chettinad mansion quarter",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Breakfast (confirm)",
+        "Air conditioning (confirm)",
+        "24-hour desk (confirm)"
+      ],
+      "booking_note": "Demo mid-range stay category, not a specific bookable property. Confirm room amenities, breakfast, taxes and cancellation terms before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Chettinad",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "orchha",
+      "hotel_name": "Betwa Riverside Guest House",
+      "area": "Betwa riverfront / near Kanchana Ghat",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Hot water (confirm)",
+        "Luggage storage (confirm)"
+      ],
+      "booking_note": "Demo budget-category stay, not a specific bookable property. Confirm room type, bathroom arrangement, taxes and house rules before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Orchha",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "orchha",
+      "hotel_name": "Bundela Courtyard Hotel",
+      "area": "Orchha town / near Ram Raja Temple",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Breakfast (confirm)",
+        "Air conditioning (confirm)",
+        "24-hour desk (confirm)"
+      ],
+      "booking_note": "Demo mid-range stay category, not a specific bookable property. Confirm room amenities, breakfast, taxes and cancellation terms before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Orchha",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "bhubaneswar",
+      "hotel_name": "Ekamra Budget Stay",
+      "area": "Old Town / near Lingaraj Temple",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Hot water (confirm)",
+        "Luggage storage (confirm)"
+      ],
+      "booking_note": "Demo budget-category stay, not a specific bookable property. Confirm room type, bathroom arrangement, taxes and house rules before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Lingaraj_Temple",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "bhubaneswar",
+      "hotel_name": "Kalinga Heritage Hotel",
+      "area": "Janpath Road / central Bhubaneswar",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Breakfast (confirm)",
+        "Air conditioning (confirm)",
+        "24-hour desk (confirm)"
+      ],
+      "booking_note": "Demo mid-range stay category, not a specific bookable property. Confirm room amenities, breakfast, taxes and cancellation terms before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Bhubaneswar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "guwahati",
+      "hotel_name": "Brahmaputra Budget Inn",
+      "area": "Paltan Bazaar / Guwahati Station",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Hot water (confirm)",
+        "Luggage storage (confirm)"
+      ],
+      "booking_note": "Demo budget-category stay, not a specific bookable property. Confirm room type, bathroom arrangement, taxes and house rules before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Guwahati",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "guwahati",
+      "hotel_name": "Kamakhya View Hotel",
+      "area": "Nilachal Hill / Kamakhya approach",
+      "amenities": [
+        "Wi-Fi (confirm)",
+        "Breakfast (confirm)",
+        "Air conditioning (confirm)",
+        "24-hour desk (confirm)"
+      ],
+      "booking_note": "Demo mid-range stay category, not a specific bookable property. Confirm room amenities, breakfast, taxes and cancellation terms before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Kamakhya_Temple",
+      "last_verified_at": "2026-12-23"
+    }
+  ],
+  "activities": [
+    {
+      "location_slug": "hyderabad",
+      "activity_name": "Charminar Heritage Walk",
+      "description": "Walk the four-minaret Charminar and the surrounding Laad Bazaar lanes for a compact introduction to Hyderabad's Qutb Shahi old city.",
+      "category": "heritage-walk",
+      "booking_note": "Go early on weekdays for calmer lanes; dress modestly around active shrines.",
+      "source_url": "https://en.wikipedia.org/wiki/Charminar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "hyderabad",
+      "activity_name": "Golconda Fort and Qutb Shahi Tombs",
+      "description": "Explore Golconda Fort's hilltop gates and acoustic courtyards, then visit the domed Qutb Shahi tombs nearby.",
+      "category": "heritage",
+      "booking_note": "Wear grippy shoes and carry water; allow time for the uphill fort walk.",
+      "source_url": "https://en.wikipedia.org/wiki/Golconda_Fort",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "hyderabad",
+      "activity_name": "Hussain Sagar Lake Walk",
+      "description": "Take an evening loop along Hussain Sagar for lake breezes and skyline views around the Buddha statue.",
+      "category": "lakeside-walk",
+      "booking_note": "Evenings are cooler and busier; confirm promenade access near the Buddha statue.",
+      "source_url": "https://en.wikipedia.org/wiki/Hussain_Sagar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "hyderabad",
+      "activity_name": "Hyderabadi Biryani Food Trail",
+      "description": "Sample slow-cooked Hyderabadi biryani, mirchi ka salan and kebabs across old-city favourites and newer kitchens.",
+      "category": "food-walk",
+      "booking_note": "Confirm current kitchen hours and spice levels; vegetarian options vary.",
+      "source_url": "https://en.wikipedia.org/wiki/Hyderabadi_biryani",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "chennai",
+      "activity_name": "Kapaleeshwarar Temple and Mylapore Walk",
+      "description": "Circle the colourful Kapaleeshwarar Temple gopuram and Mylapore's flower, silk and filter-coffee streets.",
+      "category": "heritage-walk",
+      "booking_note": "Wear comfortable shoes and check opening times; some streets are busy early and late.",
+      "source_url": "https://en.wikipedia.org/wiki/Kapaleeshwarar_Temple",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "chennai",
+      "activity_name": "Marina Beach Walk",
+      "description": "Stroll Chennai's long Marina Beach promenade for Bay of Bengal breezes, snack stalls and evening people-watching.",
+      "category": "beach-walk",
+      "booking_note": "Swim only where lifeguards advise; currents can be strong.",
+      "source_url": "https://en.wikipedia.org/wiki/Marina_Beach",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "chennai",
+      "activity_name": "Surfing at Covelong",
+      "description": "Try a beginner surf session at Covelong (Kovalam), a relaxed fishing village south of Chennai.",
+      "category": "water-sports",
+      "booking_note": "Book a certified instructor and check swell and weather on the day.",
+      "source_url": "https://en.wikipedia.org/wiki/Covelong",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "chennai",
+      "activity_name": "Government Museum and Art Gallery",
+      "description": "See Chola bronzes, Amaravati stone sculpture and colonial-era galleries in Chennai's Egmore museum complex.",
+      "category": "museum",
+      "booking_note": "Check current opening hours and whether photography is allowed.",
+      "source_url": "https://en.wikipedia.org/wiki/Government_Museum,_Chennai",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "rameshwaram",
+      "activity_name": "Ramanathaswamy Temple Darshan",
+      "description": "Visit the long-corridor Ramanathaswamy Temple, one of India's great Shiva pilgrimage sites, and its sacred wells.",
+      "category": "temple",
+      "booking_note": "Dress code and mobile or photo rules apply; check current darshan timings.",
+      "source_url": "https://en.wikipedia.org/wiki/Ramanathaswamy_Temple",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "rameshwaram",
+      "activity_name": "Pamban Bridge Viewpoint",
+      "description": "Watch trains and fishing boats cross the Pamban strait near the historic bridge between the mainland and Rameswaram island.",
+      "category": "viewpoint",
+      "booking_note": "Viewing access near the bridge is restricted; follow local signs and railway rules.",
+      "source_url": "https://en.wikipedia.org/wiki/Pamban_Bridge",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "rameshwaram",
+      "activity_name": "Agni Theertham Sunrise Walk",
+      "description": "Start early on the eastern shore at Agni Theertham for a quiet sunrise and a glimpse of pilgrims' morning rituals.",
+      "category": "beach-walk",
+      "booking_note": "Check local tide and ritual-area guidance before entering the water.",
+      "source_url": "https://en.wikipedia.org/wiki/Rameswaram",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "rameshwaram",
+      "activity_name": "Dhanushkodi Day Trip",
+      "description": "Drive out on the narrow sand spit to the abandoned town of Dhanushkodi, where the Bay of Bengal meets the Indian Ocean.",
+      "category": "day-trip",
+      "booking_note": "Use local approved transport and check tide, road and permit advice on the day.",
+      "source_url": "https://en.wikipedia.org/wiki/Dhanushkodi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "madurai",
+      "activity_name": "Meenakshi Amman Temple Visit",
+      "description": "Explore the towering gopurams and pillared halls of the Meenakshi Amman Temple, the ritual heart of Madurai.",
+      "category": "temple",
+      "booking_note": "Dress modestly, leave footwear outside and check camera rules.",
+      "source_url": "https://en.wikipedia.org/wiki/Meenakshi_Temple",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "madurai",
+      "activity_name": "Thirumalai Nayakkar Mahal",
+      "description": "Admire the stucco arches and expansive courtyard of the 17th-century Nayak palace in central Madurai.",
+      "category": "heritage",
+      "booking_note": "Check current entry fees and opening hours; ASI or trust rules may change on holidays.",
+      "source_url": "https://en.wikipedia.org/wiki/Thirumalai_Nayakkar_Mahal",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "madurai",
+      "activity_name": "Madurai Street Food Walk",
+      "description": "Graze through Madurai's evening food carts for idli, dosai, jigarthanda and fiery regional snacks.",
+      "category": "food-walk",
+      "booking_note": "Confirm current stall hours and hygiene; spice levels can be high.",
+      "source_url": "https://en.wikipedia.org/wiki/Madurai",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "madurai",
+      "activity_name": "Vaigai River Evening Walk",
+      "description": "Join locals along the Vaigai riverfront as temple towers glow and the day's heat eases.",
+      "category": "city-walk",
+      "booking_note": "Wear comfortable shoes and carry water; check local transport timings on the day.",
+      "source_url": "https://en.wikipedia.org/wiki/Vaigai_River",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "thanjavur",
+      "activity_name": "Brihadisvara Temple (UNESCO)",
+      "description": "Visit the UNESCO-listed Brihadisvara Temple, Rajaraja I's Chola masterpiece, and inspect its towering vimana and fresco-lined corridor.",
+      "category": "heritage",
+      "booking_note": "ASI entry rules and photography restrictions apply; confirm current hours locally.",
+      "source_url": "https://en.wikipedia.org/wiki/Brihadisvara_Temple,_Thanjavur",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "thanjavur",
+      "activity_name": "Royal Palace and Saraswathi Mahal Library",
+      "description": "Explore the Nayak-era palace complex and the palm-leaf manuscript collection of the Saraswathi Mahal Library.",
+      "category": "heritage",
+      "booking_note": "Check current entry fees and opening hours; ASI or trust rules may change on holidays.",
+      "source_url": "https://en.wikipedia.org/wiki/Saraswathi_Mahal_Library",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "thanjavur",
+      "activity_name": "Bronze Artisan Workshop Visit",
+      "description": "See lost-wax Chola bronze casting in a local Thanjavur workshop and learn how icon moulds are made.",
+      "category": "craft-workshop",
+      "booking_note": "Arrange visits through a local artisan or cooperative; photography may be restricted.",
+      "source_url": "https://en.wikipedia.org/wiki/Thanjavur",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "thanjavur",
+      "activity_name": "Paddy Fields Cycle Ride",
+      "description": "Cycle through the Cauvery delta's paddy fields and village lanes around Thanjavur, especially green after the monsoon.",
+      "category": "cycling",
+      "booking_note": "Start early, carry water and stay on paved village roads during wet weather.",
+      "source_url": "https://en.wikipedia.org/wiki/Kaveri",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "kanyakumari",
+      "activity_name": "Vivekananda Rock Memorial and Ferry",
+      "description": "Take the short ferry to the offshore Vivekananda Rock Memorial and Thiruvalluvar Statue for open-sea views.",
+      "category": "ferry",
+      "booking_note": "Ferry queues peak near sunrise and sunset; check sea conditions before queuing.",
+      "source_url": "https://en.wikipedia.org/wiki/Vivekananda_Rock_Memorial",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "kanyakumari",
+      "activity_name": "Kanyakumari Sunrise Viewpoint",
+      "description": "Watch dawn light from the southern tip of mainland India, where three seas meet.",
+      "category": "viewpoint",
+      "booking_note": "Arrive before dawn and check current viewing-point access.",
+      "source_url": "https://en.wikipedia.org/wiki/Kanyakumari",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "kanyakumari",
+      "activity_name": "Bhagavathy Amman Temple",
+      "description": "Visit the coastal Bhagavathy Amman Temple, an important Shakti shrine beside the Kanyakumari shore.",
+      "category": "temple",
+      "booking_note": "Temple dress and entry rules apply; check festival crowds before visiting.",
+      "source_url": "https://en.wikipedia.org/wiki/Kanyakumari",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "kanyakumari",
+      "activity_name": "Padmanabhapuram Palace Day Trip",
+      "description": "Explore the wooden Malabar-style Padmanabhapuram Palace, former capital of Travancore, a short drive from Kanyakumari.",
+      "category": "day-trip",
+      "booking_note": "Confirm current transport, timings and any ID or permit requirements before leaving.",
+      "source_url": "https://en.wikipedia.org/wiki/Padmanabhapuram_Palace",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "ooty",
+      "activity_name": "Nilgiri Mountain Railway Toy Train",
+      "description": "Ride the heritage rack railway from Mettupalayam via Coonoor to Ooty through eucalyptus forests and tea slopes.",
+      "category": "rail-journey",
+      "booking_note": "Reserve seats ahead; mountain-rail services can sell out and weather may cause delays.",
+      "source_url": "https://en.wikipedia.org/wiki/Nilgiri_Mountain_Railway",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "ooty",
+      "activity_name": "Government Botanical Garden",
+      "description": "Wander terraced lawns, mature trees and a fern house at Ooty's 19th-century botanical garden.",
+      "category": "garden",
+      "booking_note": "Carry water and expect walkways to be slippery after rain.",
+      "source_url": "https://en.wikipedia.org/wiki/Ooty",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "ooty",
+      "activity_name": "Ooty Lake Boating",
+      "description": "Row or take a small boat on Ooty Lake, a tree-ringed reservoir near the town centre.",
+      "category": "boating",
+      "booking_note": "Confirm current boating slots and safety rules at the lake counter.",
+      "source_url": "https://en.wikipedia.org/wiki/Ooty_Lake",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "ooty",
+      "activity_name": "Tea Garden Walk",
+      "description": "Walk a working Nilgiri tea estate to see plucking, processing and tasting, with cool hillside views.",
+      "category": "nature-walk",
+      "booking_note": "Start early for cooler conditions and carry water; stick to marked paths.",
+      "source_url": "https://en.wikipedia.org/wiki/Nilgiri_Hills",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "coimbatore",
+      "activity_name": "Marudhamalai Temple Visit",
+      "description": "Climb or drive to the hilltop Marudhamalai Murugan Temple for views across Coimbatore's western edge.",
+      "category": "temple",
+      "booking_note": "Check current darshan or entry timings, dress rules and photography restrictions.",
+      "source_url": "https://en.wikipedia.org/wiki/Coimbatore",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "coimbatore",
+      "activity_name": "Perur Pateeswarar Temple",
+      "description": "Visit the historic Perur Pateeswarar Temple on the Noyyal river, known for its stone carvings and Chola-era inscriptions.",
+      "category": "temple",
+      "booking_note": "Check current darshan or entry timings, dress rules and photography restrictions.",
+      "source_url": "https://en.wikipedia.org/wiki/Coimbatore",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "coimbatore",
+      "activity_name": "Western Ghats Viewpoint Drive",
+      "description": "Drive into the foothills around Coimbatore for tea-country views, forest breezes and cooler hill air.",
+      "category": "scenic-drive",
+      "booking_note": "Check road and weather conditions and allow extra time for ghat traffic.",
+      "source_url": "https://en.wikipedia.org/wiki/Western_Ghats",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "coimbatore",
+      "activity_name": "Kovai Street Food Walk",
+      "description": "Taste Coimbatore's Kongunadu food scene, from idiyappam and arisi paruppu sadam to local sweets.",
+      "category": "food-walk",
+      "booking_note": "Confirm current hours and spice levels; start with smaller portions.",
+      "source_url": "https://en.wikipedia.org/wiki/Coimbatore",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "puducherry",
+      "activity_name": "Rock Beach Promenade Walk",
+      "description": "Stroll the Rock Beach promenade below the French Quarter's pastel villas and sea wall.",
+      "category": "beach-walk",
+      "booking_note": "Check local sea warnings and avoid the rocks during rough weather.",
+      "source_url": "https://en.wikipedia.org/wiki/Puducherry",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "puducherry",
+      "activity_name": "Sri Aurobindo Ashram and French Quarter Walk",
+      "description": "Explore the grid of French-quarter streets, colonial villas and the quiet Sri Aurobindo Ashram.",
+      "category": "heritage-walk",
+      "booking_note": "Observe ashram quiet hours and photography rules.",
+      "source_url": "https://en.wikipedia.org/wiki/Sri_Aurobindo_Ashram",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "puducherry",
+      "activity_name": "Auroville Matrimandir Visit",
+      "description": "Visit Auroville's landscaped Matrimandir grounds and learn about the experimental township's founding ideals.",
+      "category": "day-trip",
+      "booking_note": "Matrimandir viewing requires a prior booking and passport or ID; confirm visitor slots.",
+      "source_url": "https://en.wikipedia.org/wiki/Auroville",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "puducherry",
+      "activity_name": "Paradise Beach Kayaking",
+      "description": "Paddle or take a boat toward Paradise Beach, a quiet stretch of sand north of Puducherry town.",
+      "category": "water-sports",
+      "booking_note": "Book a certified operator and check tides, weather and boat timings.",
+      "source_url": "https://en.wikipedia.org/wiki/Puducherry",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "bengaluru",
+      "activity_name": "Bangalore Palace Tour",
+      "description": "Explore the Tudor-style Bangalore Palace, with carved woodwork, towers and royal family collections.",
+      "category": "heritage",
+      "booking_note": "Check current entry fees and opening hours; ASI or trust rules may change on holidays.",
+      "source_url": "https://en.wikipedia.org/wiki/Bangalore_Palace",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "bengaluru",
+      "activity_name": "Lalbagh Botanical Garden",
+      "description": "Walk Lalbagh's glasshouse, rock garden and old trees, with an early-morning stop near the flower market.",
+      "category": "garden",
+      "booking_note": "Carry water and expect walkways to be slippery after rain.",
+      "source_url": "https://en.wikipedia.org/wiki/Lalbagh",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "bengaluru",
+      "activity_name": "Food and Craft Brewery Trail",
+      "description": "Sample Bengaluru's craft beer and modern South Indian small plates across central neighbourhoods.",
+      "category": "food-trail",
+      "booking_note": "Check current opening hours and book popular tasting rooms ahead.",
+      "source_url": "https://en.wikipedia.org/wiki/Bengaluru",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "bengaluru",
+      "activity_name": "Cubbon Park Walk",
+      "description": "Take a shaded early-morning loop through Cubbon Park's avenues, lawns and heritage civic buildings.",
+      "category": "city-walk",
+      "booking_note": "Wear comfortable shoes and carry water; check local transport timings on the day.",
+      "source_url": "https://en.wikipedia.org/wiki/Cubbon_Park",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "mysuru",
+      "activity_name": "Mysore Palace Tour",
+      "description": "Tour the Indo-Saracenic Mysore Palace, its durbar hall, stained glass and royal armoury.",
+      "category": "heritage",
+      "booking_note": "Photography rules vary by gallery; confirm current entry and palace illumination timings.",
+      "source_url": "https://en.wikipedia.org/wiki/Mysore_Palace",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "mysuru",
+      "activity_name": "Chamundeshwari Temple",
+      "description": "Drive up Chamundi Hill to the Chamundeshwari Temple for city views and the hilltop Nandi statue.",
+      "category": "temple",
+      "booking_note": "Check current darshan or entry timings, dress rules and photography restrictions.",
+      "source_url": "https://en.wikipedia.org/wiki/Chamundeshwari_Temple",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "mysuru",
+      "activity_name": "Devaraja Market Walk",
+      "description": "Browse Devaraja Market's flower, fruit, spice and vermilion stalls with a local guide or early on your own.",
+      "category": "market-walk",
+      "booking_note": "Keep valuables secure, ask before photographing people and carry change.",
+      "source_url": "https://en.wikipedia.org/wiki/Devaraja_Market",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "mysuru",
+      "activity_name": "Brindavan Gardens Musical Fountains",
+      "description": "Visit the terraced Brindavan Gardens at KRS Dam for evening musical fountains and illuminated lawns.",
+      "category": "garden",
+      "booking_note": "Carry water and expect walkways to be slippery after rain.",
+      "source_url": "https://en.wikipedia.org/wiki/Krishna_Raja_Sagara",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "kochi",
+      "activity_name": "Fort Kochi Heritage Walk",
+      "description": "Walk Fort Kochi's colonial-era streets, spice warehouses and art cafes, with Chinese fishing nets along the waterfront.",
+      "category": "heritage-walk",
+      "booking_note": "Wear comfortable shoes and check opening times; some streets are busy early and late.",
+      "source_url": "https://en.wikipedia.org/wiki/Fort_Kochi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "kochi",
+      "activity_name": "Chinese Fishing Nets and Harbour Cruise",
+      "description": "Watch the cantilevered fishing nets at sunset and take a harbour boat for views of Kochi's port and islands.",
+      "category": "harbour-cruise",
+      "booking_note": "Confirm ferry timings and sea conditions before booking a harbour boat.",
+      "source_url": "https://en.wikipedia.org/wiki/Kochi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "kochi",
+      "activity_name": "Santa Cruz Basilica and Jewish Synagogue",
+      "description": "Visit the white Santa Cruz Basilica and the historic Paradesi Synagogue in Mattancherry's Jew Town.",
+      "category": "heritage",
+      "booking_note": "Synagogue dress rules and photography restrictions apply; confirm visitor hours.",
+      "source_url": "https://en.wikipedia.org/wiki/Santa_Cruz_Basilica",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "kochi",
+      "activity_name": "Kerala Backwater Day Cruise",
+      "description": "Cruise the backwaters near Kochi through canals, paddy edges and village banks on a small boat.",
+      "category": "boat-cruise",
+      "booking_note": "Confirm sailing times and weather before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Kerala_backwaters",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "munnar",
+      "activity_name": "Tea Plantation Walk",
+      "description": "Walk through Munnar's terraced tea gardens and learn how Nilgiri tea is plucked and processed.",
+      "category": "nature-walk",
+      "booking_note": "Start early for cooler conditions and carry water; stick to marked paths.",
+      "source_url": "https://en.wikipedia.org/wiki/Munnar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "munnar",
+      "activity_name": "Eravikulam National Park",
+      "description": "Follow the park shuttle and walking path through Eravikulam's grasslands to spot Nilgiri tahr against the Western Ghats.",
+      "category": "wildlife",
+      "booking_note": "Book park tickets online where possible; visitor numbers are capped and opening depends on conditions.",
+      "source_url": "https://en.wikipedia.org/wiki/Eravikulam_National_Park",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "munnar",
+      "activity_name": "Attukal Waterfalls and Mattupetty Dam",
+      "description": "Combine the cascade at Attukal with the lake and dam at Mattupetty on a half-day Munnar loop.",
+      "category": "scenic-drive",
+      "booking_note": "Check road and weather conditions and allow extra time for ghat traffic.",
+      "source_url": "https://en.wikipedia.org/wiki/Munnar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "munnar",
+      "activity_name": "Top Station Sunrise Viewpoint",
+      "description": "Drive to Top Station on the Tamil Nadu border for sunrise over the Western Ghats and the Munnar valley.",
+      "category": "viewpoint",
+      "booking_note": "Start very early and check weather; the hill road can be foggy.",
+      "source_url": "https://en.wikipedia.org/wiki/Munnar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "goa",
+      "activity_name": "North Goa Beach Hop",
+      "description": "Hop between North Goa's sandy beaches and shack-lined coves, from Calangute and Baga to Anjuna and Vagator.",
+      "category": "beach",
+      "booking_note": "Swim where lifeguards are posted; currents and rocks vary by beach.",
+      "source_url": "https://en.wikipedia.org/wiki/North_Goa",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "goa",
+      "activity_name": "Old Goa Churches Tour",
+      "description": "Explore the UNESCO-listed churches and convents of Old Goa, including the Basilica of Bom Jesus and Se Cathedral.",
+      "category": "heritage",
+      "booking_note": "Observe church dress and photography rules during services.",
+      "source_url": "https://en.wikipedia.org/wiki/Old_Goa",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "goa",
+      "activity_name": "Scuba Diving at Grande Island",
+      "description": "Take a boat from Vasco or Sinquerim to Grande Island for a guided scuba or snorkel session in the Arabian Sea.",
+      "category": "water-sports",
+      "booking_note": "Choose a certified dive operator and allow a weather buffer.",
+      "source_url": "https://en.wikipedia.org/wiki/Grande_Island",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "goa",
+      "activity_name": "Spice Farm and Dudhsagar Jeep Tour",
+      "description": "Visit a working spice garden and take a shared jeep tour into Bhagwan Mahavir Wildlife Sanctuary toward Dudhsagar Falls.",
+      "category": "nature-tour",
+      "booking_note": "Jeep permits and waterfall access depend on forest rules and monsoon conditions.",
+      "source_url": "https://en.wikipedia.org/wiki/Dudhsagar_Falls",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "port-blair",
+      "activity_name": "Cellular Jail Tour",
+      "description": "Tour the colonial Cellular Jail museum and its freedom-struggle galleries, then check the evening light-and-sound show.",
+      "category": "heritage",
+      "booking_note": "Check current entry fees and opening hours; ASI or trust rules may change on holidays.",
+      "source_url": "https://en.wikipedia.org/wiki/Cellular_Jail",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "port-blair",
+      "activity_name": "Ross Island Ferry and Ruins",
+      "description": "Take a short ferry to Netaji Subhas Chandra Bose Dweep (Ross Island) to explore colonial ruins, deer and harbour views.",
+      "category": "ferry",
+      "booking_note": "Ferries are weather-dependent; confirm tickets and return timings at the jetty.",
+      "source_url": "https://en.wikipedia.org/wiki/Ross_Island",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "port-blair",
+      "activity_name": "North Bay Snorkelling",
+      "description": "Join a ferry-and-snorkel trip to North Bay for shallow coral gardens and reef fish just off Port Blair.",
+      "category": "water-sports",
+      "booking_note": "Book through a certified operator and check weather and reef rules.",
+      "source_url": "https://en.wikipedia.org/wiki/Port_Blair",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "port-blair",
+      "activity_name": "Corbyn's Cove Beach Walk",
+      "description": "Relax on Corbyn's Cove, the closest sandy beach to Port Blair, backed by palm groves and a curving bay.",
+      "category": "beach",
+      "booking_note": "Check local sea conditions and drink plenty of water.",
+      "source_url": "https://en.wikipedia.org/wiki/Port_Blair",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "havelock-island",
+      "activity_name": "Radhanagar Beach Sunset",
+      "description": "Spend late afternoon on Radhanagar Beach (Beach No. 7), known for pale sand, clear water and sunset views.",
+      "category": "beach",
+      "booking_note": "Check local sea conditions and drink plenty of water.",
+      "source_url": "https://en.wikipedia.org/wiki/Swaraj_Dweep",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "havelock-island",
+      "activity_name": "Scuba Diving at Havelock",
+      "description": "Dive Havelock's reefs and rock formations with a certified local operator, with options for beginners and licensed divers.",
+      "category": "water-sports",
+      "booking_note": "Choose a certified dive centre and allow a buffer day for weather.",
+      "source_url": "https://en.wikipedia.org/wiki/Swaraj_Dweep",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "havelock-island",
+      "activity_name": "Elephant Beach Snorkelling Trip",
+      "description": "Take a boat and short forest walk to Elephant Beach for snorkelling over shallow coral reefs.",
+      "category": "water-sports",
+      "booking_note": "Book with an approved local operator and check sea conditions.",
+      "source_url": "https://en.wikipedia.org/wiki/Swaraj_Dweep",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "havelock-island",
+      "activity_name": "Kalapathar Beach Sunrise",
+      "description": "Catch a quiet sunrise at Kalapathar Beach, a rocky-sand stretch on Havelock's eastern side.",
+      "category": "beach",
+      "booking_note": "Check local sea conditions and drink plenty of water.",
+      "source_url": "https://en.wikipedia.org/wiki/Swaraj_Dweep",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "delhi",
+      "activity_name": "India Gate and Rajpath Walk",
+      "description": "Walk the ceremonial axis from India Gate toward Rashtrapati Bhavan, with lawns, war memorials and broad avenues.",
+      "category": "city-walk",
+      "booking_note": "Wear comfortable shoes and carry water; check local transport timings on the day.",
+      "source_url": "https://en.wikipedia.org/wiki/India_Gate",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "delhi",
+      "activity_name": "Rashtrapati Bhavan Forecourt",
+      "description": "View Rashtrapati Bhavan's grand façade and Mughal gardens perimeter from the forecourt and Central Vista lawns.",
+      "category": "heritage",
+      "booking_note": "Interior tours require advance booking; forecourt access can change for state events.",
+      "source_url": "https://en.wikipedia.org/wiki/Rashtrapati_Bhavan",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "delhi",
+      "activity_name": "Old Delhi Food Walk",
+      "description": "Wander Chandni Chowk's lanes for parathas, chaat, kebabs and sweets between Jama Masjid and Fatehpuri.",
+      "category": "food-walk",
+      "booking_note": "Expect crowds and narrow lanes; confirm stall hygiene and opening hours.",
+      "source_url": "https://en.wikipedia.org/wiki/Chandni_Chowk",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "delhi",
+      "activity_name": "Qutub Minar and Mehrauli",
+      "description": "Visit the soaring Qutub Minar complex and nearby Mehrauli Archaeological Park for layered Delhi Sultanate ruins.",
+      "category": "heritage",
+      "booking_note": "ASI ticket and photography rules apply; confirm current opening hours.",
+      "source_url": "https://en.wikipedia.org/wiki/Qutb_Minar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "agra",
+      "activity_name": "Taj Mahal Guided Visit",
+      "description": "See the Taj Mahal's marble dome, pietra dura inlay and charbagh gardens with a licensed guide at a quieter hour.",
+      "category": "heritage",
+      "booking_note": "Entry is timed and security-checked; confirm closed-day rules and buy tickets from the official ASI site.",
+      "source_url": "https://en.wikipedia.org/wiki/Taj_Mahal",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "agra",
+      "activity_name": "Agra Fort Tour",
+      "description": "Explore the red-sandstone Agra Fort, its Mughal palaces and river-facing pavilions overlooking the Taj Mahal.",
+      "category": "heritage",
+      "booking_note": "ASI entry rules apply; allow time for security checks.",
+      "source_url": "https://en.wikipedia.org/wiki/Agra_Fort",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "agra",
+      "activity_name": "Mehtab Bagh Sunset View",
+      "description": "Watch sunset across the Yamuna from Mehtab Bagh, a Mughal garden with a classic framed view of the Taj Mahal.",
+      "category": "garden",
+      "booking_note": "Carry water and expect walkways to be slippery after rain.",
+      "source_url": "https://en.wikipedia.org/wiki/Mehtab_Bagh",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "agra",
+      "activity_name": "Marble Inlay Craft Visit",
+      "description": "Visit an Agra workshop to see pietra dura marble inlay carved with floral motifs and semi-precious stones.",
+      "category": "craft-workshop",
+      "booking_note": "Choose a workshop transparently and confirm whether visits are demonstration-only.",
+      "source_url": "https://en.wikipedia.org/wiki/Agra",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "jaipur",
+      "activity_name": "Hawa Mahal and Pink City Walk",
+      "description": "See the honeycomb façade of Hawa Mahal, then walk Johari and Bapu bazaars for textiles, jewellery and street snacks.",
+      "category": "heritage-walk",
+      "booking_note": "Wear comfortable shoes and check opening times; some streets are busy early and late.",
+      "source_url": "https://en.wikipedia.org/wiki/Hawa_Mahal",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "jaipur",
+      "activity_name": "Amer Fort and Sheesh Mahal",
+      "description": "Explore Amer Fort's hilltop courtyards, mirror-lined Sheesh Mahal and ramparts above Maota Lake.",
+      "category": "heritage",
+      "booking_note": "Book ASI tickets in advance where possible and allow time for the climb or jeep transfer.",
+      "source_url": "https://en.wikipedia.org/wiki/Amber_Fort",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "jaipur",
+      "activity_name": "Nahargarh Sunset Point",
+      "description": "Drive or hike up to Nahargarh Fort for sunset over Jaipur's pink cityscape and the surrounding Aravalli hills.",
+      "category": "viewpoint",
+      "booking_note": "Check weather and visibility before heading out; bring a layer for cool mornings.",
+      "source_url": "https://en.wikipedia.org/wiki/Nahargarh_Fort",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "jaipur",
+      "activity_name": "Rajasthani Food and Bazaar Walk",
+      "description": "Taste Jaipur's dal baati churma, laal maas and pyaaz kachori while browsing spice and textile stalls.",
+      "category": "food-walk",
+      "booking_note": "Confirm current kitchen hours and spice levels; vegetarian options are plentiful.",
+      "source_url": "https://en.wikipedia.org/wiki/Jaipur",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "mumbai",
+      "activity_name": "Gateway of India and Colaba Walk",
+      "description": "Start at the Gateway of India and walk Colaba Causeway's cafes, bookshops and heritage streets.",
+      "category": "heritage-walk",
+      "booking_note": "Wear comfortable shoes and check opening times; some streets are busy early and late.",
+      "source_url": "https://en.wikipedia.org/wiki/Gateway_of_India",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "mumbai",
+      "activity_name": "Marine Drive Sunset Walk",
+      "description": "Join the evening crowd on Marine Drive's curved promenade for Arabian Sea breezes and the Queen's Necklace lights.",
+      "category": "city-walk",
+      "booking_note": "Wear comfortable shoes and carry water; check local transport timings on the day.",
+      "source_url": "https://en.wikipedia.org/wiki/Marine_Drive",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "mumbai",
+      "activity_name": "Elephanta Caves Ferry Trip",
+      "description": "Take a harbour ferry to Elephanta Island and explore the rock-cut Shaiva caves, including the Trimurti sculpture.",
+      "category": "ferry",
+      "booking_note": "Ferries run from the Gateway of India; check weather and cave opening days.",
+      "source_url": "https://en.wikipedia.org/wiki/Elephanta_Caves",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "mumbai",
+      "activity_name": "Mumbai Street Food Tour",
+      "description": "Sample vada pav, pav bhaji, bhel and South Indian snacks across Mumbai's busy neighbourhood stalls and cafes.",
+      "category": "food-walk",
+      "booking_note": "Confirm stall hygiene and current hours; carry drinking water.",
+      "source_url": "https://en.wikipedia.org/wiki/Mumbai",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "hampi",
+      "activity_name": "Vittala Temple and Stone Chariot Visit",
+      "description": "Explore the Vittala Temple complex, famous for its stone chariot and musical pillars, at the heart of the Vijayanagara ruins.",
+      "category": "heritage",
+      "booking_note": "ASI ticket rules apply; carry ID and water in the exposed ruins.",
+      "source_url": "https://en.wikipedia.org/wiki/Hampi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "hampi",
+      "activity_name": "Virupaksha Temple and Hampi Bazaar Walk",
+      "description": "Visit the active Virupaksha Temple and walk the old Hampi Bazaar toward Matanga Hill.",
+      "category": "heritage-walk",
+      "booking_note": "Wear comfortable shoes and check opening times; some streets are busy early and late.",
+      "source_url": "https://en.wikipedia.org/wiki/Virupaksha_Temple,_Hampi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "hampi",
+      "activity_name": "Matanga Hill Sunrise Hike",
+      "description": "Climb Matanga Hill before dawn for a wide view over Hampi's temples, boulders and the Tungabhadra valley.",
+      "category": "hike",
+      "booking_note": "Start early, carry a torch and water, and avoid loose boulders after rain.",
+      "source_url": "https://en.wikipedia.org/wiki/Hampi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "hampi",
+      "activity_name": "Coracle Ride on Tungabhadra",
+      "description": "Take a short coracle boat ride on the Tungabhadra River near Hampi's riverside ruins for a different view of the boulder landscape.",
+      "category": "boating",
+      "booking_note": "Confirm local operator safety and river conditions before boarding.",
+      "source_url": "https://en.wikipedia.org/wiki/Hampi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "karaikudi",
+      "activity_name": "Chettinad Mansion Architecture Walk",
+      "description": "Explore the courtyards, teak columns and imported tilework of Karaikudi's Chettinad merchant mansions.",
+      "category": "heritage-walk",
+      "booking_note": "Many mansions are private homes; visit only with permission or through a local guide.",
+      "source_url": "https://en.wikipedia.org/wiki/Chettinad",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "karaikudi",
+      "activity_name": "Athangudi Tile Workshop Visit",
+      "description": "Visit Athangudi village near Karaikudi to watch hand-made patterned floor tiles being cast and painted.",
+      "category": "craft-workshop",
+      "booking_note": "Arrange visits ahead through a workshop or cooperative; drying yards may be closed in rain.",
+      "source_url": "https://en.wikipedia.org/wiki/Karaikudi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "karaikudi",
+      "activity_name": "Chettinad Kitchen Food Trail",
+      "description": "Taste Chettinad staples such as pepper chicken, kavuni arisi and appam with coconut milk in local kitchens.",
+      "category": "food-trail",
+      "booking_note": "Order ahead for home kitchens; spice levels are deliberately bold.",
+      "source_url": "https://en.wikipedia.org/wiki/Chettinad_cuisine",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "karaikudi",
+      "activity_name": "Kandangi Saree Weaving Visit",
+      "description": "See weavers at work on Kandangi cotton sarees, known for bright contrasting borders and checks.",
+      "category": "craft-workshop",
+      "booking_note": "Ask before photographing weavers and confirm workshop opening times.",
+      "source_url": "https://en.wikipedia.org/wiki/Karaikudi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "orchha",
+      "activity_name": "Orchha Fort Complex Tour",
+      "description": "Walk through the Raj Mahal, Jahangir Mahal and Sheesh Mahal inside Orchha Fort, with river views from the terraces.",
+      "category": "heritage",
+      "booking_note": "ASI ticket rules apply; some palace interiors have narrow stairs.",
+      "source_url": "https://en.wikipedia.org/wiki/Orchha",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "orchha",
+      "activity_name": "Ram Raja Temple and Chaturbhuj Temple Walk",
+      "description": "Visit the bustling Ram Raja Temple and the towering Chaturbhuj Temple, two contrasting landmarks in Orchha's old town.",
+      "category": "temple-walk",
+      "booking_note": "Follow local shrine rules and carry socks or footwear protection where removal is required.",
+      "source_url": "https://en.wikipedia.org/wiki/Orchha",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "orchha",
+      "activity_name": "Betwa River Boat Ride and Chhatris",
+      "description": "Take a small boat past Orchha's riverside chhatris and cenotaphs at sunset, when the Bundela monuments glow.",
+      "category": "boat-ride",
+      "booking_note": "Check water levels and life-jacket availability before boarding.",
+      "source_url": "https://en.wikipedia.org/wiki/Orchha",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "orchha",
+      "activity_name": "Orchha Heritage Cycle Ride",
+      "description": "Cycle the quiet lanes around Orchha Fort and along the Betwa for a close look at temples, cenotaphs and village life.",
+      "category": "cycling",
+      "booking_note": "Start early and carry water; paths can be dusty and uneven near the river.",
+      "source_url": "https://en.wikipedia.org/wiki/Orchha",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "bhubaneswar",
+      "activity_name": "Lingaraj Temple and Old Town Walk",
+      "description": "Explore Bhubaneswar's Old Town around Lingaraj Temple, with its tall deula and dense cluster of smaller shrines.",
+      "category": "temple-walk",
+      "booking_note": "Some shrines restrict non-Hindu entry or photography; follow local notices.",
+      "source_url": "https://en.wikipedia.org/wiki/Lingaraj_Temple",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "bhubaneswar",
+      "activity_name": "Mukteshwar and Parasurameswara Temple Tour",
+      "description": "Study Kalinga temple design at Mukteshwar Temple's carved torana and the older Parasurameswara shrine nearby.",
+      "category": "heritage",
+      "booking_note": "Check current entry fees and opening hours; ASI or trust rules may change on holidays.",
+      "source_url": "https://en.wikipedia.org/wiki/Bhubaneswar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "bhubaneswar",
+      "activity_name": "Udayagiri and Khandagiri Caves",
+      "description": "Climb the twin hills to Udayagiri and Khandagiri for Jain rock-cut caves, carved cells and city-edge views.",
+      "category": "heritage",
+      "booking_note": "Check current entry fees and opening hours; ASI or trust rules may change on holidays.",
+      "source_url": "https://en.wikipedia.org/wiki/Udayagiri_and_Khandagiri_Caves",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "bhubaneswar",
+      "activity_name": "Odissi Dance and Odia Food Evening",
+      "description": "Watch a short Odissi dance performance and sample Odia thali staples such as dalma, pakhala and chenna poda.",
+      "category": "culture-food",
+      "booking_note": "Confirm performance timings and book concert seats ahead where possible.",
+      "source_url": "https://en.wikipedia.org/wiki/Bhubaneswar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "guwahati",
+      "activity_name": "Kamakhya Temple Visit",
+      "description": "Visit the hilltop Kamakhya Temple, one of Assam's most important Shakti shrines, for its distinctive beehive-shaped shikhara.",
+      "category": "temple",
+      "booking_note": "Check darshan timings, dress and photography rules; queues lengthen during festivals.",
+      "source_url": "https://en.wikipedia.org/wiki/Kamakhya_Temple",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "guwahati",
+      "activity_name": "Brahmaputra River Sunset Cruise",
+      "description": "Take a late-afternoon river cruise on the Brahmaputra for wide views of the sandbars and the city skyline.",
+      "category": "river-cruise",
+      "booking_note": "Confirm sailing schedule and river conditions before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Brahmaputra_River",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "guwahati",
+      "activity_name": "Assam State Museum and Heritage Walk",
+      "description": "Explore Assamese sculpture, textiles and manuscript collections at the Assam State Museum, then walk the nearby Dighalipukhuri area.",
+      "category": "museum",
+      "booking_note": "Check current opening hours and whether photography is allowed.",
+      "source_url": "https://en.wikipedia.org/wiki/Assam_State_Museum",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "location_slug": "guwahati",
+      "activity_name": "Assamese Food and Market Trail",
+      "description": "Taste Assamese thali staples, bamboo-shoot dishes, pitha and local tea in Guwahati's markets and family eateries.",
+      "category": "food-trail",
+      "booking_note": "Confirm current hours and spice levels; try local tea at a market stall.",
+      "source_url": "https://en.wikipedia.org/wiki/Assamese_cuisine",
+      "last_verified_at": "2026-12-23"
+    }
+  ],
+  "routes": [
+    {
+      "from": "Hyderabad",
+      "to": "Chennai",
+      "mode": "FLIGHT",
+      "service_notes": "Indicative short-haul flight on a well-served metro corridor; allow about 90 minutes airborne time plus airport transfers, and confirm current schedules and fares.",
+      "source_url": "https://en.wikipedia.org/wiki/Chennai_International_Airport",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Chennai",
+      "to": "Hyderabad",
+      "mode": "FLIGHT",
+      "service_notes": "Indicative short-haul flight on a well-served metro corridor; allow about 90 minutes airborne time plus airport transfers, and confirm current schedules and fares.",
+      "source_url": "https://en.wikipedia.org/wiki/Chennai_International_Airport",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Hyderabad",
+      "to": "Chennai",
+      "mode": "TRAIN",
+      "service_notes": "Indicative rail option on the Deccan-to-Chennai corridor; daytime and overnight trains usually take around 12–14 hours, so confirm current services on IRCTC.",
+      "source_url": "https://en.wikipedia.org/wiki/Chennai_Central_railway_station",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Chennai",
+      "to": "Hyderabad",
+      "mode": "TRAIN",
+      "service_notes": "Indicative rail option on the Deccan-to-Chennai corridor; daytime and overnight trains usually take around 12–14 hours, so confirm current services on IRCTC.",
+      "source_url": "https://en.wikipedia.org/wiki/Chennai_Central_railway_station",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Chennai",
+      "to": "Madurai",
+      "mode": "TRAIN",
+      "service_notes": "Indicative rail corridor with daytime and overnight trains; allow about 8 hours and book sleeper or AC classes early.",
+      "source_url": "https://en.wikipedia.org/wiki/Madurai",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Madurai",
+      "to": "Chennai",
+      "mode": "TRAIN",
+      "service_notes": "Indicative rail corridor with daytime and overnight trains; allow about 8 hours and book sleeper or AC classes early.",
+      "source_url": "https://en.wikipedia.org/wiki/Madurai",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Chennai",
+      "to": "Madurai",
+      "mode": "BUS",
+      "service_notes": "Indicative intercity bus on a busy highway corridor; allow 7–9 hours depending on traffic and stops.",
+      "source_url": "https://en.wikipedia.org/wiki/Madurai",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Madurai",
+      "to": "Chennai",
+      "mode": "BUS",
+      "service_notes": "Indicative intercity bus on a busy highway corridor; allow 7–9 hours depending on traffic and stops.",
+      "source_url": "https://en.wikipedia.org/wiki/Madurai",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Madurai",
+      "to": "Rameshwaram",
+      "mode": "TRAIN",
+      "service_notes": "Indicative short rail link toward Rameswaram island; services are limited, so confirm current timings and allow time for the road transfer.",
+      "source_url": "https://en.wikipedia.org/wiki/Rameswaram",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Rameshwaram",
+      "to": "Madurai",
+      "mode": "TRAIN",
+      "service_notes": "Indicative short rail link toward Rameswaram island; services are limited, so confirm current timings and allow time for the road transfer.",
+      "source_url": "https://en.wikipedia.org/wiki/Rameswaram",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Madurai",
+      "to": "Rameshwaram",
+      "mode": "BUS",
+      "service_notes": "Indicative regional bus across the Pamban island approach; journey times vary with stops and bridge traffic.",
+      "source_url": "https://en.wikipedia.org/wiki/Rameswaram",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Rameshwaram",
+      "to": "Madurai",
+      "mode": "BUS",
+      "service_notes": "Indicative regional bus across the Pamban island approach; journey times vary with stops and bridge traffic.",
+      "source_url": "https://en.wikipedia.org/wiki/Rameswaram",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Chennai",
+      "to": "Rameshwaram",
+      "mode": "TRAIN",
+      "service_notes": "Indicative rail route via the Pamban bridge; trains can be overnight or daytime, so check IRCTC for current services.",
+      "source_url": "https://en.wikipedia.org/wiki/Pamban_Bridge",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Rameshwaram",
+      "to": "Chennai",
+      "mode": "TRAIN",
+      "service_notes": "Indicative rail route via the Pamban bridge; trains can be overnight or daytime, so check IRCTC for current services.",
+      "source_url": "https://en.wikipedia.org/wiki/Pamban_Bridge",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Coimbatore",
+      "to": "Ooty",
+      "mode": "TRAIN",
+      "service_notes": "The Nilgiri Mountain Railway is a heritage rack railway; toy-train services are limited and weather-dependent, so book ahead and confirm operating days.",
+      "source_url": "https://en.wikipedia.org/wiki/Nilgiri_Mountain_Railway",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Ooty",
+      "to": "Coimbatore",
+      "mode": "TRAIN",
+      "service_notes": "The Nilgiri Mountain Railway is a heritage rack railway; toy-train services are limited and weather-dependent, so book ahead and confirm operating days.",
+      "source_url": "https://en.wikipedia.org/wiki/Nilgiri_Mountain_Railway",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Coimbatore",
+      "to": "Ooty",
+      "mode": "ROAD",
+      "service_notes": "Indicative hill road via Mettupalayam and Coonoor; allow extra time for ghat traffic, hairpin bends and cool-weather delays.",
+      "source_url": "https://en.wikipedia.org/wiki/Nilgiri_Hills",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Ooty",
+      "to": "Coimbatore",
+      "mode": "ROAD",
+      "service_notes": "Indicative hill road via Mettupalayam and Coonoor; allow extra time for ghat traffic, hairpin bends and cool-weather delays.",
+      "source_url": "https://en.wikipedia.org/wiki/Nilgiri_Hills",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Chennai",
+      "to": "Port Blair",
+      "mode": "FLIGHT",
+      "service_notes": "Indicative direct flight over the Bay of Bengal; schedules and fares vary by season and airline, so confirm baggage rules and current timings.",
+      "source_url": "https://en.wikipedia.org/wiki/Port_Blair",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Port Blair",
+      "to": "Chennai",
+      "mode": "FLIGHT",
+      "service_notes": "Indicative direct flight over the Bay of Bengal; schedules and fares vary by season and airline, so confirm baggage rules and current timings.",
+      "source_url": "https://en.wikipedia.org/wiki/Port_Blair",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Chennai",
+      "to": "Port Blair",
+      "mode": "FERRY",
+      "service_notes": "A long sea crossing to the Andamans runs only on limited schedules; confirm operator, cabin availability and weather advisories well ahead.",
+      "source_url": "https://en.wikipedia.org/wiki/Port_Blair",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Port Blair",
+      "to": "Chennai",
+      "mode": "FERRY",
+      "service_notes": "A long sea crossing to the Andamans runs only on limited schedules; confirm operator, cabin availability and weather advisories well ahead.",
+      "source_url": "https://en.wikipedia.org/wiki/Port_Blair",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Port Blair",
+      "to": "Havelock Island",
+      "mode": "FERRY",
+      "service_notes": "Ferries and catamarans link Port Blair with Havelock in roughly two hours; book early for morning departures and keep a weather buffer.",
+      "source_url": "https://en.wikipedia.org/wiki/Swaraj_Dweep",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Havelock Island",
+      "to": "Port Blair",
+      "mode": "FERRY",
+      "service_notes": "Ferries and catamarans link Port Blair with Havelock in roughly two hours; book early for morning departures and keep a weather buffer.",
+      "source_url": "https://en.wikipedia.org/wiki/Swaraj_Dweep",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Bengaluru",
+      "to": "Mysuru",
+      "mode": "TRAIN",
+      "service_notes": "Several daily trains link Bengaluru and Mysuru in around three hours; confirm current train timings and reserved-seat availability.",
+      "source_url": "https://en.wikipedia.org/wiki/Mysore",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Mysuru",
+      "to": "Bengaluru",
+      "mode": "TRAIN",
+      "service_notes": "Several daily trains link Bengaluru and Mysuru in around three hours; confirm current train timings and reserved-seat availability.",
+      "source_url": "https://en.wikipedia.org/wiki/Mysore",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Bengaluru",
+      "to": "Mysuru",
+      "mode": "BUS",
+      "service_notes": "Frequent buses run on the Bengaluru–Mysuru corridor; allow extra time on weekends and festival days when roads are busy.",
+      "source_url": "https://en.wikipedia.org/wiki/Mysore",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Mysuru",
+      "to": "Bengaluru",
+      "mode": "BUS",
+      "service_notes": "Frequent buses run on the Bengaluru–Mysuru corridor; allow extra time on weekends and festival days when roads are busy.",
+      "source_url": "https://en.wikipedia.org/wiki/Mysore",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Bengaluru",
+      "to": "Hampi",
+      "mode": "TRAIN",
+      "service_notes": "Indicative overnight or daytime rail to Hosapete, with a short road transfer to Hampi; confirm current trains and station transfers.",
+      "source_url": "https://en.wikipedia.org/wiki/Hampi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Hampi",
+      "to": "Bengaluru",
+      "mode": "TRAIN",
+      "service_notes": "Indicative overnight or daytime rail to Hosapete, with a short road transfer to Hampi; confirm current trains and station transfers.",
+      "source_url": "https://en.wikipedia.org/wiki/Hampi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Bengaluru",
+      "to": "Hampi",
+      "mode": "BUS",
+      "service_notes": "Indicative bus from Bengaluru toward Hosapete and Hampi; overnight services are common, so confirm operator, boarding point and arrival transfer.",
+      "source_url": "https://en.wikipedia.org/wiki/Hampi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Hampi",
+      "to": "Bengaluru",
+      "mode": "BUS",
+      "service_notes": "Indicative bus from Bengaluru toward Hosapete and Hampi; overnight services are common, so confirm operator, boarding point and arrival transfer.",
+      "source_url": "https://en.wikipedia.org/wiki/Hampi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Madurai",
+      "to": "Karaikudi",
+      "mode": "TRAIN",
+      "service_notes": "Short regional rail link toward Karaikudi; services are limited, so check current timetables and allow extra time for local transfers.",
+      "source_url": "https://en.wikipedia.org/wiki/Karaikudi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Karaikudi",
+      "to": "Madurai",
+      "mode": "TRAIN",
+      "service_notes": "Short regional rail link toward Karaikudi; services are limited, so check current timetables and allow extra time for local transfers.",
+      "source_url": "https://en.wikipedia.org/wiki/Karaikudi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Madurai",
+      "to": "Karaikudi",
+      "mode": "BUS",
+      "service_notes": "Indicative regional bus across the Chettinad belt; buses are frequent but journey time varies with stops and traffic.",
+      "source_url": "https://en.wikipedia.org/wiki/Karaikudi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Karaikudi",
+      "to": "Madurai",
+      "mode": "BUS",
+      "service_notes": "Indicative regional bus across the Chettinad belt; buses are frequent but journey time varies with stops and traffic.",
+      "source_url": "https://en.wikipedia.org/wiki/Karaikudi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Puducherry",
+      "to": "Karaikudi",
+      "mode": "BUS",
+      "service_notes": "Indicative regional bus via the Cauvery delta; confirm current departures and allow extra time for stops.",
+      "source_url": "https://en.wikipedia.org/wiki/Karaikudi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Karaikudi",
+      "to": "Puducherry",
+      "mode": "BUS",
+      "service_notes": "Indicative regional bus via the Cauvery delta; confirm current departures and allow extra time for stops.",
+      "source_url": "https://en.wikipedia.org/wiki/Karaikudi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Agra",
+      "to": "Orchha",
+      "mode": "TRAIN",
+      "service_notes": "Indicative rail to Jhansi followed by a short road transfer to Orchha; confirm current trains and onward taxi or auto availability.",
+      "source_url": "https://en.wikipedia.org/wiki/Orchha",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Orchha",
+      "to": "Agra",
+      "mode": "TRAIN",
+      "service_notes": "Indicative rail to Jhansi followed by a short road transfer to Orchha; confirm current trains and onward taxi or auto availability.",
+      "source_url": "https://en.wikipedia.org/wiki/Orchha",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Agra",
+      "to": "Orchha",
+      "mode": "ROAD",
+      "service_notes": "Indicative road via the Yamuna Expressway and Jhansi; allow extra time for Bundelkhand road conditions and local transfers.",
+      "source_url": "https://en.wikipedia.org/wiki/Orchha",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Orchha",
+      "to": "Agra",
+      "mode": "ROAD",
+      "service_notes": "Indicative road via the Yamuna Expressway and Jhansi; allow extra time for Bundelkhand road conditions and local transfers.",
+      "source_url": "https://en.wikipedia.org/wiki/Orchha",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Delhi",
+      "to": "Guwahati",
+      "mode": "FLIGHT",
+      "service_notes": "Indicative domestic flight to Guwahati's Lokpriya Gopinath Bordoloi airport; allow extra time for airport transfers and monsoon delays.",
+      "source_url": "https://en.wikipedia.org/wiki/Guwahati",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Guwahati",
+      "to": "Delhi",
+      "mode": "FLIGHT",
+      "service_notes": "Indicative domestic flight to Guwahati's Lokpriya Gopinath Bordoloi airport; allow extra time for airport transfers and monsoon delays.",
+      "source_url": "https://en.wikipedia.org/wiki/Guwahati",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Delhi",
+      "to": "Guwahati",
+      "mode": "TRAIN",
+      "service_notes": "Indicative long-distance rail to Guwahati; trains can take over a day, so confirm current schedules and reserve sleeper or AC classes early.",
+      "source_url": "https://en.wikipedia.org/wiki/Guwahati_railway_station",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Guwahati",
+      "to": "Delhi",
+      "mode": "TRAIN",
+      "service_notes": "Indicative long-distance rail to Guwahati; trains can take over a day, so confirm current schedules and reserve sleeper or AC classes early.",
+      "source_url": "https://en.wikipedia.org/wiki/Guwahati_railway_station",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Hyderabad",
+      "to": "Bhubaneswar",
+      "mode": "TRAIN",
+      "service_notes": "Indicative overnight rail along the east-coast corridor; check current train frequency and allow a buffer for monsoons.",
+      "source_url": "https://en.wikipedia.org/wiki/Bhubaneswar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Bhubaneswar",
+      "to": "Hyderabad",
+      "mode": "TRAIN",
+      "service_notes": "Indicative overnight rail along the east-coast corridor; check current train frequency and allow a buffer for monsoons.",
+      "source_url": "https://en.wikipedia.org/wiki/Bhubaneswar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Chennai",
+      "to": "Bhubaneswar",
+      "mode": "FLIGHT",
+      "service_notes": "Indicative direct flight between Chennai and Bhubaneswar; confirm current schedules, baggage and airport transfer times.",
+      "source_url": "https://en.wikipedia.org/wiki/Bhubaneswar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Bhubaneswar",
+      "to": "Chennai",
+      "mode": "FLIGHT",
+      "service_notes": "Indicative direct flight between Chennai and Bhubaneswar; confirm current schedules, baggage and airport transfer times.",
+      "source_url": "https://en.wikipedia.org/wiki/Bhubaneswar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Bhubaneswar",
+      "to": "Guwahati",
+      "mode": "FLIGHT",
+      "service_notes": "Indicative direct or connecting flight across eastern India; confirm whether the service is non-stop and allow a buffer for weather.",
+      "source_url": "https://en.wikipedia.org/wiki/Guwahati",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Guwahati",
+      "to": "Bhubaneswar",
+      "mode": "FLIGHT",
+      "service_notes": "Indicative direct or connecting flight across eastern India; confirm whether the service is non-stop and allow a buffer for weather.",
+      "source_url": "https://en.wikipedia.org/wiki/Guwahati",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Delhi",
+      "to": "Jaipur",
+      "mode": "TRAIN",
+      "service_notes": "Indicative rail on the Delhi–Jaipur corridor; several trains run daily and take around 4–5 hours, so check IRCTC for current options.",
+      "source_url": "https://en.wikipedia.org/wiki/Jaipur",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Jaipur",
+      "to": "Delhi",
+      "mode": "TRAIN",
+      "service_notes": "Indicative rail on the Delhi–Jaipur corridor; several trains run daily and take around 4–5 hours, so check IRCTC for current options.",
+      "source_url": "https://en.wikipedia.org/wiki/Jaipur",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Agra",
+      "to": "Jaipur",
+      "mode": "ROAD",
+      "service_notes": "Indicative road via the Yamuna Expressway and NH 21; allow around 4–5 hours and confirm tolls and traffic before leaving.",
+      "source_url": "https://en.wikipedia.org/wiki/Jaipur",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Jaipur",
+      "to": "Agra",
+      "mode": "ROAD",
+      "service_notes": "Indicative road via the Yamuna Expressway and NH 21; allow around 4–5 hours and confirm tolls and traffic before leaving.",
+      "source_url": "https://en.wikipedia.org/wiki/Jaipur",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Delhi",
+      "to": "Agra",
+      "mode": "TRAIN",
+      "service_notes": "Indicative rail on the Delhi–Agra corridor; book early and confirm current train timings and station transfers.",
+      "source_url": "https://en.wikipedia.org/wiki/Agra",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Agra",
+      "to": "Delhi",
+      "mode": "TRAIN",
+      "service_notes": "Indicative rail on the Delhi–Agra corridor; book early and confirm current train timings and station transfers.",
+      "source_url": "https://en.wikipedia.org/wiki/Agra",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Goa",
+      "to": "Mumbai",
+      "mode": "TRAIN",
+      "service_notes": "Indicative Konkan Railway route along the coast; overnight trains are popular, so confirm current schedules and book AC classes early.",
+      "source_url": "https://en.wikipedia.org/wiki/Konkan_Railway",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Mumbai",
+      "to": "Goa",
+      "mode": "TRAIN",
+      "service_notes": "Indicative Konkan Railway route along the coast; overnight trains are popular, so confirm current schedules and book AC classes early.",
+      "source_url": "https://en.wikipedia.org/wiki/Konkan_Railway",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Mumbai",
+      "to": "Kochi",
+      "mode": "FLIGHT",
+      "service_notes": "Indicative domestic flight to Kochi; allow time for airport transfers and confirm current baggage allowances and schedules.",
+      "source_url": "https://en.wikipedia.org/wiki/Kochi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Kochi",
+      "to": "Mumbai",
+      "mode": "FLIGHT",
+      "service_notes": "Indicative domestic flight to Kochi; allow time for airport transfers and confirm current baggage allowances and schedules.",
+      "source_url": "https://en.wikipedia.org/wiki/Kochi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Bengaluru",
+      "to": "Goa",
+      "mode": "BUS",
+      "service_notes": "Indicative overnight bus via the Western Ghats; services are frequent but journey times lengthen in monsoon and on holiday weekends.",
+      "source_url": "https://en.wikipedia.org/wiki/Goa",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Goa",
+      "to": "Bengaluru",
+      "mode": "BUS",
+      "service_notes": "Indicative overnight bus via the Western Ghats; services are frequent but journey times lengthen in monsoon and on holiday weekends.",
+      "source_url": "https://en.wikipedia.org/wiki/Goa",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Kochi",
+      "to": "Munnar",
+      "mode": "ROAD",
+      "service_notes": "Indicative hill road via Muvattupuzha and Adimali; allow 4–5 hours, extra in monsoon, and take motion-sickness precautions if needed.",
+      "source_url": "https://en.wikipedia.org/wiki/Munnar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Munnar",
+      "to": "Kochi",
+      "mode": "ROAD",
+      "service_notes": "Indicative hill road via Muvattupuzha and Adimali; allow 4–5 hours, extra in monsoon, and take motion-sickness precautions if needed.",
+      "source_url": "https://en.wikipedia.org/wiki/Munnar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Puducherry",
+      "to": "Bengaluru",
+      "mode": "BUS",
+      "service_notes": "Indicative overnight bus between Puducherry and Bengaluru; confirm boarding points and allow extra time on weekends.",
+      "source_url": "https://en.wikipedia.org/wiki/Puducherry",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Bengaluru",
+      "to": "Puducherry",
+      "mode": "BUS",
+      "service_notes": "Indicative overnight bus between Puducherry and Bengaluru; confirm boarding points and allow extra time on weekends.",
+      "source_url": "https://en.wikipedia.org/wiki/Puducherry",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Hyderabad",
+      "to": "Goa",
+      "mode": "FLIGHT",
+      "service_notes": "Indicative direct flight to Goa; schedules are seasonal, so confirm current airline options and transfer time to North or South Goa.",
+      "source_url": "https://en.wikipedia.org/wiki/Goa",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Goa",
+      "to": "Hyderabad",
+      "mode": "FLIGHT",
+      "service_notes": "Indicative direct flight to Goa; schedules are seasonal, so confirm current airline options and transfer time to North or South Goa.",
+      "source_url": "https://en.wikipedia.org/wiki/Goa",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Rameshwaram",
+      "to": "Kanyakumari",
+      "mode": "BUS",
+      "service_notes": "Indicative long bus along the Tamil Nadu coast; journey times can be 7–8 hours, so compare day and overnight services.",
+      "source_url": "https://en.wikipedia.org/wiki/Kanyakumari",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Kanyakumari",
+      "to": "Rameshwaram",
+      "mode": "BUS",
+      "service_notes": "Indicative long bus along the Tamil Nadu coast; journey times can be 7–8 hours, so compare day and overnight services.",
+      "source_url": "https://en.wikipedia.org/wiki/Kanyakumari",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Bengaluru",
+      "to": "Hampi",
+      "mode": "ROAD",
+      "service_notes": "Indicative self-drive or taxi road estimate; allow extra time for ghat sections, tolls, weather and local traffic.",
+      "source_url": "https://en.wikipedia.org/wiki/Hampi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Hampi",
+      "to": "Bengaluru",
+      "mode": "ROAD",
+      "service_notes": "Indicative self-drive or taxi road estimate; allow extra time for ghat sections, tolls, weather and local traffic.",
+      "source_url": "https://en.wikipedia.org/wiki/Hampi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Hyderabad",
+      "to": "Hampi",
+      "mode": "TRAIN",
+      "service_notes": "Indicative rail option on this corridor; frequency and journey times vary, so confirm current services and reserve seats early on IRCTC.",
+      "source_url": "https://en.wikipedia.org/wiki/Hampi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Hampi",
+      "to": "Hyderabad",
+      "mode": "TRAIN",
+      "service_notes": "Indicative rail option on this corridor; frequency and journey times vary, so confirm current services and reserve seats early on IRCTC.",
+      "source_url": "https://en.wikipedia.org/wiki/Hampi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Hyderabad",
+      "to": "Hampi",
+      "mode": "BUS",
+      "service_notes": "Indicative intercity bus option; services and journey times vary with operators, stops and traffic, so confirm boarding points and current departures.",
+      "source_url": "https://en.wikipedia.org/wiki/Hampi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Hampi",
+      "to": "Hyderabad",
+      "mode": "BUS",
+      "service_notes": "Indicative intercity bus option; services and journey times vary with operators, stops and traffic, so confirm boarding points and current departures.",
+      "source_url": "https://en.wikipedia.org/wiki/Hampi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Goa",
+      "to": "Hampi",
+      "mode": "BUS",
+      "service_notes": "Indicative intercity bus option; services and journey times vary with operators, stops and traffic, so confirm boarding points and current departures.",
+      "source_url": "https://en.wikipedia.org/wiki/Hampi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Hampi",
+      "to": "Goa",
+      "mode": "BUS",
+      "service_notes": "Indicative intercity bus option; services and journey times vary with operators, stops and traffic, so confirm boarding points and current departures.",
+      "source_url": "https://en.wikipedia.org/wiki/Hampi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Goa",
+      "to": "Hampi",
+      "mode": "ROAD",
+      "service_notes": "Indicative self-drive or taxi road estimate; allow extra time for ghat sections, tolls, weather and local traffic.",
+      "source_url": "https://en.wikipedia.org/wiki/Hampi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Hampi",
+      "to": "Goa",
+      "mode": "ROAD",
+      "service_notes": "Indicative self-drive or taxi road estimate; allow extra time for ghat sections, tolls, weather and local traffic.",
+      "source_url": "https://en.wikipedia.org/wiki/Hampi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Madurai",
+      "to": "Karaikudi",
+      "mode": "ROAD",
+      "service_notes": "Indicative self-drive or taxi road estimate; allow extra time for ghat sections, tolls, weather and local traffic.",
+      "source_url": "https://en.wikipedia.org/wiki/Karaikudi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Karaikudi",
+      "to": "Madurai",
+      "mode": "ROAD",
+      "service_notes": "Indicative self-drive or taxi road estimate; allow extra time for ghat sections, tolls, weather and local traffic.",
+      "source_url": "https://en.wikipedia.org/wiki/Karaikudi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Thanjavur",
+      "to": "Karaikudi",
+      "mode": "BUS",
+      "service_notes": "Indicative intercity bus option; services and journey times vary with operators, stops and traffic, so confirm boarding points and current departures.",
+      "source_url": "https://en.wikipedia.org/wiki/Karaikudi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Karaikudi",
+      "to": "Thanjavur",
+      "mode": "BUS",
+      "service_notes": "Indicative intercity bus option; services and journey times vary with operators, stops and traffic, so confirm boarding points and current departures.",
+      "source_url": "https://en.wikipedia.org/wiki/Karaikudi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Thanjavur",
+      "to": "Karaikudi",
+      "mode": "ROAD",
+      "service_notes": "Indicative self-drive or taxi road estimate; allow extra time for ghat sections, tolls, weather and local traffic.",
+      "source_url": "https://en.wikipedia.org/wiki/Karaikudi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Karaikudi",
+      "to": "Thanjavur",
+      "mode": "ROAD",
+      "service_notes": "Indicative self-drive or taxi road estimate; allow extra time for ghat sections, tolls, weather and local traffic.",
+      "source_url": "https://en.wikipedia.org/wiki/Karaikudi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Chennai",
+      "to": "Karaikudi",
+      "mode": "TRAIN",
+      "service_notes": "Indicative rail option on this corridor; frequency and journey times vary, so confirm current services and reserve seats early on IRCTC.",
+      "source_url": "https://en.wikipedia.org/wiki/Karaikudi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Karaikudi",
+      "to": "Chennai",
+      "mode": "TRAIN",
+      "service_notes": "Indicative rail option on this corridor; frequency and journey times vary, so confirm current services and reserve seats early on IRCTC.",
+      "source_url": "https://en.wikipedia.org/wiki/Karaikudi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Chennai",
+      "to": "Karaikudi",
+      "mode": "BUS",
+      "service_notes": "Indicative intercity bus option; services and journey times vary with operators, stops and traffic, so confirm boarding points and current departures.",
+      "source_url": "https://en.wikipedia.org/wiki/Karaikudi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Karaikudi",
+      "to": "Chennai",
+      "mode": "BUS",
+      "service_notes": "Indicative intercity bus option; services and journey times vary with operators, stops and traffic, so confirm boarding points and current departures.",
+      "source_url": "https://en.wikipedia.org/wiki/Karaikudi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Agra",
+      "to": "Orchha",
+      "mode": "BUS",
+      "service_notes": "Indicative intercity bus option; services and journey times vary with operators, stops and traffic, so confirm boarding points and current departures.",
+      "source_url": "https://en.wikipedia.org/wiki/Orchha",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Orchha",
+      "to": "Agra",
+      "mode": "BUS",
+      "service_notes": "Indicative intercity bus option; services and journey times vary with operators, stops and traffic, so confirm boarding points and current departures.",
+      "source_url": "https://en.wikipedia.org/wiki/Orchha",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Delhi",
+      "to": "Orchha",
+      "mode": "TRAIN",
+      "service_notes": "Indicative rail option on this corridor; frequency and journey times vary, so confirm current services and reserve seats early on IRCTC.",
+      "source_url": "https://en.wikipedia.org/wiki/Orchha",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Orchha",
+      "to": "Delhi",
+      "mode": "TRAIN",
+      "service_notes": "Indicative rail option on this corridor; frequency and journey times vary, so confirm current services and reserve seats early on IRCTC.",
+      "source_url": "https://en.wikipedia.org/wiki/Orchha",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Delhi",
+      "to": "Orchha",
+      "mode": "ROAD",
+      "service_notes": "Indicative self-drive or taxi road estimate; allow extra time for ghat sections, tolls, weather and local traffic.",
+      "source_url": "https://en.wikipedia.org/wiki/Orchha",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Orchha",
+      "to": "Delhi",
+      "mode": "ROAD",
+      "service_notes": "Indicative self-drive or taxi road estimate; allow extra time for ghat sections, tolls, weather and local traffic.",
+      "source_url": "https://en.wikipedia.org/wiki/Orchha",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Jaipur",
+      "to": "Orchha",
+      "mode": "TRAIN",
+      "service_notes": "Indicative rail option on this corridor; frequency and journey times vary, so confirm current services and reserve seats early on IRCTC.",
+      "source_url": "https://en.wikipedia.org/wiki/Orchha",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Orchha",
+      "to": "Jaipur",
+      "mode": "TRAIN",
+      "service_notes": "Indicative rail option on this corridor; frequency and journey times vary, so confirm current services and reserve seats early on IRCTC.",
+      "source_url": "https://en.wikipedia.org/wiki/Orchha",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Jaipur",
+      "to": "Orchha",
+      "mode": "BUS",
+      "service_notes": "Indicative intercity bus option; services and journey times vary with operators, stops and traffic, so confirm boarding points and current departures.",
+      "source_url": "https://en.wikipedia.org/wiki/Orchha",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Orchha",
+      "to": "Jaipur",
+      "mode": "BUS",
+      "service_notes": "Indicative intercity bus option; services and journey times vary with operators, stops and traffic, so confirm boarding points and current departures.",
+      "source_url": "https://en.wikipedia.org/wiki/Orchha",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Chennai",
+      "to": "Bhubaneswar",
+      "mode": "TRAIN",
+      "service_notes": "Indicative rail option on this corridor; frequency and journey times vary, so confirm current services and reserve seats early on IRCTC.",
+      "source_url": "https://en.wikipedia.org/wiki/Bhubaneswar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Bhubaneswar",
+      "to": "Chennai",
+      "mode": "TRAIN",
+      "service_notes": "Indicative rail option on this corridor; frequency and journey times vary, so confirm current services and reserve seats early on IRCTC.",
+      "source_url": "https://en.wikipedia.org/wiki/Bhubaneswar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Hyderabad",
+      "to": "Bhubaneswar",
+      "mode": "FLIGHT",
+      "service_notes": "Indicative flight on this corridor; schedules, fares and baggage rules vary by airline and season, so confirm before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Bhubaneswar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Bhubaneswar",
+      "to": "Hyderabad",
+      "mode": "FLIGHT",
+      "service_notes": "Indicative flight on this corridor; schedules, fares and baggage rules vary by airline and season, so confirm before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Bhubaneswar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Delhi",
+      "to": "Bhubaneswar",
+      "mode": "FLIGHT",
+      "service_notes": "Indicative flight on this corridor; schedules, fares and baggage rules vary by airline and season, so confirm before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Bhubaneswar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Bhubaneswar",
+      "to": "Delhi",
+      "mode": "FLIGHT",
+      "service_notes": "Indicative flight on this corridor; schedules, fares and baggage rules vary by airline and season, so confirm before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Bhubaneswar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Delhi",
+      "to": "Bhubaneswar",
+      "mode": "TRAIN",
+      "service_notes": "Indicative rail option on this corridor; frequency and journey times vary, so confirm current services and reserve seats early on IRCTC.",
+      "source_url": "https://en.wikipedia.org/wiki/Bhubaneswar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Bhubaneswar",
+      "to": "Delhi",
+      "mode": "TRAIN",
+      "service_notes": "Indicative rail option on this corridor; frequency and journey times vary, so confirm current services and reserve seats early on IRCTC.",
+      "source_url": "https://en.wikipedia.org/wiki/Bhubaneswar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Mumbai",
+      "to": "Bhubaneswar",
+      "mode": "FLIGHT",
+      "service_notes": "Indicative flight on this corridor; schedules, fares and baggage rules vary by airline and season, so confirm before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Bhubaneswar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Bhubaneswar",
+      "to": "Mumbai",
+      "mode": "FLIGHT",
+      "service_notes": "Indicative flight on this corridor; schedules, fares and baggage rules vary by airline and season, so confirm before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Bhubaneswar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Mumbai",
+      "to": "Bhubaneswar",
+      "mode": "TRAIN",
+      "service_notes": "Indicative rail option on this corridor; frequency and journey times vary, so confirm current services and reserve seats early on IRCTC.",
+      "source_url": "https://en.wikipedia.org/wiki/Bhubaneswar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Bhubaneswar",
+      "to": "Mumbai",
+      "mode": "TRAIN",
+      "service_notes": "Indicative rail option on this corridor; frequency and journey times vary, so confirm current services and reserve seats early on IRCTC.",
+      "source_url": "https://en.wikipedia.org/wiki/Bhubaneswar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Mumbai",
+      "to": "Guwahati",
+      "mode": "FLIGHT",
+      "service_notes": "Indicative flight on this corridor; schedules, fares and baggage rules vary by airline and season, so confirm before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Guwahati",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Guwahati",
+      "to": "Mumbai",
+      "mode": "FLIGHT",
+      "service_notes": "Indicative flight on this corridor; schedules, fares and baggage rules vary by airline and season, so confirm before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Guwahati",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Bengaluru",
+      "to": "Guwahati",
+      "mode": "FLIGHT",
+      "service_notes": "Indicative flight on this corridor; schedules, fares and baggage rules vary by airline and season, so confirm before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Guwahati",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Guwahati",
+      "to": "Bengaluru",
+      "mode": "FLIGHT",
+      "service_notes": "Indicative flight on this corridor; schedules, fares and baggage rules vary by airline and season, so confirm before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Guwahati",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Chennai",
+      "to": "Guwahati",
+      "mode": "FLIGHT",
+      "service_notes": "Indicative flight on this corridor; schedules, fares and baggage rules vary by airline and season, so confirm before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Guwahati",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Guwahati",
+      "to": "Chennai",
+      "mode": "FLIGHT",
+      "service_notes": "Indicative flight on this corridor; schedules, fares and baggage rules vary by airline and season, so confirm before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Guwahati",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Hyderabad",
+      "to": "Guwahati",
+      "mode": "FLIGHT",
+      "service_notes": "Indicative flight on this corridor; schedules, fares and baggage rules vary by airline and season, so confirm before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Guwahati",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Guwahati",
+      "to": "Hyderabad",
+      "mode": "FLIGHT",
+      "service_notes": "Indicative flight on this corridor; schedules, fares and baggage rules vary by airline and season, so confirm before booking.",
+      "source_url": "https://en.wikipedia.org/wiki/Guwahati",
+      "last_verified_at": "2026-12-23"
+    }
+  ],
   "service_patterns": [],
-  "nearby_excursions": []
+  "nearby_excursions": [
+    {
+      "hub_slug": "hyderabad",
+      "slug": "ramoji-film-city",
+      "name": "Ramoji Film City",
+      "description": "Spend a day at Ramoji Film City's film sets, gardens and guided studio tour, a family-friendly excursion east of Hyderabad.",
+      "themes": [
+        "film",
+        "family",
+        "theme-park"
+      ],
+      "distance_km": 30.0,
+      "travel_time_mins": 60,
+      "ideal_duration_hours": 8,
+      "best_season": "October–February",
+      "source_url": "https://en.wikipedia.org/wiki/Ramoji_Film_City",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "hyderabad",
+      "slug": "medak-fort",
+      "name": "Medak Fort",
+      "description": "Drive to Medak Fort and the town's cathedral for layered Deccan history, quiet ramparts and views over the surrounding plains.",
+      "themes": [
+        "heritage",
+        "fort",
+        "architecture"
+      ],
+      "distance_km": 100.0,
+      "travel_time_mins": 150,
+      "ideal_duration_hours": 6,
+      "best_season": "October–February",
+      "source_url": "https://en.wikipedia.org/wiki/Medak_Fort",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "chennai",
+      "slug": "mahabalipuram",
+      "name": "Mahabalipuram",
+      "description": "Drive down the coast to the Pallava-era shore temples, rock-cut reliefs and coastal sculpture at Mamallapuram.",
+      "themes": [
+        "heritage",
+        "coastal",
+        "sculpture"
+      ],
+      "distance_km": 55.0,
+      "travel_time_mins": 90,
+      "ideal_duration_hours": 6,
+      "best_season": "November–February",
+      "source_url": "https://en.wikipedia.org/wiki/Mamallapuram",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "chennai",
+      "slug": "kanchipuram",
+      "name": "Kanchipuram",
+      "description": "Spend a day among Kanchipuram's ancient temple towns, silk-weaving lanes and historic gopurams.",
+      "themes": [
+        "heritage",
+        "temples",
+        "crafts"
+      ],
+      "distance_km": 72.0,
+      "travel_time_mins": 120,
+      "ideal_duration_hours": 7,
+      "best_season": "November–February",
+      "source_url": "https://en.wikipedia.org/wiki/Kanchipuram",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "rameshwaram",
+      "slug": "dhanushkodi",
+      "name": "Dhanushkodi",
+      "description": "Cross the narrow sand spit to the abandoned town ruins where the Bay of Bengal and Indian Ocean meet.",
+      "themes": [
+        "heritage",
+        "coastal",
+        "scenery"
+      ],
+      "distance_km": 18.0,
+      "travel_time_mins": 45,
+      "ideal_duration_hours": 3,
+      "best_season": "October–March",
+      "source_url": "https://en.wikipedia.org/wiki/Dhanushkodi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "madurai",
+      "slug": "thiruparankundram",
+      "name": "Thiruparankundram",
+      "description": "Climb to the rock-cut Murugan temple and cave shrines just outside Madurai for city-edge views.",
+      "themes": [
+        "temple",
+        "heritage"
+      ],
+      "distance_km": 8.0,
+      "travel_time_mins": 30,
+      "ideal_duration_hours": 2,
+      "best_season": "October–March",
+      "source_url": "https://en.wikipedia.org/wiki/Thiruparankundram",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "thanjavur",
+      "slug": "kumbakonam",
+      "name": "Kumbakonam",
+      "description": "Explore the temple town of Kumbakonam, known for its dense cluster of Chola-era shrines and Mahamaham tank.",
+      "themes": [
+        "heritage",
+        "temples"
+      ],
+      "distance_km": 40.0,
+      "travel_time_mins": 60,
+      "ideal_duration_hours": 7,
+      "best_season": "November–February",
+      "source_url": "https://en.wikipedia.org/wiki/Kumbakonam",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "thanjavur",
+      "slug": "gangaikondacholapuram",
+      "name": "Gangaikonda Cholapuram",
+      "description": "Visit Rajendra I's Chola capital and its great Brihadisvara temple, a quieter UNESCO-listed counterpart to Thanjavur.",
+      "themes": [
+        "heritage",
+        "temples"
+      ],
+      "distance_km": 70.0,
+      "travel_time_mins": 90,
+      "ideal_duration_hours": 4,
+      "best_season": "November–February",
+      "source_url": "https://en.wikipedia.org/wiki/Gangaikonda_Cholapuram",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "kanyakumari",
+      "slug": "vattakottai-fort",
+      "name": "Vattakottai Fort",
+      "description": "Walk the low granite ramparts of this coastal fort for sea views and breezy lawns a short drive from Kanyakumari.",
+      "themes": [
+        "heritage",
+        "coastal",
+        "scenery"
+      ],
+      "distance_km": 7.0,
+      "travel_time_mins": 20,
+      "ideal_duration_hours": 1.5,
+      "best_season": "October–March",
+      "source_url": "https://en.wikipedia.org/wiki/Vattakottai_Fort",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "kanyakumari",
+      "slug": "suchindram",
+      "name": "Suchindram",
+      "description": "Visit the intricately carved Thanumalayan Temple at Suchindram, known for its musical pillars and tall gopuram.",
+      "themes": [
+        "temple",
+        "heritage"
+      ],
+      "distance_km": 13.0,
+      "travel_time_mins": 30,
+      "ideal_duration_hours": 2,
+      "best_season": "October–March",
+      "source_url": "https://en.wikipedia.org/wiki/Thanumalayan_Temple",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "ooty",
+      "slug": "coonoor",
+      "name": "Coonoor",
+      "description": "Take the hill road or toy train to Coonoor for tea estates, viewpoints and a quieter Nilgiri town pace.",
+      "themes": [
+        "hill-station",
+        "tea",
+        "scenery"
+      ],
+      "distance_km": 20.0,
+      "travel_time_mins": 60,
+      "ideal_duration_hours": 5,
+      "best_season": "March–June, September–November",
+      "source_url": "https://en.wikipedia.org/wiki/Coonoor",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "ooty",
+      "slug": "avalanche-lake",
+      "name": "Avalanche Lake",
+      "description": "Drive into the Nilgiri forests to Avalanche Lake for a short lakeside walk, nursery stop and mountain air.",
+      "themes": [
+        "nature",
+        "scenery",
+        "lake"
+      ],
+      "distance_km": 28.0,
+      "travel_time_mins": 75,
+      "ideal_duration_hours": 4,
+      "best_season": "March–June, September–November",
+      "source_url": "https://en.wikipedia.org/wiki/Avalanche_Lake",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "coimbatore",
+      "slug": "isha-yoga-center",
+      "name": "Isha Yoga Center",
+      "description": "Visit the Velliangiri foothills campus for the Adiyogi statue and Dhyanalinga, with quiet gardens and hill views.",
+      "themes": [
+        "spiritual",
+        "scenery",
+        "architecture"
+      ],
+      "distance_km": 30.0,
+      "travel_time_mins": 60,
+      "ideal_duration_hours": 3,
+      "best_season": "November–February",
+      "source_url": "https://en.wikipedia.org/wiki/Isha_Foundation",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "coimbatore",
+      "slug": "anamalai-tiger-reserve",
+      "name": "Anamalai Tiger Reserve",
+      "description": "Plan a guided wildlife excursion into the Anamalai hills for rainforest, elephants and birdlife around Pollachi.",
+      "themes": [
+        "wildlife",
+        "nature",
+        "adventure"
+      ],
+      "distance_km": 90.0,
+      "travel_time_mins": 150,
+      "ideal_duration_hours": 8,
+      "best_season": "October–March",
+      "source_url": "https://en.wikipedia.org/wiki/Anamalai_Tiger_Reserve",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "puducherry",
+      "slug": "auroville",
+      "name": "Auroville",
+      "description": "Cross into the experimental township for the Matrimandir grounds, organic cafes and craft workshops outside Puducherry.",
+      "themes": [
+        "spiritual",
+        "architecture",
+        "nature"
+      ],
+      "distance_km": 12.0,
+      "travel_time_mins": 30,
+      "ideal_duration_hours": 4,
+      "best_season": "October–March",
+      "source_url": "https://en.wikipedia.org/wiki/Auroville",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "bengaluru",
+      "slug": "nandi-hills",
+      "name": "Nandi Hills",
+      "description": "Drive up before dawn to Nandi Hills for sunrise over the Deccan plateau, old fort gates and cool breezes.",
+      "themes": [
+        "hill-station",
+        "scenery",
+        "adventure"
+      ],
+      "distance_km": 60.0,
+      "travel_time_mins": 90,
+      "ideal_duration_hours": 6,
+      "best_season": "October–February",
+      "source_url": "https://en.wikipedia.org/wiki/Nandi_Hills",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "bengaluru",
+      "slug": "savandurga",
+      "name": "Savandurga",
+      "description": "Hike or scramble around Savandurga's granite monolith for wide views over the Arkavathi valley and forts.",
+      "themes": [
+        "adventure",
+        "scenery",
+        "hiking"
+      ],
+      "distance_km": 50.0,
+      "travel_time_mins": 90,
+      "ideal_duration_hours": 4,
+      "best_season": "October–February",
+      "source_url": "https://en.wikipedia.org/wiki/Savandurga",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "mysuru",
+      "slug": "somanathapura",
+      "name": "Somanathapura",
+      "description": "Visit the Chennakeshava Temple at Somanathapura, a jewel of Hoysala stone carving on the Kaveri near Mysuru.",
+      "themes": [
+        "heritage",
+        "temples",
+        "sculpture"
+      ],
+      "distance_km": 35.0,
+      "travel_time_mins": 60,
+      "ideal_duration_hours": 3,
+      "best_season": "October–February",
+      "source_url": "https://en.wikipedia.org/wiki/Chennakeshava_Temple,_Somanathapura",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "mysuru",
+      "slug": "nagarhole-national-park",
+      "name": "Nagarhole National Park",
+      "description": "Take a guided safari into Nagarhole's moist deciduous forest for elephants, gaur and birdlife.",
+      "themes": [
+        "wildlife",
+        "nature",
+        "adventure"
+      ],
+      "distance_km": 95.0,
+      "travel_time_mins": 150,
+      "ideal_duration_hours": 8,
+      "best_season": "October–May",
+      "source_url": "https://en.wikipedia.org/wiki/Nagarhole_National_Park",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "kochi",
+      "slug": "alappuzha",
+      "name": "Alappuzha",
+      "description": "Cruise or stay overnight among Alappuzha's backwater canals, coir villages and paddy fields south of Kochi.",
+      "themes": [
+        "backwaters",
+        "nature",
+        "relaxation"
+      ],
+      "distance_km": 55.0,
+      "travel_time_mins": 90,
+      "ideal_duration_hours": 8,
+      "best_season": "September–March",
+      "source_url": "https://en.wikipedia.org/wiki/Alappuzha",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "kochi",
+      "slug": "athirappilly-falls",
+      "name": "Athirappilly Falls",
+      "description": "Drive to Athirappilly Falls on the Chalakudy river for a forest-fringed cascade and a short nature walk.",
+      "themes": [
+        "waterfalls",
+        "nature",
+        "scenery"
+      ],
+      "distance_km": 70.0,
+      "travel_time_mins": 120,
+      "ideal_duration_hours": 6,
+      "best_season": "June–January",
+      "source_url": "https://en.wikipedia.org/wiki/Athirappilly_Falls",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "munnar",
+      "slug": "kolukkumalai",
+      "name": "Kolukkumalai",
+      "description": "Bounce up to the high tea estate at Kolukkumalai for sunrise above the cloud line and a working tea factory.",
+      "themes": [
+        "tea",
+        "scenery",
+        "adventure"
+      ],
+      "distance_km": 35.0,
+      "travel_time_mins": 90,
+      "ideal_duration_hours": 5,
+      "best_season": "September–May",
+      "source_url": "https://en.wikipedia.org/wiki/Kolukkumalai",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "munnar",
+      "slug": "chinnar-wildlife-sanctuary",
+      "name": "Chinnar Wildlife Sanctuary",
+      "description": "Explore the rain-shadow forests of Chinnar for dry-season walks, river trails and Nilgiri tahr sightings.",
+      "themes": [
+        "wildlife",
+        "nature",
+        "hiking"
+      ],
+      "distance_km": 60.0,
+      "travel_time_mins": 120,
+      "ideal_duration_hours": 6,
+      "best_season": "December–March",
+      "source_url": "https://en.wikipedia.org/wiki/Chinnar_Wildlife_Sanctuary",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "hampi",
+      "slug": "anegundi",
+      "name": "Anegundi",
+      "description": "Cross the Tungabhadra to Anegundi for Vijayanagara-era shrines, craft collectives and quiet boulder-strewn lanes.",
+      "themes": [
+        "heritage",
+        "crafts",
+        "scenery"
+      ],
+      "distance_km": 15.0,
+      "travel_time_mins": 45,
+      "ideal_duration_hours": 4,
+      "best_season": "October–February",
+      "source_url": "https://en.wikipedia.org/wiki/Anegundi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "hampi",
+      "slug": "daroji-sloth-bear-sanctuary",
+      "name": "Daroji Sloth Bear Sanctuary",
+      "description": "Visit the rocky Daroji reserve near Hampi for a guided safari and views of sloth bears in their natural habitat.",
+      "themes": [
+        "wildlife",
+        "nature",
+        "adventure"
+      ],
+      "distance_km": 20.0,
+      "travel_time_mins": 45,
+      "ideal_duration_hours": 4,
+      "best_season": "October–February",
+      "source_url": "https://en.wikipedia.org/wiki/Daroji_Sloth_Bear_Sanctuary",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "karaikudi",
+      "slug": "kundrakudi",
+      "name": "Kundrakudi",
+      "description": "Climb the rock hill at Kundrakudi for the Murugan temple, painted cave shrine and views across the Chettinad plains.",
+      "themes": [
+        "temple",
+        "heritage",
+        "scenery"
+      ],
+      "distance_km": 15.0,
+      "travel_time_mins": 30,
+      "ideal_duration_hours": 2,
+      "best_season": "November–February",
+      "source_url": "https://en.wikipedia.org/wiki/Kundrakudi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "karaikudi",
+      "slug": "pillaiyarpatti",
+      "name": "Pillaiyarpatti",
+      "description": "Visit the rock-cut Karpaga Vinayagar Temple at Pillaiyarpatti, one of Tamil Nadu's best-known Ganesha shrines.",
+      "themes": [
+        "temple",
+        "heritage"
+      ],
+      "distance_km": 15.0,
+      "travel_time_mins": 30,
+      "ideal_duration_hours": 2,
+      "best_season": "November–February",
+      "source_url": "https://en.wikipedia.org/wiki/Pillaiyarpatti",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "goa",
+      "slug": "divar-island",
+      "name": "Divar Island",
+      "description": "Cycle or ferry over to Divar Island for quiet village lanes, paddy fields, old churches and river views.",
+      "themes": [
+        "island",
+        "cycling",
+        "heritage"
+      ],
+      "distance_km": 15.0,
+      "travel_time_mins": 45,
+      "ideal_duration_hours": 4,
+      "best_season": "November–February",
+      "source_url": "https://en.wikipedia.org/wiki/Divar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "goa",
+      "slug": "palolem-beach",
+      "name": "Palolem Beach",
+      "description": "Head south to Palolem's crescent bay for a slower beach day, kayaking and sunset seafood shacks.",
+      "themes": [
+        "beach",
+        "relaxation",
+        "water-sports"
+      ],
+      "distance_km": 70.0,
+      "travel_time_mins": 120,
+      "ideal_duration_hours": 8,
+      "best_season": "November–February",
+      "source_url": "https://en.wikipedia.org/wiki/Palolem",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "mumbai",
+      "slug": "matheran",
+      "name": "Matheran",
+      "description": "Escape to the vehicle-free hill station of Matheran for forest walks, viewpoints and a toy-train ride from Neral.",
+      "themes": [
+        "hill-station",
+        "nature",
+        "scenery"
+      ],
+      "distance_km": 90.0,
+      "travel_time_mins": 150,
+      "ideal_duration_hours": 8,
+      "best_season": "October–March",
+      "source_url": "https://en.wikipedia.org/wiki/Matheran",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "mumbai",
+      "slug": "alibaug",
+      "name": "Alibaug",
+      "description": "Take a ferry or drive south to Alibaug for a coastal fort, beaches and a slower Konkan pace.",
+      "themes": [
+        "coastal",
+        "beach",
+        "heritage"
+      ],
+      "distance_km": 95.0,
+      "travel_time_mins": 150,
+      "ideal_duration_hours": 8,
+      "best_season": "November–February",
+      "source_url": "https://en.wikipedia.org/wiki/Alibaug",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "port-blair",
+      "slug": "neil-island",
+      "name": "Neil Island",
+      "description": "Ferry from Port Blair to Shaheed Dweep for quiet beaches, coral reefs and a relaxed island pace.",
+      "themes": [
+        "islands",
+        "beach",
+        "water-sports"
+      ],
+      "distance_km": 36.0,
+      "travel_time_mins": 120,
+      "ideal_duration_hours": 8,
+      "best_season": "October–May",
+      "source_url": "https://en.wikipedia.org/wiki/Shaheed_Dweep",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "port-blair",
+      "slug": "chidiya-tapu",
+      "name": "Chidiya Tapu",
+      "description": "Drive to Chidiya Tapu's southern headland for forest trails, birdwatching and sunset over the Andaman Sea.",
+      "themes": [
+        "nature",
+        "scenery",
+        "beach"
+      ],
+      "distance_km": 25.0,
+      "travel_time_mins": 60,
+      "ideal_duration_hours": 4,
+      "best_season": "October–May",
+      "source_url": "https://en.wikipedia.org/wiki/Port_Blair",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "havelock-island",
+      "slug": "elephant-beach",
+      "name": "Elephant Beach",
+      "description": "Take a boat and short forest walk from Havelock to Elephant Beach for snorkelling over shallow coral gardens and a relaxed beach stop.",
+      "themes": [
+        "beach",
+        "snorkelling",
+        "nature"
+      ],
+      "distance_km": 8.0,
+      "travel_time_mins": 30,
+      "ideal_duration_hours": 4,
+      "best_season": "October–May",
+      "source_url": "https://en.wikipedia.org/wiki/Swaraj_Dweep",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "havelock-island",
+      "slug": "kalapathar-beach",
+      "name": "Kalapathar Beach",
+      "description": "Cycle or take an auto to Kalapathar Beach on Havelock's east coast for a quiet sunrise, rocky shoreline and casuarina shade.",
+      "themes": [
+        "beach",
+        "relaxation",
+        "scenery"
+      ],
+      "distance_km": 12.0,
+      "travel_time_mins": 30,
+      "ideal_duration_hours": 3,
+      "best_season": "October–May",
+      "source_url": "https://en.wikipedia.org/wiki/Swaraj_Dweep",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "delhi",
+      "slug": "sultanpur-national-park",
+      "name": "Sultanpur National Park",
+      "description": "Take a morning birdwatching trip to Sultanpur's wetlands and grasslands on Delhi's southwestern edge.",
+      "themes": [
+        "wildlife",
+        "nature",
+        "birdwatching"
+      ],
+      "distance_km": 60.0,
+      "travel_time_mins": 90,
+      "ideal_duration_hours": 5,
+      "best_season": "October–March",
+      "source_url": "https://en.wikipedia.org/wiki/Sultanpur_National_Park",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "delhi",
+      "slug": "vrindavan",
+      "name": "Vrindavan",
+      "description": "Visit Vrindavan's riverside Krishna temples and old lanes for a devotional day trip south of Delhi.",
+      "themes": [
+        "pilgrimage",
+        "temples",
+        "heritage"
+      ],
+      "distance_km": 150.0,
+      "travel_time_mins": 180,
+      "ideal_duration_hours": 8,
+      "best_season": "October–March",
+      "source_url": "https://en.wikipedia.org/wiki/Vrindavan",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "agra",
+      "slug": "fatehpur-sikri",
+      "name": "Fatehpur Sikri",
+      "description": "Explore Akbar's sandstone imperial capital and the Jama Masjid, a UNESCO-listed day trip west of Agra.",
+      "themes": [
+        "heritage",
+        "architecture"
+      ],
+      "distance_km": 40.0,
+      "travel_time_mins": 60,
+      "ideal_duration_hours": 4,
+      "best_season": "October–March",
+      "source_url": "https://en.wikipedia.org/wiki/Fatehpur_Sikri",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "agra",
+      "slug": "keoladeo-national-park",
+      "name": "Keoladeo National Park",
+      "description": "Cycle or rickshaw through Bharatpur's Keoladeo wetlands for a rich morning of birdlife south of Agra.",
+      "themes": [
+        "wildlife",
+        "birdwatching",
+        "nature"
+      ],
+      "distance_km": 55.0,
+      "travel_time_mins": 90,
+      "ideal_duration_hours": 6,
+      "best_season": "October–March",
+      "source_url": "https://en.wikipedia.org/wiki/Keoladeo_National_Park",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "jaipur",
+      "slug": "abhaneri-stepwell",
+      "name": "Abhaneri Stepwell",
+      "description": "Visit the geometric Chand Baori stepwell and Harshat Mata temple at Abhaneri on a day trip east of Jaipur.",
+      "themes": [
+        "heritage",
+        "architecture",
+        "photography"
+      ],
+      "distance_km": 95.0,
+      "travel_time_mins": 120,
+      "ideal_duration_hours": 6,
+      "best_season": "October–March",
+      "source_url": "https://en.wikipedia.org/wiki/Abhaneri",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "jaipur",
+      "slug": "bhangarh-fort",
+      "name": "Bhangarh Fort",
+      "description": "Drive into the Aravalli foothills to explore the ruined walls and temples of Bhangarh Fort near Sariska.",
+      "themes": [
+        "heritage",
+        "fort",
+        "scenery"
+      ],
+      "distance_km": 85.0,
+      "travel_time_mins": 120,
+      "ideal_duration_hours": 5,
+      "best_season": "October–March",
+      "source_url": "https://en.wikipedia.org/wiki/Bhangarh_Fort",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "orchha",
+      "slug": "jhansi-fort",
+      "name": "Jhansi Fort",
+      "description": "Combine Orchha with a short trip to Jhansi Fort, the Bundela stronghold linked with Rani Lakshmibai.",
+      "themes": [
+        "heritage",
+        "fort"
+      ],
+      "distance_km": 18.0,
+      "travel_time_mins": 45,
+      "ideal_duration_hours": 3,
+      "best_season": "October–March",
+      "source_url": "https://en.wikipedia.org/wiki/Jhansi_Fort",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "orchha",
+      "slug": "datia-palace",
+      "name": "Datia Palace",
+      "description": "Visit the seven-storey Datia Palace, a dramatic Bundela-era palace and temple complex south of Orchha.",
+      "themes": [
+        "heritage",
+        "architecture"
+      ],
+      "distance_km": 75.0,
+      "travel_time_mins": 120,
+      "ideal_duration_hours": 4,
+      "best_season": "October–March",
+      "source_url": "https://en.wikipedia.org/wiki/Datia",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "bhubaneswar",
+      "slug": "konark-sun-temple",
+      "name": "Konark Sun Temple",
+      "description": "Explore the monumental stone chariot of Konark Sun Temple, a UNESCO-listed Kalinga masterpiece on the Odisha coast.",
+      "themes": [
+        "heritage",
+        "temples",
+        "architecture"
+      ],
+      "distance_km": 65.0,
+      "travel_time_mins": 90,
+      "ideal_duration_hours": 6,
+      "best_season": "October–March",
+      "source_url": "https://en.wikipedia.org/wiki/Konark_Sun_Temple",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "bhubaneswar",
+      "slug": "puri",
+      "name": "Puri",
+      "description": "Combine the Jagannath Temple with Puri's long beach and seafood stalls for a full day on the Odisha coast.",
+      "themes": [
+        "pilgrimage",
+        "temples",
+        "beach"
+      ],
+      "distance_km": 60.0,
+      "travel_time_mins": 90,
+      "ideal_duration_hours": 8,
+      "best_season": "October–March",
+      "source_url": "https://en.wikipedia.org/wiki/Puri",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "bhubaneswar",
+      "slug": "chilika-lake",
+      "name": "Chilika Lake",
+      "description": "Drive to Chilika Lake for a boat ride among the lagoon's islands, birdlife and Irrawaddy dolphin viewing areas.",
+      "themes": [
+        "lake",
+        "wildlife",
+        "boating"
+      ],
+      "distance_km": 100.0,
+      "travel_time_mins": 150,
+      "ideal_duration_hours": 8,
+      "best_season": "November–March",
+      "source_url": "https://en.wikipedia.org/wiki/Chilika_Lake",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "guwahati",
+      "slug": "majuli",
+      "name": "Majuli",
+      "description": "Take an overnight excursion to Majuli, the Brahmaputra's great river island, for satras, mask-making and village cycling.",
+      "themes": [
+        "island",
+        "culture",
+        "crafts"
+      ],
+      "distance_km": 330.0,
+      "travel_time_mins": 420,
+      "ideal_duration_hours": 24,
+      "best_season": "November–March",
+      "source_url": "https://en.wikipedia.org/wiki/Majuli",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "guwahati",
+      "slug": "kaziranga-national-park",
+      "name": "Kaziranga National Park",
+      "description": "Plan an overnight wildlife trip to Kaziranga for grassland safaris and the chance to see greater one-horned rhinos.",
+      "themes": [
+        "wildlife",
+        "nature",
+        "adventure"
+      ],
+      "distance_km": 250.0,
+      "travel_time_mins": 300,
+      "ideal_duration_hours": 24,
+      "best_season": "November–April",
+      "source_url": "https://en.wikipedia.org/wiki/Kaziranga_National_Park",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "guwahati",
+      "slug": "shillong",
+      "name": "Shillong",
+      "description": "Drive up to Shillong for cool air, waterfalls, cafes and the living-root bridge and hill country beyond.",
+      "themes": [
+        "hill-station",
+        "nature",
+        "scenery"
+      ],
+      "distance_km": 100.0,
+      "travel_time_mins": 180,
+      "ideal_duration_hours": 24,
+      "best_season": "October–March",
+      "source_url": "https://en.wikipedia.org/wiki/Shillong",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "hub_slug": "guwahati",
+      "slug": "hajo",
+      "name": "Hajo",
+      "description": "Visit the shared pilgrimage centre of Hajo, with hilltop temples and a historic mosque west of Guwahati.",
+      "themes": [
+        "pilgrimage",
+        "heritage",
+        "temples"
+      ],
+      "distance_km": 35.0,
+      "travel_time_mins": 60,
+      "ideal_duration_hours": 4,
+      "best_season": "October–March",
+      "source_url": "https://en.wikipedia.org/wiki/Hajo",
+      "last_verified_at": "2026-12-23"
+    }
+  ]
 }

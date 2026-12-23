@@ -27,7 +27,7 @@ def test_curated_catalogue_passes_validation():
     validate_catalogue_data()
 
     names = {location["name"] for location in LOCATIONS}
-    assert len(LOCATIONS) == 20
+    assert len(LOCATIONS) == 25
     assert {
         "Hyderabad",
         "Chennai",
@@ -40,6 +40,11 @@ def test_curated_catalogue_passes_validation():
         "Delhi",
         "Agra",
         "Jaipur",
+        "Hampi",
+        "Karaikudi",
+        "Orchha",
+        "Bhubaneswar",
+        "Guwahati",
     } <= names
     assert len(ROUTES) >= 80
     assert len(HOTELS) == len(LOCATIONS) * 2
@@ -81,7 +86,7 @@ def test_image_cache_matches_the_curated_commons_selection():
         for item in items
     }
     assert cached_titles == selected_titles
-    assert len(cached_titles) == 40
+    assert len(cached_titles) == 50
 
 
 @pytest.mark.parametrize(
@@ -340,6 +345,66 @@ def test_enrichment_validation_accepts_phase6a_rows():
 
     validate_catalogue_data(enrichment=enrichment)
     assert parse_clock_time("06:00") == time(6, 0)
+
+
+def test_phase6b_enrichment_populates_curated_depth_with_provenance():
+    enrichment = load_catalogue_enrichment()
+    validate_catalogue_enrichment(enrichment)
+
+    slug_by_city = {location["name"]: location["slug"] for location in LOCATIONS}
+    hotel_keys = {
+        (slug_by_city[city], name) for city, name, _type, _cost in HOTELS
+    }
+    activity_keys = {
+        (slug_by_city[city], name) for city, name, _cost, _tags, _hours in ACTIVITIES
+    }
+    assert len(hotel_keys) == 50
+    assert len(activity_keys) == 100
+
+    assert {
+        (item["location_slug"], item["hotel_name"]) for item in enrichment["hotels"]
+    } == hotel_keys
+    assert {
+        (item["location_slug"], item["activity_name"])
+        for item in enrichment["activities"]
+    } == activity_keys
+    assert all(item["area"] and item["booking_note"] for item in enrichment["hotels"])
+    assert all(
+        item["description"] and item["category"] and item["booking_note"]
+        for item in enrichment["activities"]
+    )
+
+    # Every new underrated destination has directional route guidance.
+    new_cities = {"Hampi", "Karaikudi", "Orchha", "Bhubaneswar", "Guwahati"}
+    expected_route_directions = {
+        (origin, destination, mode)
+        for from_city, to_city, mode, _cost, _time in ROUTES
+        if {from_city, to_city} & new_cities
+        for origin, destination in ((from_city, to_city), (to_city, from_city))
+    }
+    route_directions = {
+        (item["from"], item["to"], item["mode"]) for item in enrichment["routes"]
+    }
+    assert expected_route_directions <= route_directions
+    assert len(enrichment["routes"]) >= 120
+    assert all(
+        item["service_notes"] and item["source_url"] for item in enrichment["routes"]
+    )
+
+    hubs = {item["hub_slug"] for item in enrichment["nearby_excursions"]}
+    assert hubs == {location["slug"] for location in LOCATIONS}
+    assert len(enrichment["nearby_excursions"]) >= 40
+    for item in enrichment["nearby_excursions"]:
+        assert item["description"]
+        assert item["themes"]
+        assert item["source_url"].startswith("https://")
+        assert item["last_verified_at"] == enrichment["verified_at"]
+        assert item["slug"] not in {location["slug"] for location in LOCATIONS}
+
+    for section in ("hotels", "activities", "routes", "nearby_excursions"):
+        for item in enrichment[section]:
+            assert item["source_url"].startswith("https://")
+            assert item["last_verified_at"] == enrichment["verified_at"]
 
 
 def test_enrichment_validation_rejects_missing_or_unknown_location_profiles():

@@ -88,10 +88,10 @@ def test_live_catalogue_snapshot_schema_indexes_and_policies():
     repo = PostgresPlanningRepository(database_url)
 
     data = repo.load_snapshot()
-    assert len(data.locations) >= 20
-    assert sum(len(location.hotels) for location in data.locations.values()) >= 40
-    assert sum(len(location.activities) for location in data.locations.values()) >= 80
-    assert sum(len(edges) for edges in data.adjacency.values()) >= 200
+    assert len(data.locations) >= 25
+    assert sum(len(location.hotels) for location in data.locations.values()) >= 50
+    assert sum(len(location.activities) for location in data.locations.values()) >= 100
+    assert sum(len(edges) for edges in data.adjacency.values()) >= 276
 
     cards = repo.list_location_cards()
     assert any(
@@ -108,6 +108,21 @@ def test_live_catalogue_snapshot_schema_indexes_and_policies():
     assert details is not None and details.description and details.images
     assert details.region == "South India" and "heritage" in details.themes
     assert details.best_season and details.ideal_days == 3 and details.budget_tier == "midrange"
+    assert len(details.hotels) >= 2 and all(hotel.area for hotel in details.hotels)
+    assert len(details.activities) >= 4 and all(
+        activity.description for activity in details.activities
+    )
+    assert len(details.nearby_excursions) >= 2
+    assert all(excursion.source_url for excursion in details.nearby_excursions)
+
+    hampi_details = repo.get_location_details("Hampi")
+    assert hampi_details is not None
+    assert hampi_details.region == "South India"
+    assert hampi_details.ideal_days == 3
+    assert len(hampi_details.images) >= 2
+    assert len(hampi_details.hotels) >= 2
+    assert len(hampi_details.activities) >= 4
+    assert len(hampi_details.nearby_excursions) >= 2
     trips = repo.list_public_trips()
     assert len(trips) >= 6 and all(trip.stops for trip in trips)
 

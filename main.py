@@ -29,11 +29,14 @@ from planner.errors import (
 )
 from planner.repository import PostgresPlanningRepository
 from planner.schemas import (
+    ActivityDetailOut,
     AiItineraryRequest,
     AiItineraryResponse,
+    HotelDetailOut,
     LocationCardOut,
     LocationImageOut,
     LocationInfoResponse,
+    NearbyExcursionOut,
     PublicTripOut,
     PublicTripStopOut,
     TripPlanResponse,
@@ -299,6 +302,50 @@ def _location_info_out(
         ai_pitch=ai_pitch,
         ai_notice=ai_notice,
         public_trips=[_public_trip_out(trip) for trip in details.public_trips],
+        hotels=[
+            HotelDetailOut(
+                name=hotel.name,
+                type=hotel.type,
+                cost_per_night=hotel.cost_per_night,
+                area=hotel.area,
+                amenities=list(hotel.amenities),
+                booking_note=hotel.booking_note,
+                source_url=hotel.source_url,
+                last_verified_at=hotel.last_verified_at,
+            )
+            for hotel in details.hotels
+        ],
+        activities=[
+            ActivityDetailOut(
+                name=activity.name,
+                cost=activity.cost,
+                tags=list(activity.tags),
+                duration_hours=activity.duration_hours,
+                description=activity.description,
+                category=activity.category,
+                opening_hours=activity.opening_hours,
+                closed_days=list(activity.closed_days),
+                booking_note=activity.booking_note,
+                source_url=activity.source_url,
+                last_verified_at=activity.last_verified_at,
+            )
+            for activity in details.activities
+        ],
+        nearby_excursions=[
+            NearbyExcursionOut(
+                slug=excursion.slug,
+                name=excursion.name,
+                description=excursion.description,
+                themes=list(excursion.themes),
+                distance_km=excursion.distance_km,
+                travel_time_mins=excursion.travel_time_mins,
+                ideal_duration_hours=excursion.ideal_duration_hours,
+                best_season=excursion.best_season,
+                source_url=excursion.source_url,
+                last_verified_at=excursion.last_verified_at,
+            )
+            for excursion in details.nearby_excursions
+        ],
         pricing_note=PRICING_NOTE,
     )
 

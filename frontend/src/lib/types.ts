@@ -55,6 +55,44 @@ export interface LocationCard {
   last_verified_at?: string | null;
 }
 
+export interface HotelDetail {
+  name: string;
+  type: string | null;
+  cost_per_night: number | null;
+  area: string | null;
+  amenities: string[];
+  booking_note: string | null;
+  source_url: string | null;
+  last_verified_at: string | null;
+}
+
+export interface ActivityDetail {
+  name: string;
+  cost: number | null;
+  tags: string[];
+  duration_hours: number | null;
+  description: string | null;
+  category: string | null;
+  opening_hours: string | null;
+  closed_days: string[];
+  booking_note: string | null;
+  source_url: string | null;
+  last_verified_at: string | null;
+}
+
+export interface NearbyExcursion {
+  slug: string;
+  name: string;
+  description: string | null;
+  themes: string[];
+  distance_km: number | null;
+  travel_time_mins: number | null;
+  ideal_duration_hours: number | null;
+  best_season: string | null;
+  source_url: string;
+  last_verified_at: string | null;
+}
+
 export interface LocationInfo {
   name: string;
   state: string | null;
@@ -74,6 +112,9 @@ export interface LocationInfo {
   ai_pitch: string | null;
   ai_notice?: string | null;
   public_trips: PublicTrip[];
+  hotels?: HotelDetail[];
+  activities?: ActivityDetail[];
+  nearby_excursions?: NearbyExcursion[];
   pricing_note: string;
 }
 

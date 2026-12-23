@@ -417,6 +417,30 @@ def test_location_info_returns_images_description_and_public_trips(api_client, m
     ]
     assert sum(stop["days"] for stop in trips[0]["stops"]) == trips[0]["days"]
 
+    hotels = body["hotels"]
+    assert len(hotels) == 1
+    assert hotels[0]["name"] == "Chennai Budget Stay"
+    assert hotels[0]["cost_per_night"] == 900
+    assert hotels[0]["source_url"] == "https://en.wikipedia.org/wiki/Chennai"
+    assert hotels[0]["last_verified_at"] == "2026-12-23"
+
+    activities = body["activities"]
+    assert len(activities) == 1
+    assert activities[0]["name"] == "Kapaleeshwarar Temple and Mylapore Walk"
+    assert activities[0]["cost"] == 0
+    assert activities[0]["category"] == "heritage-walk"
+    assert activities[0]["source_url"] == (
+        "https://en.wikipedia.org/wiki/Kapaleeshwarar_Temple"
+    )
+
+    excursions = body["nearby_excursions"]
+    assert len(excursions) == 1
+    assert excursions[0]["slug"] == "mahabalipuram"
+    assert excursions[0]["distance_km"] == 55.0
+    assert excursions[0]["travel_time_mins"] == 90
+    assert excursions[0]["ideal_duration_hours"] == 6.0
+    assert excursions[0]["source_url"] == "https://en.wikipedia.org/wiki/Mamallapuram"
+
 
 def authenticated_test_user():
     return AuthenticatedUser(id="test-user-id", email="traveler@example.com")

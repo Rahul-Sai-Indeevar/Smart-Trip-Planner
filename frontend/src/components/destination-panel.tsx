@@ -4,13 +4,17 @@ import Link from "next/link";
 import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import {
+  CalendarDays,
   Check,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Compass,
   ExternalLink,
+  MapPin,
   Plus,
   Sparkles,
+  Wallet,
   X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -21,7 +25,7 @@ import { Button, Spinner } from "@/components/ui";
 import { getLocationInfo } from "@/lib/api";
 import { MODE_META } from "@/lib/constants";
 import type { LocationInfo } from "@/lib/types";
-import { formatDate, formatINR, safeHttpUrl } from "@/lib/utils";
+import { formatDate, formatDuration, formatINR, safeHttpUrl } from "@/lib/utils";
 
 interface DestinationPanelProps {
   placeName: string;
@@ -121,6 +125,18 @@ export function DestinationPanel({
   const sourceUrl = safeHttpUrl(currentImage?.source_page_url);
   const licenseUrl = safeHttpUrl(currentImage?.license_url);
   const infoSourceUrl = safeHttpUrl(info?.source_url);
+  const hotels = info?.hotels ?? [];
+  const activities = info?.activities ?? [];
+  const excursions = info?.nearby_excursions ?? [];
+  const themes = info?.themes ?? [];
+  const budgetLabel =
+    info?.budget_tier === "budget"
+      ? "Budget-friendly"
+      : info?.budget_tier === "midrange"
+        ? "Mid-range"
+        : info?.budget_tier === "premium"
+          ? "Premium"
+          : null;
 
   const addDisabled = isSource || isDestination || !canAddStop;
   const addLabel = isSource
@@ -302,6 +318,100 @@ export function DestinationPanel({
               </a>
             ) : null}
 
+            {info.region ||
+            info.best_season ||
+            info.ideal_days ||
+            budgetLabel ||
+            themes.length > 0 ? (
+              <div className="space-y-3 rounded-2xl border border-line bg-surface-2/40 p-4">
+                <div className="grid grid-cols-2 gap-2.5 text-[11px]">
+                  {info.region ? (
+                    <div className="flex items-start gap-2">
+                      <MapPin
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sage"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        <span className="block font-mono text-[9px] uppercase tracking-[0.12em] text-muted">
+                          Region
+                        </span>
+                        <span className="font-semibold text-foreground">
+                          {info.region}
+                        </span>
+                      </span>
+                    </div>
+                  ) : null}
+                  {info.best_season ? (
+                    <div className="flex items-start gap-2">
+                      <CalendarDays
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sage"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        <span className="block font-mono text-[9px] uppercase tracking-[0.12em] text-muted">
+                          Best season
+                        </span>
+                        <span className="font-semibold text-foreground">
+                          {info.best_season}
+                        </span>
+                      </span>
+                    </div>
+                  ) : null}
+                  {info.ideal_days ? (
+                    <div className="flex items-start gap-2">
+                      <Clock
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sage"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        <span className="block font-mono text-[9px] uppercase tracking-[0.12em] text-muted">
+                          Ideal stay
+                        </span>
+                        <span className="font-semibold text-foreground">
+                          {info.ideal_days}{" "}
+                          {info.ideal_days === 1 ? "day" : "days"}
+                        </span>
+                      </span>
+                    </div>
+                  ) : null}
+                  {budgetLabel ? (
+                    <div className="flex items-start gap-2">
+                      <Wallet
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sage"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        <span className="block font-mono text-[9px] uppercase tracking-[0.12em] text-muted">
+                          Budget style
+                        </span>
+                        <span className="font-semibold text-foreground">
+                          {budgetLabel}
+                        </span>
+                      </span>
+                    </div>
+                  ) : null}
+                </div>
+                {themes.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {themes.map((theme) => (
+                      <span
+                        key={theme}
+                        className="rounded-full border border-line bg-surface px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.08em] text-muted"
+                      >
+                        {theme.replaceAll("-", " ")}
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
+                {info.last_verified_at ? (
+                  <p className="text-[10px] leading-relaxed text-muted">
+                    Editorial guidance verified {formatDate(info.last_verified_at)}.
+                    Confirm live timings, prices and access before travelling.
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+
             <div className="rounded-2xl border border-line bg-surface-2/50 p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2">
@@ -377,6 +487,269 @@ export function DestinationPanel({
                 </div>
               )}
             </div>
+
+            {excursions.length > 0 ? (
+              <section aria-labelledby="nearby-excursions-heading">
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <h3
+                    id="nearby-excursions-heading"
+                    className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted"
+                  >
+                    Nearby escapes
+                  </h3>
+                  <span className="rounded-full bg-surface-2 px-2 py-0.5 font-mono text-[10px] text-muted">
+                    {excursions.length}
+                  </span>
+                </div>
+                <div className="space-y-2.5">
+                  {excursions.map((excursion) => {
+                    const excursionSourceUrl = safeHttpUrl(excursion.source_url);
+                    return (
+                      <article
+                        key={excursion.slug}
+                        className="rounded-2xl border border-line bg-background/50 p-4"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <h4 className="font-display text-lg font-semibold leading-snug tracking-tight">
+                            {excursion.name}
+                          </h4>
+                          {excursionSourceUrl ? (
+                            <a
+                              href={excursionSourceUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`${excursion.name} reference`}
+                              className="mt-0.5 text-muted transition-colors hover:text-foreground"
+                            >
+                              <ExternalLink
+                                className="h-3.5 w-3.5"
+                                aria-hidden="true"
+                              />
+                            </a>
+                          ) : null}
+                        </div>
+                        {excursion.description ? (
+                          <p className="mt-1.5 text-xs leading-relaxed text-muted">
+                            {excursion.description}
+                          </p>
+                        ) : null}
+                        <div className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1.5 text-[11px] text-muted">
+                          {excursion.distance_km !== null ? (
+                            <span className="inline-flex items-center gap-1">
+                              <MapPin
+                                className="h-3 w-3"
+                                aria-hidden="true"
+                              />
+                              {excursion.distance_km} km away
+                            </span>
+                          ) : null}
+                          {excursion.travel_time_mins !== null ? (
+                            <span className="inline-flex items-center gap-1">
+                              <Clock
+                                className="h-3 w-3"
+                                aria-hidden="true"
+                              />
+                              {formatDuration(excursion.travel_time_mins)} travel
+                            </span>
+                          ) : null}
+                          {excursion.ideal_duration_hours !== null ? (
+                            <span>
+                              Ideal {excursion.ideal_duration_hours}h visit
+                            </span>
+                          ) : null}
+                          {excursion.best_season ? (
+                            <span>{excursion.best_season}</span>
+                          ) : null}
+                        </div>
+                        {excursion.themes.length > 0 ? (
+                          <div className="mt-2.5 flex flex-wrap gap-1.5">
+                            {excursion.themes.map((theme) => (
+                              <span
+                                key={theme}
+                                className="rounded-full border border-line px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.08em] text-muted"
+                              >
+                                {theme.replaceAll("-", " ")}
+                              </span>
+                            ))}
+                          </div>
+                        ) : null}
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
+            ) : null}
+
+            {activities.length > 0 ? (
+              <section aria-labelledby="curated-activities-heading">
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <h3
+                    id="curated-activities-heading"
+                    className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted"
+                  >
+                    Curated things to do
+                  </h3>
+                  <span className="rounded-full bg-surface-2 px-2 py-0.5 font-mono text-[10px] text-muted">
+                    {activities.length}
+                  </span>
+                </div>
+                <div className="space-y-2.5">
+                  {activities.map((activity) => {
+                    const activitySourceUrl = safeHttpUrl(activity.source_url);
+                    return (
+                      <article
+                        key={activity.name}
+                        className="rounded-2xl border border-line bg-background/50 p-4"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <h4 className="font-display text-base font-semibold leading-snug tracking-tight">
+                            {activity.name}
+                          </h4>
+                          {activitySourceUrl ? (
+                            <a
+                              href={activitySourceUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`${activity.name} reference`}
+                              className="mt-0.5 shrink-0 text-muted transition-colors hover:text-foreground"
+                            >
+                              <ExternalLink
+                                className="h-3.5 w-3.5"
+                                aria-hidden="true"
+                              />
+                            </a>
+                          ) : null}
+                        </div>
+                        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted">
+                          {activity.cost !== null ? (
+                            <span className="font-semibold text-foreground">
+                              {activity.cost === 0
+                                ? "Free"
+                                : formatINR(activity.cost)}
+                            </span>
+                          ) : null}
+                          {activity.duration_hours !== null ? (
+                            <span className="inline-flex items-center gap-1">
+                              <Clock
+                                className="h-3 w-3"
+                                aria-hidden="true"
+                              />
+                              {activity.duration_hours}h
+                            </span>
+                          ) : null}
+                          {activity.category ? (
+                            <span className="rounded-full border border-line px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.08em]">
+                              {activity.category.replaceAll("-", " ")}
+                            </span>
+                          ) : null}
+                        </div>
+                        {activity.description ? (
+                          <p className="mt-2 text-xs leading-relaxed text-muted">
+                            {activity.description}
+                          </p>
+                        ) : null}
+                        {activity.booking_note ? (
+                          <p className="mt-2 text-[11px] leading-relaxed text-muted">
+                            {activity.booking_note}
+                          </p>
+                        ) : null}
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
+            ) : null}
+
+            {hotels.length > 0 ? (
+              <section aria-labelledby="stay-styles-heading">
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <h3
+                    id="stay-styles-heading"
+                    className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted"
+                  >
+                    Stay styles
+                  </h3>
+                  <span className="rounded-full bg-surface-2 px-2 py-0.5 font-mono text-[10px] text-muted">
+                    {hotels.length}
+                  </span>
+                </div>
+                <p className="mb-3 text-[11px] leading-relaxed text-muted">
+                  Demo booking categories for planning, not specific properties or
+                  live room quotes.
+                </p>
+                <div className="space-y-2.5">
+                  {hotels.map((hotel) => {
+                    const hotelSourceUrl = safeHttpUrl(hotel.source_url);
+                    return (
+                      <article
+                        key={hotel.name}
+                        className="rounded-2xl border border-line bg-background/50 p-4"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <h4 className="font-display text-base font-semibold leading-snug tracking-tight">
+                              {hotel.name}
+                            </h4>
+                            <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-muted">
+                              {hotel.type ? (
+                                <span className="rounded-full bg-surface-2 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.08em]">
+                                  {hotel.type}
+                                </span>
+                              ) : null}
+                              {hotel.cost_per_night !== null ? (
+                                <span className="font-semibold text-foreground">
+                                  {formatINR(hotel.cost_per_night)} / night
+                                </span>
+                              ) : null}
+                            </div>
+                          </div>
+                          {hotelSourceUrl ? (
+                            <a
+                              href={hotelSourceUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`${hotel.name} reference`}
+                              className="mt-0.5 shrink-0 text-muted transition-colors hover:text-foreground"
+                            >
+                              <ExternalLink
+                                className="h-3.5 w-3.5"
+                                aria-hidden="true"
+                              />
+                            </a>
+                          ) : null}
+                        </div>
+                        {hotel.area ? (
+                          <p className="mt-2 inline-flex items-center gap-1 text-xs text-muted">
+                            <MapPin
+                              className="h-3 w-3"
+                              aria-hidden="true"
+                            />
+                            {hotel.area}
+                          </p>
+                        ) : null}
+                        {hotel.amenities.length > 0 ? (
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            {hotel.amenities.map((amenity) => (
+                              <span
+                                key={amenity}
+                                className="rounded-full border border-line px-2 py-0.5 text-[10px] text-muted"
+                              >
+                                {amenity}
+                              </span>
+                            ))}
+                          </div>
+                        ) : null}
+                        {hotel.booking_note ? (
+                          <p className="mt-2 text-[11px] leading-relaxed text-muted">
+                            {hotel.booking_note}
+                          </p>
+                        ) : null}
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
+            ) : null}
 
             <section aria-labelledby="public-trips-heading">
               <div className="mb-3 flex items-center justify-between gap-3">

@@ -162,6 +162,47 @@ class PublicTrip:
 
 
 @dataclass(frozen=True)
+class HotelDetail:
+    name: str
+    type: str | None
+    cost_per_night: int | None
+    area: str | None = None
+    amenities: tuple[str, ...] = ()
+    booking_note: str | None = None
+    source_url: str | None = None
+    last_verified_at: date | None = None
+
+
+@dataclass(frozen=True)
+class ActivityDetail:
+    name: str
+    cost: int | None
+    tags: tuple[str, ...]
+    duration_hours: float | None
+    description: str | None = None
+    category: str | None = None
+    opening_hours: str | None = None
+    closed_days: tuple[str, ...] = ()
+    booking_note: str | None = None
+    source_url: str | None = None
+    last_verified_at: date | None = None
+
+
+@dataclass(frozen=True)
+class NearbyExcursion:
+    slug: str
+    name: str
+    description: str | None
+    themes: tuple[str, ...]
+    distance_km: float | None
+    travel_time_mins: int | None
+    ideal_duration_hours: float | None
+    best_season: str | None
+    source_url: str
+    last_verified_at: date | None = None
+
+
+@dataclass(frozen=True)
 class LocationCard:
     name: str
     slug: str
@@ -210,6 +251,9 @@ class LocationDetails:
     ideal_days: int | None = None
     budget_tier: str | None = None
     last_verified_at: date | None = None
+    hotels: tuple[HotelDetail, ...] = ()
+    activities: tuple[ActivityDetail, ...] = ()
+    nearby_excursions: tuple[NearbyExcursion, ...] = ()
 
     @property
     def primary_image(self) -> LocationImage | None:

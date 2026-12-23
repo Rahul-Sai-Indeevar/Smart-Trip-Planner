@@ -136,7 +136,10 @@ def run_smoke(
 
     status, _headers, locations = _request("GET", f"{api}/locations", timeout=timeout)
     _require(
-        status == 200 and isinstance(locations, list) and len(locations) > 0,
+        status == 200
+        and isinstance(locations, list)
+        and len(locations) > 0
+        and any(card.get("name") == "Hampi" and card.get("region") for card in locations),
         "public_locations",
         checks,
     )
@@ -150,7 +153,14 @@ def run_smoke(
         status == 200
         and isinstance(details, dict)
         and bool(details.get("description"))
-        and isinstance(details.get("images"), list),
+        and bool(details.get("region"))
+        and isinstance(details.get("images"), list)
+        and isinstance(details.get("hotels"), list)
+        and len(details.get("hotels", [])) > 0
+        and isinstance(details.get("activities"), list)
+        and len(details.get("activities", [])) > 0
+        and isinstance(details.get("nearby_excursions"), list)
+        and len(details.get("nearby_excursions", [])) > 0,
         "public_location_info_fast_path",
         checks,
     )

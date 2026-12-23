@@ -217,7 +217,59 @@ def test_build_location_details_maps_images_and_orders_trip_stops():
         },
     ]
 
-    details = build_location_details(location_row, image_rows, trip_rows, stop_rows)
+    hotel_rows = [
+        {
+            "name": "Chennai Budget Stay",
+            "type": "Budget",
+            "cost_per_night": "900",
+            "area": "Egmore / Chennai Central",
+            "amenities": ["Wi-Fi (confirm)", "", None],
+            "booking_note": "Demo category; confirm current amenities.",
+            "source_url": "https://en.wikipedia.org/wiki/Chennai",
+            "last_verified_at": "2026-12-23",
+        },
+        {"name": "", "type": "Budget", "cost_per_night": 700},
+    ]
+    activity_rows = [
+        {
+            "name": "Marina Beach Walk",
+            "cost": "0",
+            "tags": ["relaxation", "scenery"],
+            "duration_hours": "1.5",
+            "description": "Stroll the long Marina Beach promenade.",
+            "category": "beach-walk",
+            "opening_hours": None,
+            "closed_days": None,
+            "booking_note": "Check local sea warnings.",
+            "source_url": "https://en.wikipedia.org/wiki/Marina_Beach",
+            "last_verified_at": "2026-12-23",
+        }
+    ]
+    excursion_rows = [
+        {
+            "slug": "mahabalipuram",
+            "name": "Mahabalipuram",
+            "description": "Pallava-era shore temples along the coast.",
+            "themes": ["heritage", "coastal"],
+            "distance_km": "55.0",
+            "travel_time_mins": "90",
+            "ideal_duration_hours": "6",
+            "best_season": "November–February",
+            "source_url": "https://en.wikipedia.org/wiki/Mamallapuram",
+            "last_verified_at": "2026-12-23",
+        },
+        {"slug": "missing-source", "name": "Bad row", "source_url": None},
+    ]
+
+    details = build_location_details(
+        location_row,
+        image_rows,
+        trip_rows,
+        stop_rows,
+        hotel_rows,
+        activity_rows,
+        excursion_rows,
+    )
 
     assert details.name == "Chennai"
     assert details.lat == 13.083
@@ -240,6 +292,32 @@ def test_build_location_details_maps_images_and_orders_trip_stops():
     assert trip.travel_modes == (TransportMode.TRAIN,)
     assert [stop.city for stop in trip.stops] == ["Chennai", "Madurai"]
     assert trip.stops[0].highlights == ("Marina Beach",)
+
+    assert len(details.hotels) == 1
+    hotel = details.hotels[0]
+    assert hotel.name == "Chennai Budget Stay"
+    assert hotel.cost_per_night == 900
+    assert hotel.amenities == ("Wi-Fi (confirm)",)
+    assert hotel.source_url == "https://en.wikipedia.org/wiki/Chennai"
+    assert hotel.last_verified_at == date(2026, 12, 23)
+
+    assert len(details.activities) == 1
+    activity = details.activities[0]
+    assert activity.name == "Marina Beach Walk"
+    assert activity.cost == 0
+    assert activity.tags == ("relaxation", "scenery")
+    assert activity.duration_hours == 1.5
+    assert activity.category == "beach-walk"
+    assert activity.closed_days == ()
+
+    assert len(details.nearby_excursions) == 1
+    excursion = details.nearby_excursions[0]
+    assert excursion.slug == "mahabalipuram"
+    assert excursion.themes == ("heritage", "coastal")
+    assert excursion.distance_km == 55.0
+    assert excursion.travel_time_mins == 90
+    assert excursion.ideal_duration_hours == 6.0
+    assert excursion.source_url == "https://en.wikipedia.org/wiki/Mamallapuram"
 
 
 def test_build_public_trips_handles_empty_and_invalid_stops():

@@ -185,6 +185,44 @@ class LocationCardOut(BaseModel):
     last_verified_at: date | None = None
 
 
+class HotelDetailOut(BaseModel):
+    name: str
+    type: str | None = None
+    cost_per_night: int | None = None
+    area: str | None = None
+    amenities: list[str] = Field(default_factory=list)
+    booking_note: str | None = None
+    source_url: str | None = None
+    last_verified_at: date | None = None
+
+
+class ActivityDetailOut(BaseModel):
+    name: str
+    cost: int | None = None
+    tags: list[str] = Field(default_factory=list)
+    duration_hours: float | None = None
+    description: str | None = None
+    category: str | None = None
+    opening_hours: str | None = None
+    closed_days: list[str] = Field(default_factory=list)
+    booking_note: str | None = None
+    source_url: str | None = None
+    last_verified_at: date | None = None
+
+
+class NearbyExcursionOut(BaseModel):
+    slug: UrlSafeSlug
+    name: str
+    description: str | None = None
+    themes: list[str] = Field(default_factory=list)
+    distance_km: float | None = None
+    travel_time_mins: int | None = None
+    ideal_duration_hours: float | None = None
+    best_season: str | None = None
+    source_url: str
+    last_verified_at: date | None = None
+
+
 class LocationInfoResponse(BaseModel):
     name: str
     state: str | None = None
@@ -204,6 +242,9 @@ class LocationInfoResponse(BaseModel):
     ai_pitch: str | None = None
     ai_notice: str | None = None
     public_trips: list[PublicTripOut] = Field(default_factory=list)
+    hotels: list[HotelDetailOut] = Field(default_factory=list)
+    activities: list[ActivityDetailOut] = Field(default_factory=list)
+    nearby_excursions: list[NearbyExcursionOut] = Field(default_factory=list)
     pricing_note: str
 
 

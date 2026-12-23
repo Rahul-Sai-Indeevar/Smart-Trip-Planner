@@ -278,6 +278,66 @@ IMAGE_SELECTION: dict[str, list[dict[str, str]]] = {
             "caption": "The Taj Mahal Palace",
         },
     ],
+    "Hampi": [
+        {
+            "file_title": "File:Stone Chariot at Hampi, Karnataka.jpg",
+            "alt_text": "Stone chariot shrine at the Vittala Temple complex in Hampi",
+            "caption": "Stone chariot, Vittala Temple",
+        },
+        {
+            "file_title": "File:Wide angle of Galigopuram of Virupaksha Temple, Hampi (04) (cropped).jpg",
+            "alt_text": "Wide view of the towering gopuram of Virupaksha Temple in Hampi",
+            "caption": "Virupaksha Temple gopuram",
+        },
+    ],
+    "Karaikudi": [
+        {
+            "file_title": "File:Chettinad palace.jpg",
+            "alt_text": "Ornate façade and courtyard of a Chettinad mansion in Karaikudi",
+            "caption": "Chettinad mansion",
+        },
+        {
+            "file_title": "File:Commercial Street of Karaikudi at Night.jpg",
+            "alt_text": "Commercial street in Karaikudi lit up in the evening",
+            "caption": "Karaikudi street at night",
+        },
+    ],
+    "Orchha": [
+        {
+            "file_title": "File:Chaturbhuj Temple, Orchha.jpg",
+            "alt_text": "Tall Chaturbhuj Temple rising above Orchha",
+            "caption": "Chaturbhuj Temple",
+        },
+        {
+            "file_title": "File:Orchha Fort and Bridge.jpg",
+            "alt_text": "Orchha Fort complex and bridge beside the Betwa River",
+            "caption": "Orchha Fort and bridge",
+        },
+    ],
+    "Bhubaneswar": [
+        {
+            "file_title": "File:Lingaraj Temple, Bhubaneswar, Odisha.jpg",
+            "alt_text": "Lingaraj Temple complex in Bhubaneswar",
+            "caption": "Lingaraj Temple",
+        },
+        {
+            "file_title": "File:Mukteshwar Temple, Bhubaneswar, Odisha 04.jpg",
+            "alt_text": "Carved stone gateway of Mukteshwar Temple in Bhubaneswar",
+            "caption": "Mukteshwar Temple",
+        },
+    ],
+    "Guwahati": [
+        {
+            "file_title": "File:Kamakhya Temple - DEV 8829.jpg",
+            "alt_text": "Kamakhya Temple on Nilachal Hill in Guwahati",
+            "caption": "Kamakhya Temple",
+        },
+        {
+            "file_title": "File:A view from Nilachal Hill in Guwahati, Assam, India.jpg",
+            "alt_text": "View over Guwahati and the Brahmaputra valley from Nilachal Hill",
+            "caption": "Guwahati from Nilachal Hill",
+        },
+    ],
 }
 
 

@@ -13,12 +13,15 @@ from psycopg.rows import dict_row
 
 from planner.domain import (
     Activity,
+    ActivityDetail,
     Hotel,
+    HotelDetail,
     Location,
     LocationCard,
     LocationContext,
     LocationDetails,
     LocationImage,
+    NearbyExcursion,
     PlanningData,
     PublicTrip,
     PublicTripStop,
@@ -164,12 +167,85 @@ def build_public_trips(
     return trips
 
 
+def _hotel_detail_from_row(row: Mapping[str, Any]) -> HotelDetail | None:
+    name = _as_optional_str(row.get("name"))
+    if name is None:
+        return None
+    return HotelDetail(
+        name=name,
+        type=_as_optional_str(row.get("type")),
+        cost_per_night=_as_int(row.get("cost_per_night")),
+        area=_as_optional_str(row.get("area")),
+        amenities=_as_tags(row.get("amenities")),
+        booking_note=_as_optional_str(row.get("booking_note")),
+        source_url=_as_optional_str(row.get("source_url")),
+        last_verified_at=_as_date(row.get("last_verified_at")),
+    )
+
+
+def _activity_detail_from_row(row: Mapping[str, Any]) -> ActivityDetail | None:
+    name = _as_optional_str(row.get("name"))
+    if name is None:
+        return None
+    return ActivityDetail(
+        name=name,
+        cost=_as_int(row.get("cost")),
+        tags=_as_tags(row.get("tags")),
+        duration_hours=_as_float(row.get("duration_hours")),
+        description=_as_optional_str(row.get("description")),
+        category=_as_optional_str(row.get("category")),
+        opening_hours=_as_optional_str(row.get("opening_hours")),
+        closed_days=_as_tags(row.get("closed_days")),
+        booking_note=_as_optional_str(row.get("booking_note")),
+        source_url=_as_optional_str(row.get("source_url")),
+        last_verified_at=_as_date(row.get("last_verified_at")),
+    )
+
+
+def _excursion_from_row(row: Mapping[str, Any]) -> NearbyExcursion | None:
+    slug = _as_optional_str(row.get("slug"))
+    name = _as_optional_str(row.get("name"))
+    source_url = _as_optional_str(row.get("source_url"))
+    if slug is None or name is None or source_url is None:
+        return None
+    return NearbyExcursion(
+        slug=slug,
+        name=name,
+        description=_as_optional_str(row.get("description")),
+        themes=_as_tags(row.get("themes")),
+        distance_km=_as_float(row.get("distance_km")),
+        travel_time_mins=_as_int(row.get("travel_time_mins")),
+        ideal_duration_hours=_as_float(row.get("ideal_duration_hours")),
+        best_season=_as_optional_str(row.get("best_season")),
+        source_url=source_url,
+        last_verified_at=_as_date(row.get("last_verified_at")),
+    )
+
+
 def build_location_details(
     location_row: Mapping[str, Any],
     image_rows: Iterable[Mapping[str, Any]],
     trip_rows: Iterable[Mapping[str, Any]],
     stop_rows: Iterable[Mapping[str, Any]],
+    hotel_rows: Iterable[Mapping[str, Any]] = (),
+    activity_rows: Iterable[Mapping[str, Any]] = (),
+    excursion_rows: Iterable[Mapping[str, Any]] = (),
 ) -> LocationDetails:
+    hotels = tuple(
+        detail
+        for row in hotel_rows
+        if (detail := _hotel_detail_from_row(row)) is not None
+    )
+    activities = tuple(
+        detail
+        for row in activity_rows
+        if (detail := _activity_detail_from_row(row)) is not None
+    )
+    nearby_excursions = tuple(
+        excursion
+        for row in excursion_rows
+        if (excursion := _excursion_from_row(row)) is not None
+    )
     return LocationDetails(
         name=str(location_row["name"]),
         slug=str(location_row.get("slug") or ""),
@@ -189,6 +265,9 @@ def build_location_details(
         ideal_days=_as_int(location_row.get("ideal_days")),
         budget_tier=_as_optional_str(location_row.get("budget_tier")),
         last_verified_at=_as_date(location_row.get("last_verified_at")),
+        hotels=hotels,
+        activities=activities,
+        nearby_excursions=nearby_excursions,
     )
 
 
@@ -480,8 +559,46 @@ class PostgresPlanningRepository:
                     """,
                     (trip_ids,),
                 ).fetchall()
+            hotel_rows = connection.execute(
+                """
+                select name, type, cost_per_night, area, amenities, booking_note,
+                       source_url, last_verified_at
+                from public.hotels
+                where location_id = %s
+                order by cost_per_night nulls last, id
+                """,
+                (location_id,),
+            ).fetchall()
+            activity_rows = connection.execute(
+                """
+                select name, cost, tags, duration_hours, description, category,
+                       opening_hours, closed_days, booking_note, source_url,
+                       last_verified_at
+                from public.activities
+                where location_id = %s
+                order by id
+                """,
+                (location_id,),
+            ).fetchall()
+            excursion_rows = connection.execute(
+                """
+                select slug, name, description, themes, distance_km,
+                       travel_time_mins, ideal_duration_hours, best_season,
+                       source_url, last_verified_at
+                from public.nearby_excursions
+                where hub_location_id = %s
+                order by distance_km nulls last, id
+                """,
+                (location_id,),
+            ).fetchall()
         return build_location_details(
-            location_row, image_rows, trip_rows, stop_rows
+            location_row,
+            image_rows,
+            trip_rows,
+            stop_rows,
+            hotel_rows,
+            activity_rows,
+            excursion_rows,
         )
 
     def list_public_trips(self) -> list[PublicTrip]:
