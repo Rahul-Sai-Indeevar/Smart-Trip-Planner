@@ -272,10 +272,37 @@ def get_ai_settings() -> AISettings:
     return AISettings.from_env()
 
 
+@dataclass(frozen=True)
+class CatalogueSettings:
+    """Runtime scale controls for public catalogue reads."""
+
+    cache_ttl_seconds: int
+
+    @classmethod
+    def from_env(cls) -> "CatalogueSettings":
+        return cls(
+            cache_ttl_seconds=int(
+                _bounded_number_env(
+                    "CATALOGUE_CACHE_TTL_SECONDS",
+                    "300",
+                    minimum=0,
+                    maximum=86400,
+                    integer=True,
+                )
+            )
+        )
+
+
+def get_catalogue_settings() -> CatalogueSettings:
+    """Load catalogue scale settings without requiring a database URL."""
+    return CatalogueSettings.from_env()
+
+
 if __name__ == "__main__":
     try:
         settings = get_settings()
         ai_settings = get_ai_settings()
+        catalogue_settings = get_catalogue_settings()
     except ConfigError as exc:
         raise SystemExit(f"Configuration error: {exc}") from exc
 
@@ -296,5 +323,6 @@ if __name__ == "__main__":
         f"{ai_settings.daily_quota} provider calls/user/day, "
         f"{ai_settings.cache_ttl_seconds}s cache TTL"
     )
+    print(f"  Catalogue cache TTL: {catalogue_settings.cache_ttl_seconds}s")
     print(f"  CORS origins: {', '.join(settings.cors_origins)}")
     print(f"  Port: {settings.port}")

@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 import main
+from config import CatalogueSettings
 from planner.ai import genai as ai_genai
 from planner.auth import AuthenticatedUser
 from planner.domain import PlanningData
@@ -42,8 +43,16 @@ class FakeRepository:
         self.patterns = [] if patterns is None else patterns
         self.patterns_error = patterns_error
         self.last_service_query = None
+        self.calls = {
+            "load_snapshot": 0,
+            "get_location_details": 0,
+            "list_location_cards": 0,
+            "list_public_trips": 0,
+            "list_service_patterns": 0,
+        }
 
     def load_snapshot(self):
+        self.calls["load_snapshot"] += 1
         if self.error is not None:
             raise self.error
         return self.data
@@ -52,21 +61,25 @@ class FakeRepository:
         return self.description
 
     def get_location_details(self, location_name: str):
+        self.calls["get_location_details"] += 1
         if self.error is not None:
             raise self.error
         return self.details
 
     def list_location_cards(self):
+        self.calls["list_location_cards"] += 1
         if self.error is not None:
             raise self.error
         return self.cards
 
     def list_public_trips(self):
+        self.calls["list_public_trips"] += 1
         if self.error is not None:
             raise self.error
         return self.trips
 
     def list_service_patterns(self, *, from_city=None, to_city=None, mode=None):
+        self.calls["list_service_patterns"] += 1
         self.last_service_query = (from_city, to_city, mode)
         if self.patterns_error is not None:
             raise self.patterns_error
@@ -107,7 +120,9 @@ def api_client(monkeypatch):
             **repository_options,
         )
         monkeypatch.setattr(main, "get_planning_repository", lambda: repository)
-        return TestClient(main.app)
+        test_client = TestClient(main.app)
+        test_client.fake_repository = repository
+        return test_client
 
     return _make
 
@@ -505,6 +520,7 @@ def test_location_info_ai_pitch_is_opt_in_and_grounded(api_client, monkeypatch):
     response = client.get("/location-info/Chennai?include_ai=true")
 
     assert response.status_code == 200
+    assert response.headers["Cache-Control"] == "private, no-store"
     body = response.json()
     assert body["description"] == "A city beside the Bay of Bengal."
     assert body["ai_pitch"] == "A coastal cultural gateway."
@@ -727,9 +743,16 @@ def test_public_trips_endpoint_returns_demo_itineraries(api_client):
     client = api_client(trips=[demo_public_trip()])
 
     response = client.get("/public-trips")
+    repeated = client.get("/public-trips")
 
     assert response.status_code == 200
+    assert repeated.status_code == 200
+    assert response.headers["Cache-Control"] == (
+        "public, max-age=300, stale-while-revalidate=60"
+    )
     trips = response.json()
+    assert repeated.json() == trips
+    assert client.fake_repository.calls["list_public_trips"] == 1
     assert len(trips) == 1
     assert trips[0]["slug"] == "tamil-nadu-demo-circuit"
     assert trips[0]["days"] == 6
@@ -849,3 +872,98 @@ def test_default_frontend_payload_still_works(api_client):
     for stop in plan["itinerary"]:
         for activity in stop["activities"]:
             assert "adventure" in activity["tags"]
+
+
+def test_public_catalogue_reads_share_ttl_cache_and_cache_control(api_client):
+    client = api_client(cards=[demo_location_card()])
+
+    locations = client.get("/locations")
+    catalogue = client.get(
+        "/catalogue/locations?region=South%20India&page=1&page_size=5"
+    )
+    facets = client.get("/catalogue/facets")
+
+    assert locations.status_code == 200
+    assert catalogue.status_code == 200
+    assert facets.status_code == 200
+    for response in (locations, catalogue, facets):
+        assert response.headers["Cache-Control"] == (
+            "public, max-age=300, stale-while-revalidate=60"
+        )
+    assert client.fake_repository.calls["list_location_cards"] == 1
+
+
+def test_service_pattern_and_planning_reads_reuse_ttl_cache(api_client):
+    client = api_client(demo_planning_data(), patterns=[demo_service_pattern()])
+
+    first = client.get(
+        "/service-patterns?from=Chennai&to=Rameshwaram&mode=TRAIN"
+    )
+    second = client.get(
+        "/service-patterns?from=CHENNAI&to=RAMESHWARAM&mode=TRAIN"
+    )
+
+    assert first.status_code == 200
+    assert second.status_code == 200
+    assert second.json() == first.json()
+    assert first.headers["Cache-Control"].startswith("public, max-age=300")
+    assert client.fake_repository.calls["list_service_patterns"] == 1
+
+    payload = request_payload()
+    first_plan = client.post("/plan-trip", json=payload)
+    second_plan = client.post("/plan-trip", json=payload)
+
+    assert first_plan.status_code == 200
+    assert second_plan.status_code == 200
+    assert second_plan.json() == first_plan.json()
+    assert client.fake_repository.calls["load_snapshot"] == 1
+    assert client.fake_repository.calls["list_service_patterns"] == 2
+
+
+def test_fast_location_info_is_cached_and_cache_ttl_zero_sends_no_store(
+    api_client, monkeypatch
+):
+    client = api_client(
+        details=demo_location_details(),
+        cards=[demo_location_card()],
+    )
+
+    first = client.get("/location-info/Chennai?include_ai=false")
+    second = client.get("/location-info/CHENNAI?include_ai=false")
+
+    assert first.status_code == 200
+    assert second.status_code == 200
+    assert second.json() == first.json()
+    assert client.fake_repository.calls["get_location_details"] == 1
+    assert first.headers["Cache-Control"] == (
+        "public, max-age=300, stale-while-revalidate=60"
+    )
+
+    monkeypatch.setattr(
+        main,
+        "get_catalogue_settings",
+        lambda: CatalogueSettings(cache_ttl_seconds=0),
+    )
+    for _ in range(2):
+        response = client.get("/locations")
+        assert response.status_code == 200
+        assert response.headers["Cache-Control"] == "no-store"
+    assert client.fake_repository.calls["list_location_cards"] == 2
+
+
+def test_oversized_request_is_rejected_before_planning_with_security_headers(api_client):
+    client = api_client(demo_planning_data())
+    oversized = b"{" + b" " * main.MAX_REQUEST_BODY_BYTES + b"}"
+
+    response = client.post(
+        "/plan-trip",
+        content=oversized,
+        headers={"content-type": "application/json"},
+    )
+
+    assert response.status_code == 413
+    assert response.json()["detail"] == "Request body is too large."
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["x-frame-options"] == "DENY"
+    assert response.headers["x-request-id"]
+    assert client.fake_repository.calls["load_snapshot"] == 0

@@ -7,18 +7,20 @@ import uuid
 from datetime import datetime, timezone
 from typing import Annotated, Literal
 
-from fastapi import FastAPI, HTTPException, Path, Query, Request
+from fastapi import FastAPI, HTTPException, Path, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from config import (
     ConfigError,
+    get_catalogue_settings,
     get_settings,
     parse_cors_origins,
     parse_port,
 )
 from planner.ai import generate_itinerary_guide, generate_location_note
 from planner.auth import AuthenticatedUser, verify_bearer_token
+from planner.cache import TTLCache
 from planner.catalogue import (
     DEFAULT_CATALOGUE_PAGE_SIZE,
     MAX_CATALOGUE_PAGE_SIZE,
@@ -74,6 +76,16 @@ if not logging.getLogger().handlers and not access_logger.handlers:
 
 REQUEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 API_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+MAX_REQUEST_BODY_BYTES = 64 * 1024
+CATALOGUE_CACHE_MAX_ENTRIES = 512
+_catalogue_cache = TTLCache(max_entries=CATALOGUE_CACHE_MAX_ENTRIES)
+
+
+def reset_catalogue_runtime_state() -> None:
+    """Clear in-process catalogue cache (used by tests and graceful restarts)."""
+    _catalogue_cache.clear()
+
+
 SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
@@ -98,6 +110,24 @@ app.add_middleware(
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["Accept", "Authorization", "Content-Type"],
 )
+
+
+@app.middleware("http")
+async def enforce_request_body_limit(request: Request, call_next):
+    """Reject oversized JSON/form bodies before parsing or route work."""
+    if request.method in {"POST", "PUT", "PATCH"}:
+        raw_length = request.headers.get("content-length", "").strip()
+        if raw_length:
+            try:
+                declared_length = int(raw_length)
+            except ValueError:
+                declared_length = -1
+            if declared_length > MAX_REQUEST_BODY_BYTES:
+                return JSONResponse(
+                    status_code=413,
+                    content={"detail": "Request body is too large."},
+                )
+    return await call_next(request)
 
 
 @app.middleware("http")
@@ -422,22 +452,70 @@ def _attach_service_patterns(
     )
 
 
+def _catalogue_cache_ttl() -> int:
+    return get_catalogue_settings().cache_ttl_seconds
+
+
+def _service_pattern_cache_key(
+    from_city: str | None = None,
+    to_city: str | None = None,
+    mode: str | None = None,
+) -> str:
+    normalized_origin = (from_city or "").strip().casefold()
+    normalized_destination = (to_city or "").strip().casefold()
+    normalized_mode = (mode or "").strip().upper()
+    return f"service-patterns:{normalized_origin}|{normalized_destination}|{normalized_mode}"
+
+
+def _apply_public_cache_headers(response: Response, ttl_seconds: int) -> None:
+    if ttl_seconds > 0:
+        stale_seconds = min(ttl_seconds, 60)
+        response.headers["Cache-Control"] = (
+            f"public, max-age={ttl_seconds}, stale-while-revalidate={stale_seconds}"
+        )
+    else:
+        response.headers["Cache-Control"] = "no-store"
+
+
+def _load_planning_snapshot():
+    ttl = _catalogue_cache_ttl()
+    return _catalogue_cache.get_or_load(
+        "planning:snapshot",
+        lambda: get_planning_repository().load_snapshot(),
+        ttl,
+    )
+
+
+def _load_plan_service_patterns() -> list[ServicePattern]:
+    ttl = _catalogue_cache_ttl()
+
+    def loader():
+        repository = get_planning_repository()
+        method = getattr(repository, "list_service_patterns", None)
+        if not callable(method):
+            return ()
+        return tuple(method())
+
+    try:
+        patterns = _catalogue_cache.get_or_load(
+            _service_pattern_cache_key(),
+            loader,
+            ttl,
+        )
+    except Exception as exc:  # noqa: BLE001 - enrichment must not block planning
+        logger.warning(
+            "Service pattern enrichment unavailable: %s", type(exc).__name__
+        )
+        return []
+    return list(patterns)
+
+
 @app.post("/plan-trip", response_model=TripPlanResponse)
 def plan_trip(req: TripRequest):
     try:
-        repository = get_planning_repository()
-        data = repository.load_snapshot()
+        data = _load_planning_snapshot()
         plan = build_trip_plan(req, data)
-        loader = getattr(repository, "list_service_patterns", None)
-        if not callable(loader):
-            return plan
-        try:
-            patterns = loader()
-        except Exception as exc:  # noqa: BLE001 - enrichment must not block planning
-            logger.warning(
-                "Service pattern enrichment unavailable: %s", type(exc).__name__
-            )
-            return plan
+        patterns = _load_plan_service_patterns()
         return _attach_service_patterns(plan, patterns)
     except (HTTPException, ConfigError, PlanningError):
         raise
@@ -449,26 +527,36 @@ def plan_trip(req: TripRequest):
         )
 
 
-def _load_catalogue_cards() -> list[LocationCard]:
-    try:
-        return get_planning_repository().list_location_cards()
-    except ConfigError:
-        raise
-    except Exception:
-        logger.exception("Unexpected error while listing locations")
-        raise HTTPException(
-            status_code=500,
-            detail="Unable to load destinations right now.",
-        )
+def _load_catalogue_cards(ttl_seconds: int | None = None) -> list[LocationCard]:
+    ttl = _catalogue_cache_ttl() if ttl_seconds is None else ttl_seconds
+
+    def loader():
+        try:
+            return tuple(get_planning_repository().list_location_cards())
+        except ConfigError:
+            raise
+        except Exception:
+            logger.exception("Unexpected error while listing locations")
+            raise HTTPException(
+                status_code=500,
+                detail="Unable to load destinations right now.",
+            )
+
+    cards = _catalogue_cache.get_or_load("catalogue:cards", loader, ttl)
+    return list(cards)
 
 
 @app.get("/locations", response_model=list[LocationCardOut])
-def list_locations():
-    return [_location_card_out(card) for card in _load_catalogue_cards()]
+def list_locations(response: Response):
+    ttl = _catalogue_cache_ttl()
+    cards = _load_catalogue_cards(ttl)
+    _apply_public_cache_headers(response, ttl)
+    return [_location_card_out(card) for card in cards]
 
 
 @app.get("/catalogue/locations", response_model=CataloguePageOut)
 def browse_catalogue_locations(
+    response: Response,
     q: Annotated[
         str | None,
         Query(max_length=80, description="Case-insensitive search across destination fields."),
@@ -493,7 +581,8 @@ def browse_catalogue_locations(
         Query(ge=1, le=MAX_CATALOGUE_PAGE_SIZE),
     ] = DEFAULT_CATALOGUE_PAGE_SIZE,
 ):
-    cards = _load_catalogue_cards()
+    ttl = _catalogue_cache_ttl()
+    cards = _load_catalogue_cards(ttl)
     matched = filter_location_cards(
         cards,
         q=q,
@@ -508,6 +597,7 @@ def browse_catalogue_locations(
         page=page,
         page_size=page_size,
     )
+    _apply_public_cache_headers(response, ttl)
     return CataloguePageOut(
         items=[_location_card_out(card) for card in page_items],
         page=page,
@@ -518,12 +608,16 @@ def browse_catalogue_locations(
 
 
 @app.get("/catalogue/facets", response_model=CatalogueFacetsOut)
-def get_catalogue_facets():
-    return CatalogueFacetsOut(**catalogue_facets(_load_catalogue_cards()))
+def get_catalogue_facets(response: Response):
+    ttl = _catalogue_cache_ttl()
+    cards = _load_catalogue_cards(ttl)
+    _apply_public_cache_headers(response, ttl)
+    return CatalogueFacetsOut(**catalogue_facets(cards))
 
 
 @app.get("/service-patterns", response_model=list[ServicePatternOut])
 def list_service_patterns(
+    response: Response,
     from_city: Annotated[
         str | None, Query(alias="from", max_length=80)
     ] = None,
@@ -532,42 +626,72 @@ def list_service_patterns(
     ] = None,
     mode: TransportMode | None = None,
 ):
-    try:
-        patterns = get_planning_repository().list_service_patterns(
-            from_city=from_city,
-            to_city=to_city,
-            mode=mode.value if mode is not None else None,
-        )
-    except ConfigError:
-        raise
-    except Exception:
-        logger.exception("Unexpected error while listing service patterns")
-        raise HTTPException(
-            status_code=500,
-            detail="Unable to load service patterns right now.",
-        )
+    ttl = _catalogue_cache_ttl()
+    mode_value = mode.value if mode is not None else None
+    cache_key = _service_pattern_cache_key(from_city, to_city, mode_value)
+
+    def loader():
+        try:
+            return tuple(
+                get_planning_repository().list_service_patterns(
+                    from_city=from_city,
+                    to_city=to_city,
+                    mode=mode_value,
+                )
+            )
+        except ConfigError:
+            raise
+        except Exception:
+            logger.exception("Unexpected error while listing service patterns")
+            raise HTTPException(
+                status_code=500,
+                detail="Unable to load service patterns right now.",
+            )
+
+    patterns = _catalogue_cache.get_or_load(cache_key, loader, ttl)
+    _apply_public_cache_headers(response, ttl)
     return [_service_pattern_out(pattern) for pattern in patterns]
 
 
 @app.get("/public-trips", response_model=list[PublicTripOut])
-def list_public_trips():
+def list_public_trips(response: Response):
+    ttl = _catalogue_cache_ttl()
+
+    def loader():
+        try:
+            return tuple(get_planning_repository().list_public_trips())
+        except ConfigError:
+            raise
+        except Exception:
+            logger.exception("Unexpected error while listing public trips")
+            raise HTTPException(
+                status_code=500,
+                detail="Unable to load public trips right now.",
+            )
+
+    trips = _catalogue_cache.get_or_load("public-trips:all", loader, ttl)
+    _apply_public_cache_headers(response, ttl)
+    return [_public_trip_out(trip) for trip in trips]
+
+
+def _fetch_location_details(location_name: str) -> LocationDetails | None:
     try:
-        trips = get_planning_repository().list_public_trips()
+        return get_planning_repository().get_location_details(location_name)
     except ConfigError:
         raise
     except Exception:
-        logger.exception("Unexpected error while listing public trips")
+        logger.exception("Unexpected error while loading location info")
         raise HTTPException(
             status_code=500,
-            detail="Unable to load public trips right now.",
+            detail="Unable to load location information right now.",
         )
-    return [_public_trip_out(trip) for trip in trips]
 
 
 @app.get("/location-info/{location_name}", response_model=LocationInfoResponse)
 def get_location_info(
     location_name: Annotated[str, Path(min_length=1, max_length=100)],
     request: Request,
+    response: Response,
     include_ai: bool = Query(
         default=True,
         description=(
@@ -579,17 +703,18 @@ def get_location_info(
     user: AuthenticatedUser | None = None
     if include_ai:
         user = get_request_user(request)
+        details = _fetch_location_details(location_name)
+        response.headers["Cache-Control"] = "private, no-store"
+    else:
+        ttl = _catalogue_cache_ttl()
+        cache_key = f"location-info:{location_name.lower()}"
 
-    try:
-        details = get_planning_repository().get_location_details(location_name)
-    except ConfigError:
-        raise
-    except Exception:
-        logger.exception("Unexpected error while loading location info")
-        raise HTTPException(
-            status_code=500,
-            detail="Unable to load location information right now.",
-        )
+        def loader():
+            return _fetch_location_details(location_name)
+
+        details = _catalogue_cache.get_or_load(cache_key, loader, ttl)
+        if details is not None:
+            _apply_public_cache_headers(response, ttl)
     if details is None:
         raise CityNotFoundError([location_name])
 

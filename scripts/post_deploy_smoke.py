@@ -167,7 +167,9 @@ def run_smoke(
         checks,
     )
 
-    status, _headers, facets = _request("GET", f"{api}/catalogue/facets", timeout=timeout)
+    status, facets_headers, facets = _request(
+        "GET", f"{api}/catalogue/facets", timeout=timeout
+    )
     _require(
         status == 200
         and isinstance(facets, dict)
@@ -175,7 +177,8 @@ def run_smoke(
         and "South India" in facets.get("regions", [])
         and "heritage" in facets.get("themes", [])
         and bool(facets.get("seasons"))
-        and {"budget", "midrange", "premium"} <= set(facets.get("budget_tiers", [])),
+        and {"budget", "midrange", "premium"} <= set(facets.get("budget_tiers", []))
+        and "public, max-age=" in facets_headers.get("cache-control", ""),
         "catalogue_facets",
         checks,
     )
@@ -255,6 +258,21 @@ def run_smoke(
         and isinstance(unauth_guide, dict)
         and unauth_guide.get("code") == "AUTH_REQUIRED",
         "ai_guide_requires_auth",
+        checks,
+    )
+
+    status, oversized_headers, oversized_body = _request(
+        "POST",
+        f"{api}/plan-trip",
+        body={"source": "x" * (65 * 1024)},
+        timeout=timeout,
+    )
+    _require(
+        status == 413
+        and isinstance(oversized_body, dict)
+        and oversized_body.get("detail") == "Request body is too large."
+        and oversized_headers.get("x-content-type-options") == "nosniff",
+        "oversized_request_rejected",
         checks,
     )
 

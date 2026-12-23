@@ -12,7 +12,13 @@ from pydantic import ValidationError
 import main
 import planner.ai as ai_module
 import planner.auth as auth_module
-from config import ConfigError, get_ai_settings, parse_gemini_model, parse_supabase_url
+from config import (
+    ConfigError,
+    get_ai_settings,
+    get_catalogue_settings,
+    parse_gemini_model,
+    parse_supabase_url,
+)
 from planner.ai import genai as ai_genai
 from planner.auth import AuthenticatedUser, verify_bearer_token
 from planner.domain import LocationContext
@@ -825,6 +831,22 @@ def test_ai_settings_defaults_validate_and_redact_secrets(monkeypatch):
     with pytest.raises(ConfigError):
         parse_supabase_url("https://example.supabase.co/path")
     assert parse_gemini_model("models/gemini-3.5-flash-lite") == "gemini-3.5-flash-lite"
+
+
+def test_catalogue_settings_validate_cache_ttl(monkeypatch):
+    monkeypatch.delenv("CATALOGUE_CACHE_TTL_SECONDS", raising=False)
+    assert get_catalogue_settings().cache_ttl_seconds == 300
+
+    monkeypatch.setenv("CATALOGUE_CACHE_TTL_SECONDS", "0")
+    assert get_catalogue_settings().cache_ttl_seconds == 0
+
+    monkeypatch.setenv("CATALOGUE_CACHE_TTL_SECONDS", "86400")
+    assert get_catalogue_settings().cache_ttl_seconds == 86400
+
+    for invalid in ("-1", "86401", "not-a-number"):
+        monkeypatch.setenv("CATALOGUE_CACHE_TTL_SECONDS", invalid)
+        with pytest.raises(ConfigError):
+            get_catalogue_settings()
 
 
 # --- Security headers, slugs and seed helpers ---
