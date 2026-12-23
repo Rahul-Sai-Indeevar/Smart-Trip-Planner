@@ -4,7 +4,7 @@ An AI-assisted planner for multi-city trips. The current prototype explores dest
 
 > **Project status:** working prototype, Phases 0–1 complete, **Phase 2 in progress** (Supabase/PostgreSQL storage migration complete; content expansion next), **not yet publicly deployed**. The current HTML frontend still exposes only the recommended plan; transport preferences and alternative comparison are implemented in the API and ready for the Phase 3 frontend.
 
-_Last updated: 22 December 2026._
+_Last updated: 23 December 2026._
 
 ## Current status
 
@@ -13,7 +13,7 @@ _Last updated: 22 December 2026._
 | Backend API | Phase 1 complete | FastAPI serves the UI and validated planning, location-information and AI-itinerary endpoints. |
 | Route planning | Phase 1 complete | Dijkstra graph search, Held-Karp destination ordering (up to 8 destinations), configurable return leg, mode filters and route alternatives. |
 | Budget allocation | Phase 1 complete | Nights = days, exact day allocation, cheapest hotel/food, preference-filtered activities, 5% contingency and a strict budget cap. |
-| Storage | Phase 2 in progress | Supabase PostgreSQL catalogue schema, migration, idempotent seed and repository. No local database installation required. |
+| Storage | Phase 2 in progress | Supabase PostgreSQL catalogue schema, migration, idempotent seed and repository. Live-verified against Supabase; no local database installation required. |
 | Frontend | Working prototype | Single-page HTML/CSS/JS with Leaflet map, planner form, route display and result cards for the recommended option only. |
 | AI content | Working prototype | Gemini generates a short place pitch and a day-by-day itinerary. |
 | Data | Small demo set | SQL migration and idempotent seed for 4 cities; an optional enrichment script can add 11 more. |
@@ -25,7 +25,7 @@ _Last updated: 22 December 2026._
 
 - **Planning backend:** FastAPI routes backed by a PostgreSQL repository; `/plan-trip` computes optimized routes, alternatives and budget breakdowns, `/location-info/{name}` returns a description, and `/generate-itinerary` returns AI-written HTML.
 - **Map UI:** Leaflet/OpenStreetMap interface with a planner form, route lines/markers and information panel.
-- **Storage migration:** Supabase PostgreSQL schema for locations, transport routes, hotels and activities; SQL migration with constraints, indexes and read-only RLS policies; idempotent non-destructive seed; PostgreSQL graph-snapshot repository; optional enrichment pipeline updated to PostgreSQL.
+- **Storage migration:** Supabase PostgreSQL schema for locations, transport routes, hotels and activities; SQL migration with constraints, indexes and read-only RLS policies; idempotent non-destructive seed; PostgreSQL graph-snapshot repository; optional enrichment pipeline updated to PostgreSQL. Live-verified on Supabase on 23 December 2026: migration succeeded, the 4-city seed completed (10 routes, 8 hotels, 9 activities), and `/plan-trip` plus `/location-info/Chennai` returned 200.
 - **Removed:** Neo4j dependency, driver and Cypher scripts; ChromaDB, local vector database files and unused `seed_rag.py`.
 - **Deployment preparation:** `index.html` is served at `/`, API calls use relative URLs, CORS and `PORT` are environment-driven, and `/health` is available.
 - **Phase 0 baseline:** pinned/split dependencies, Python version file, safer `.gitignore`, validated environment settings in `config.py`, initial smoke/configuration tests, accurate README and deployment notes.
@@ -38,7 +38,7 @@ _Last updated: 22 December 2026._
 - The budget model treats each allocated destination day as one night and does not subtract travel time from the requested days.
 - The map has no clickable locations until after a trip is planned. There are no real place photos, saved trips or previous-user trips.
 - AI output is inserted as raw HTML, and AI endpoints are not authenticated or rate-limited.
-- A Supabase/PostgreSQL project is required for the catalogue data; the unit tests use in-memory fixtures and do not require one. The SQL migration, seed and live repository connection have not yet been exercised against a real Supabase project in this environment.
+- A Supabase/PostgreSQL project is required for the catalogue data; the unit tests use in-memory fixtures and do not require one. The live Supabase check covered the migration, 4-city seed, `/plan-trip` and `/location-info`; the automated suite still runs against fixtures.
 
 The action plan below covers all remaining gaps.
 
