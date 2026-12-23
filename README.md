@@ -210,7 +210,7 @@ npm install
 npm run dev
 ```
 
-Open <http://127.0.0.1:3000>. To configure Supabase Auth redirects, add `http://localhost:3000/auth/callback` (and the production equivalent) to Supabase **Authentication → URL Configuration → Redirect URLs**.
+Open <http://127.0.0.1:3000> (or <http://localhost:3000>). Next.js 16 treats `127.0.0.1` as an extra dev origin, so `allowedDevOrigins` in `frontend/next.config.ts` allowlists it for dev resources/HMR; without that, a dev build opened via `127.0.0.1` stays unhydrated. To configure Supabase Auth redirects, add `http://localhost:3000/auth/callback` (and the production equivalent) to Supabase **Authentication → URL Configuration → Redirect URLs**.
 
 ### 5. Run checks
 

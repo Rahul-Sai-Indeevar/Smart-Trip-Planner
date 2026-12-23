@@ -233,6 +233,8 @@ See [README.md](README.md) for environment variables, migrations and architectur
 
 ## Troubleshooting
 
+- **Dev login page stays on “Checking your session…” / HMR WebSocket fails / React does not hydrate:** Next 16 dev blocks unknown dev origins. `frontend/next.config.ts` allowlists `127.0.0.1` via `allowedDevOrigins`, so both `http://localhost:3000` and `http://127.0.0.1:3000` work after restarting `npm run dev`. If you see `Blocked cross-origin request to Next.js dev resource /_next/hmr`, restart the frontend dev server after config changes (or open `http://localhost:3000`); production `npm run start`/Vercel builds are unaffected. Make sure the API is also running for planner/AI requests.
+
 - **503 configuration error:** `DATABASE_URL` is missing/malformed, or `GEMINI_MODEL` is invalid. Run `python config.py` with the same environment.
 - **Database connection errors:** use the Supabase session pooler host/port 5432 with `sslmode=require`; URL-encode special password characters; ensure network access.
 - **`relation "public.locations" ... does not exist`:** apply `0001_initial_catalogue.sql`.
