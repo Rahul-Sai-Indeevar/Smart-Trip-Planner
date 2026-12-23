@@ -27,16 +27,17 @@ AI-assisted, transport-aware multi-city trip planning for India. Explore destina
 
 ### Recent verification
 
-- Backend tests pass (`119 passed` normally; `python -m pytest -q` covers routing, budgeting, API contracts, readiness, structured logs, content endpoints, repository mapping, seed data, image licensing, configuration, AI auth, structured validation/fallbacks, caching, quotas/rate limits, safe slugs and security headers). The two opt-in hosted PostgreSQL integration tests also pass with `RUN_DATABASE_INTEGRATION_TESTS=1`, verifying catalogue snapshot counts, tables, RLS enablement, policies, indexes, shared-view safety and owner-only saved-trip RLS inside a rolled-back transaction.
+- Backend tests pass (`119 passed` normally; `python -m pytest -q` covers routing, budgeting, API contracts, readiness, structured logs, content endpoints, repository mapping, seed data, image licensing, configuration, AI auth, structured validation/fallbacks, caching, quotas/rate limits, safe slugs and security headers). The two opt-in hosted PostgreSQL integration tests also pass with `RUN_DATABASE_INTEGRATION_TESTS=1`, verifying catalogue snapshot counts, tables, RLS enablement, policies, indexes, the security-invoker shared view, column-level `user_id` protection and owner-only saved-trip RLS inside a rolled-back transaction.
 - Frontend `npm run typecheck`, `npm run lint`, `npm test` (`14 passed` across `utils`, API client and `AiItineraryGuide` component tests) and `npm run build` pass.
 - Browser smoke tests passed for landing, light/dark themes, clustered/searchable map, destination panel fast load with attribution/public trips, adding stops, quick routes, mode toggles, planning, budget-too-low recovery with one-click minimum budget retry, all route options, mode-coloured polylines fitting the map viewport, JSON export, guest save sign-in prompt, mobile layout without horizontal overflow, and reduced-motion emulation.
-- Unconfigured auth-facing pages (`/trips`, `/trips/[id]`, `/shared/[token]`) show clear Supabase configuration states. Migration `0003_saved_trips.sql` was applied to the hosted Supabase project; live checks confirmed `public.saved_trips`, `public.shared_trips` and owner-only policies exist.
+- Unconfigured auth-facing pages (`/trips`, `/trips/[id]`, `/shared/[token]`) show clear Supabase configuration states. Migrations `0003_saved_trips.sql` and `0004_security_advisor_hardening.sql` were applied to the hosted Supabase project; live checks confirmed `public.saved_trips`, the security-invoker `public.shared_trips` view, owner/public RLS policies, column grants hiding `user_id`, and removed execute privileges on `public.rls_auto_enable()`.
 - Live hosted-Supabase browser verification passed for password sign-in, guest plan → save → sign-in → restored save dialog, saving and reopening `/trips/[id]`, persisted route-option selection, `/trips` listing on desktop, public/private toggle, anonymous `/shared/<token>` read-only view and immediate share revocation after making a trip private. Test users and trips were removed after verification.
-- Live RLS checks passed with two authenticated users and anonymous requests: another user could not read, update, delete or spoof-insert an owner's trip; anonymous requests could not read `saved_trips`; public shares exposed only through `shared_trips` without `user_id`.
+- Live RLS checks passed with two authenticated users and anonymous requests: another user could not read an owner's private trip or update, delete or spoof-insert it; anonymous requests could read only explicitly public rows and could not select `user_id`; public shares exposed only through `shared_trips` without `user_id`.
 - Signing out from `/trips` or `/trips/[id]` returns home cleanly; direct signed-out visits still redirect to sign-in with a `next` destination.
 - Magic-link request UI, rate-limit error handling and invalid `/auth/callback` recovery were verified. A full emailed magic-link click-through remains a deployment check because Supabase's hosted default email sender is rate-limited (use a real inbox or custom SMTP).
 - Phase 4 live checks passed with real Supabase Auth and Gemini: unauthenticated `/ai/itinerary` and `include_ai=true` return `401 AUTH_REQUIRED`; signed-in guide generation returns grounded structured JSON with three stored sources, then a `cached: true` hit; destination AI notes return grounded plain text; API and Next.js headers include CSP, HSTS, frame/content-type/referrer/permissions policies and no `X-Powered-By`; browser checks passed under CSP for OSM tiles, guest AI sign-in prompts in panel/results, password sign-in, component-rendered guide cards with source links, signed-in AI note rendering and zero console/page errors. Temporary test users were removed.
-- Phase 5 local verification: repo Playwright suite passed (`5 passed`) for landing security headers/themes, guest destination discovery + map tiles + quick planning + AI sign-in prompts, mobile no-overflow, signed-in plan/save/list/delete, and signed-in live grounded guide rendering. `scripts/post_deploy_smoke.py --require-auth` passed against the local frontend/API with real Gemini (`20` checks including save, publish, anonymous shared view, RLS denial and cleanup); a second API instance with `GEMINI_API_KEY` blank passed with `--expect-fallback`, proving deterministic AI failure fallback in the same smoke flow. Hosted Supabase was clean afterward (`auth.users = 0`, `saved_trips = 0`, `public_trips = 6`).
+- Phase 5 local verification: repo Playwright suite passed (`5 passed`) for landing security headers/themes, guest destination discovery + map tiles + quick planning + AI sign-in prompts, mobile no-overflow, signed-in plan/save/list/delete, and signed-in live grounded guide rendering. `scripts/post_deploy_smoke.py --require-auth` passed against the local frontend/API with real Gemini (`21` checks including private-row RLS, save, publish, anonymous shared view, denied owner-column access and cleanup); a second API instance with `GEMINI_API_KEY` blank passed with `--expect-fallback`, proving deterministic AI failure fallback in the same smoke flow. Temporary test users and trips were removed afterward (`public_trips = 6`).
+- Hosted Supabase security-advisor hardening (migration `0004`): verified `shared_trips` is `security_invoker`, `saved_trips` column grants hide `user_id` from `anon`/`authenticated`, `rls_auto_enable()` execute is revoked from public roles while owner DDL still auto-enables RLS, and redundant indexes were removed. Both transactional integration tests and the 21-check live smoke passed after applying it.
 - Phase 5 CI/deploy/smoke YAML parsed locally; GitHub Actions execution and public deployment remain pending push and provider secrets (no Vercel/Render credentials exist in this build environment).
 
 ## Architecture
@@ -48,7 +49,7 @@ Next.js frontend (frontend/)
   v                                          v
 FastAPI API (main.py)                    Supabase Auth + PostgreSQL/PostgREST
   |  planner/ routing + budgeting + grounded AI   |  saved_trips (owner-only RLS)
-  |  server-side bearer checks via Auth /user     |  shared_trips (public rows only view)
+  |  server-side bearer checks via Auth /user     |  shared_trips (security-invoker view, no user_id)
   v                                               v
 Supabase PostgreSQL catalogue  <-----------------+
   (locations, transport_routes, hotels,
@@ -86,7 +87,8 @@ Google Gemini API (server-side only; structured JSON, strict validation + fallba
 │   ├── migrations/
 │   │   ├── 0001_initial_catalogue.sql
 │   │   ├── 0002_content_and_public_trips.sql
-│   │   └── 0003_saved_trips.sql
+│   │   ├── 0003_saved_trips.sql
+│   │   └── 0004_security_advisor_hardening.sql
 │   └── seed/location_images.json   # Cached Wikimedia Commons attribution metadata
 ├── seed_data.py / seed_db.py       # Catalogue validation and idempotent seeder
 ├── image_pipeline.py               # Wikimedia metadata refresh/sync
@@ -176,7 +178,8 @@ In the Supabase SQL Editor run these in order (or use `psql "$DATABASE_URL" -f <
 
 1. `supabase/migrations/0001_initial_catalogue.sql`
 2. `supabase/migrations/0002_content_and_public_trips.sql`
-3. `supabase/migrations/0003_saved_trips.sql` — creates `public.saved_trips`, owner-only RLS policies, `updated_at` trigger and the `public.shared_trips` view exposing only public rows without `user_id`.
+3. `supabase/migrations/0003_saved_trips.sql` — creates `public.saved_trips`, owner-only RLS policies, `updated_at` trigger and the `public.shared_trips` view.
+4. `supabase/migrations/0004_security_advisor_hardening.sql` — makes `shared_trips` a security-invoker view backed by public-row RLS and column grants that hide `user_id`, restricts execute on Supabase's auto-RLS helper, and drops redundant indexes.
 
 Migrations are additive/idempotent and are not tracked by a migration table; re-apply only the new file when upgrading.
 
@@ -316,11 +319,17 @@ All costs are **indicative INR estimates reviewed on 23 December 2026**, not liv
 
 ## Saved trips and sharing model
 
-- `public.saved_trips`: `user_id` references `auth.users`; RLS restricts select/insert/update/delete to the owner (`auth.uid() = user_id`).
-- `public.shared_trips`: a security-definer view selecting only rows with `is_public = true` and omitting `user_id`. Anonymous visitors may read only from this view, not the table.
+- `public.saved_trips`: `user_id` references `auth.users`; owner RLS policies restrict full-row select/insert/update/delete to `auth.uid() = user_id`, while a separate select policy allows public rows (`is_public = true`). Column-level `SELECT` grants exclude `user_id` for both `anon` and `authenticated`, so no API caller can read the owner UUID through the table or REST API.
+- `public.shared_trips`: a `security_invoker` view selecting only rows with `is_public = true` and omitting `user_id` (backed by the public-row RLS policy and column grants above). Both anonymous and signed-in visitors can read public rows without inheriting the view owner's privileges.
+- Supabase Advisor hardening (`0004_security_advisor_hardening.sql`): `public.rls_auto_enable()` execute is revoked from `PUBLIC`/`anon`/`authenticated` (the `ensure_rls` event trigger still works for owner DDL), and redundant unused indexes were removed while retaining constraint, foreign-key, share-token and owner-listing indexes.
 - A saved snapshot includes `{ request, plan, selectedOptionId, startDate }` so trips can be reopened with their selected route option.
 - Own trips can toggle private/public, copy the `/shared/<token>` link, export JSON or delete. Shared pages are read-only and offer **Plan your own**.
 - Guest save flow stores the pending snapshot in `sessionStorage` before redirecting to sign-in; after login the planner restores it and opens the save dialog.
+
+### Supabase security advisor notes
+
+- **Leaked password protection** is an Auth setting, not a SQL migration: enable **Authentication → Sign In / Providers → Email → Prevent use of leaked passwords** and save. Supabase currently offers this check on Pro plans and above; on the Free plan the advisor warning remains, so use a strong password policy and keep email confirmation enabled. The UI already requires passwords of at least 8 characters.
+- **Advisor warnings** can lag behind changes or reflect low local traffic (for example, retained indexes on small tables or the optional password-protection check). Re-run the Security and Performance advisors after applying migrations and reloading the database schema; do not disable RLS to silence a lint warning.
 
 ## Data, attribution and limitations
 

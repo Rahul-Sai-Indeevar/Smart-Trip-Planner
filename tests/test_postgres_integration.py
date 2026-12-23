@@ -140,6 +140,7 @@ def test_live_catalogue_snapshot_schema_indexes_and_policies():
             assert ("saved_trips", "Owners can insert saved trips") in policies
             assert ("saved_trips", "Owners can update saved trips") in policies
             assert ("saved_trips", "Owners can delete saved trips") in policies
+            assert ("saved_trips", "Public can read shared trips") in policies
             assert ("locations", "Public can read locations") in policies
 
             cursor.execute(
@@ -152,24 +153,66 @@ def test_live_catalogue_snapshot_schema_indexes_and_policies():
             indexes = {row["indexname"] for row in cursor.fetchall()}
             assert {
                 "locations_name_ci_unique",
-                "transport_routes_from_idx",
                 "transport_routes_to_idx",
                 "location_images_one_primary_idx",
                 "saved_trips_user_created_idx",
-                "saved_trips_public_idx",
             } <= indexes
+            assert not {
+                "transport_routes_from_idx",
+                "hotels_location_idx",
+                "activities_location_idx",
+                "activities_tags_idx",
+                "location_images_location_idx",
+                "public_trips_published_idx",
+                "public_trip_stops_trip_idx",
+                "saved_trips_public_idx",
+            } & indexes
 
             cursor.execute(
                 """
-                select table_name, view_definition
-                from information_schema.views
-                where table_schema = 'public' and table_name = 'shared_trips'
+                select c.reloptions,
+                       pg_get_viewdef(c.oid, true) as view_definition
+                from pg_class as c
+                join pg_namespace as n on n.oid = c.relnamespace
+                where n.nspname = 'public'
+                  and c.relname = 'shared_trips'
+                  and c.relkind = 'v'
                 """
             )
             view = cursor.fetchone()
             assert view is not None
-            assert "where is_public" in view["view_definition"].lower()
-            assert "user_id" not in view["view_definition"].split("from", 1)[0].lower()
+            assert "security_invoker=true" in (view["reloptions"] or [])
+            definition = view["view_definition"].lower()
+            assert "where is_public" in definition
+            assert "user_id" not in definition.split("from", 1)[0]
+
+            cursor.execute(
+                """
+                select
+                  has_column_privilege('anon', 'public.saved_trips', 'id', 'SELECT') as anon_id,
+                  has_column_privilege('anon', 'public.saved_trips', 'user_id', 'SELECT') as anon_user_id,
+                  has_column_privilege('authenticated', 'public.saved_trips', 'title', 'SELECT') as auth_title,
+                  has_column_privilege('authenticated', 'public.saved_trips', 'user_id', 'SELECT') as auth_user_id
+                """
+            )
+            grants = cursor.fetchone()
+            assert grants["anon_id"] and grants["auth_title"]
+            assert not grants["anon_user_id"] and not grants["auth_user_id"]
+
+            cursor.execute(
+                "select to_regprocedure('public.rls_auto_enable()') is not null as present"
+            )
+            if cursor.fetchone()["present"]:
+                cursor.execute(
+                    """
+                    select
+                      has_function_privilege('anon', 'public.rls_auto_enable()', 'EXECUTE') as anon_exec,
+                      has_function_privilege('authenticated', 'public.rls_auto_enable()', 'EXECUTE') as auth_exec
+                    """
+                )
+                function_grants = cursor.fetchone()
+                assert not function_grants["anon_exec"]
+                assert not function_grants["auth_exec"]
 
 
 def test_live_saved_trips_owner_rls_and_shared_view_rollback():
@@ -214,6 +257,9 @@ def test_live_saved_trips_owner_rls_and_shared_view_rollback():
             )
             cursor.execute("select count(*) as count from public.saved_trips")
             assert cursor.fetchone()["count"] == 1
+            with pytest.raises(psycopg.Error):
+                with connection.transaction():
+                    cursor.execute("select user_id from public.saved_trips limit 1")
             cursor.execute(
                 "update public.saved_trips set title = %s where id = %s returning title",
                 ("Owner renamed trip", trip_id),
@@ -261,9 +307,33 @@ def test_live_saved_trips_owner_rls_and_shared_view_rollback():
             shared = cursor.fetchone()
             assert shared is not None and shared["id"] == trip_id
             assert "user_id" not in shared
+            cursor.execute(
+                "select id from public.saved_trips where id = %s", (trip_id,)
+            )
+            assert cursor.fetchone()["id"] == trip_id
             with pytest.raises(psycopg.Error):
                 with connection.transaction():
-                    cursor.execute("select count(*) from public.saved_trips")
+                    cursor.execute("select user_id from public.saved_trips limit 1")
+
+            cursor.execute("reset role")
+            cursor.execute("set local role authenticated")
+            _set_claims(
+                cursor,
+                {"sub": str(other_id), "role": "authenticated"},
+                role="authenticated",
+            )
+            cursor.execute(
+                "select * from public.shared_trips where share_token = %s",
+                (share_token,),
+            )
+            shared_other = cursor.fetchone()
+            assert shared_other is not None and shared_other["id"] == trip_id
+            assert "user_id" not in shared_other
+            cursor.execute(
+                "update public.saved_trips set title = 'Hijacked' where id = %s",
+                (trip_id,),
+            )
+            assert cursor.rowcount == 0
     finally:
         connection.rollback()
         connection.close()

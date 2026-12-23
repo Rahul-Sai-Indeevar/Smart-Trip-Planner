@@ -331,7 +331,7 @@ def run_smoke(
         }
         status, _headers, saved = _request(
             "POST",
-            f"{rest_url}/saved_trips",
+            f"{rest_url}/saved_trips?select=id,share_token",
             headers=rest_headers,
             body={
                 "user_id": user_id,
@@ -366,15 +366,35 @@ def run_smoke(
                 "saved_trip_reopen_owner",
                 checks,
             )
+            status, _headers, anon_private = _request(
+                "GET",
+                f"{rest_url}/saved_trips?id=eq.{query_id}&select=id",
+                headers={"apikey": supabase_key},
+                timeout=timeout,
+            )
+            _require(
+                status == 200
+                and isinstance(anon_private, list)
+                and anon_private == [],
+                "anonymous_cannot_read_private_saved_trip",
+                checks,
+            )
 
-            status, _headers, _updated = _request(
+            status, _headers, updated = _request(
                 "PATCH",
-                f"{rest_url}/saved_trips?id=eq.{query_id}",
+                f"{rest_url}/saved_trips?id=eq.{query_id}&select=is_public",
                 headers=rest_headers,
                 body={"is_public": True},
                 timeout=timeout,
             )
-            _require(status in {200, 204}, "saved_trip_publish", checks)
+            _require(
+                status == 200
+                and isinstance(updated, list)
+                and len(updated) == 1
+                and updated[0].get("is_public") is True,
+                "saved_trip_publish",
+                checks,
+            )
 
             if share_token:
                 token_query = urllib.parse.quote(str(share_token), safe="")
@@ -393,21 +413,21 @@ def run_smoke(
                     "public_shared_trip_view",
                     checks,
                 )
-                status, _headers, _anon_table = _request(
+                status, _headers, _anon_owner_column = _request(
                     "GET",
-                    f"{rest_url}/saved_trips?select=id&limit=1",
+                    f"{rest_url}/saved_trips?select=user_id&limit=1",
                     headers={"apikey": supabase_key},
                     timeout=timeout,
                 )
                 _require(
                     status in {401, 403},
-                    "anonymous_cannot_read_saved_trips_table",
+                    "anonymous_cannot_read_saved_trip_owner_column",
                     checks,
                 )
         finally:
             status, _headers, _deleted = _request(
                 "DELETE",
-                f"{rest_url}/saved_trips?id=eq.{urllib.parse.quote(str(trip_id), safe='')}",
+                f"{rest_url}/saved_trips?id=eq.{urllib.parse.quote(str(trip_id), safe='')}&select=id",
                 headers=rest_headers,
                 timeout=timeout,
             )
