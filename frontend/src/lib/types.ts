@@ -1,0 +1,171 @@
+export type TransportMode = "FLIGHT" | "TRAIN" | "FERRY" | "BUS" | "ROAD";
+
+export interface LocationImage {
+  file_title: string;
+  url: string;
+  thumb_url: string | null;
+  width: number | null;
+  height: number | null;
+  alt_text: string;
+  caption: string | null;
+  author: string;
+  license_name: string;
+  license_url: string | null;
+  source_page_url: string;
+  attribution: string;
+  is_primary: boolean;
+  sort_order: number;
+}
+
+export interface PublicTripStop {
+  city: string;
+  days: number;
+  highlights: string[];
+}
+
+export interface PublicTrip {
+  slug: string;
+  title: string;
+  author_name: string;
+  summary: string;
+  days: number;
+  budget_inr: number;
+  travel_modes: TransportMode[];
+  is_demo: boolean;
+  stops: PublicTripStop[];
+}
+
+export interface LocationCard {
+  name: string;
+  slug: string;
+  state: string | null;
+  lat: number | null;
+  lon: number | null;
+  description: string | null;
+  currency: string;
+  price_checked_at: string | null;
+  primary_image: LocationImage | null;
+  public_trip_count: number;
+}
+
+export interface LocationInfo {
+  name: string;
+  state: string | null;
+  description: string;
+  source_url: string | null;
+  currency: string;
+  price_checked_at: string | null;
+  images: LocationImage[];
+  image_url: string | null;
+  ai_pitch: string | null;
+  public_trips: PublicTrip[];
+  pricing_note: string;
+}
+
+export interface Hotel {
+  name: string;
+  type: string | null;
+  cost: number;
+}
+
+export interface Activity {
+  name: string;
+  cost: number;
+  tags: string[];
+}
+
+export interface ItineraryStop {
+  city: string;
+  days: number;
+  nights: number;
+  accommodation: Hotel;
+  activities: Activity[];
+  city_cost: number;
+}
+
+export interface Leg {
+  from: string;
+  from_lat: number | null;
+  from_lon: number | null;
+  to: string;
+  to_lat: number | null;
+  to_lon: number | null;
+  mode: TransportMode;
+  cost: number;
+  time_mins: number;
+}
+
+export interface TravelRoute {
+  legs: Leg[];
+  travel_cost: number;
+  travel_time_mins: number;
+}
+
+export interface BudgetBreakdown {
+  requested: number;
+  transport: number;
+  accommodation: number;
+  food: number;
+  activities: number;
+  contingency: number;
+  total: number;
+  remaining: number;
+  minimum_required: number;
+}
+
+export interface TripOption {
+  id: string;
+  label: string;
+  recommended: boolean;
+  modes: TransportMode[];
+  total_cost: number;
+  total_time_mins: number;
+  budget: BudgetBreakdown;
+  travel_route: TravelRoute;
+  itinerary: ItineraryStop[];
+}
+
+export interface TripPlanResponse {
+  message: string;
+  total_cost: number;
+  budget: BudgetBreakdown;
+  travel_route: TravelRoute;
+  itinerary: ItineraryStop[];
+  recommended_option_id: string;
+  options: TripOption[];
+}
+
+export interface TripRequest {
+  source: string;
+  destinations: string[];
+  days: number;
+  budget: number;
+  preference: string;
+  travel_modes: TransportMode[];
+  return_to_source: boolean;
+}
+
+export interface SavedTripRow {
+  id: string;
+  title: string;
+  request: TripRequest;
+  plan: TripPlanResponse;
+  selected_option_id: string | null;
+  start_date: string | null;
+  is_public: boolean;
+  share_token: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SharedTripRow {
+  id: string;
+  title: string;
+  request: TripRequest;
+  plan: TripPlanResponse;
+  selected_option_id: string | null;
+  start_date: string | null;
+  share_token: string;
+  created_at: string;
+  updated_at: string;
+}

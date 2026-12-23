@@ -1,0 +1,332 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: #f5f0e6;
+  --foreground: #15231e;
+  --surface: #fffdf7;
+  --surface-2: #ece5d7;
+  --muted: #5f6f67;
+  --line: rgba(21, 35, 30, 0.13);
+  --accent: #d95d39;
+  --accent-foreground: #fff8f1;
+  --sage: #287766;
+  --sage-soft: #dcece5;
+  --gold: #a86b18;
+  --gold-soft: #f4e5c8;
+  --danger: #b83a31;
+  --danger-soft: #f8dfda;
+  --map-bg: #e6dfd0;
+  --shadow-color: 21 35 30;
+}
+
+.dark {
+  --background: #0b1411;
+  --foreground: #f2ebdc;
+  --surface: #121f1a;
+  --surface-2: #1a2c25;
+  --muted: #9cb0a7;
+  --line: rgba(242, 235, 220, 0.15);
+  --accent: #ff7a59;
+  --accent-foreground: #1f0d07;
+  --sage: #74cdb6;
+  --sage-soft: rgba(116, 205, 182, 0.14);
+  --gold: #e4b45c;
+  --gold-soft: rgba(228, 180, 92, 0.14);
+  --danger: #ff978b;
+  --danger-soft: rgba(255, 151, 139, 0.14);
+  --map-bg: #101d18;
+  --shadow-color: 0 0 0;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-sage: var(--sage);
+  --color-sage-soft: var(--sage-soft);
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-map-bg: var(--map-bg);
+  --font-sans: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces Variable", Georgia, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, monospace;
+}
+
+* {
+  border-color: var(--line);
+}
+
+html {
+  scroll-behavior: smooth;
+  background: var(--background);
+}
+
+body {
+  min-height: 100vh;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+  color: var(--foreground);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]) {
+  cursor: pointer;
+}
+
+/* Subtle custom scrollbars */
+.scroll-slim {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--foreground) 22%, transparent) transparent;
+}
+
+.scroll-slim::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.scroll-slim::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--foreground) 22%, transparent);
+}
+
+/* Landing page backgrounds */
+.hero-grid {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--foreground) 8%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--foreground) 8%, transparent) 1px, transparent 1px);
+  background-size: 52px 52px;
+  mask-image: radial-gradient(ellipse at center, black 35%, transparent 78%);
+}
+
+.paper-noise {
+  background-image: radial-gradient(color-mix(in srgb, var(--foreground) 9%, transparent) 0.55px, transparent 0.55px);
+  background-size: 7px 7px;
+}
+
+/* Leaflet integration */
+.dark .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.82) contrast(0.9) saturate(0.6);
+}
+
+.leaflet-container {
+  background: var(--map-bg);
+  font-family: var(--font-sans);
+  z-index: 0;
+}
+
+/* Keep Leaflet controls clear of the floating destination search. */
+.leaflet-top.leaflet-left {
+  top: 3.75rem;
+}
+
+.leaflet-control-zoom {
+  border: 1px solid var(--line) !important;
+  border-radius: 12px !important;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgb(var(--shadow-color) / 0.12) !important;
+}
+
+.leaflet-control-zoom a {
+  background: var(--surface) !important;
+  color: var(--foreground) !important;
+  border-bottom-color: var(--line) !important;
+  width: 34px !important;
+  height: 34px !important;
+  line-height: 34px !important;
+}
+
+.leaflet-control-zoom a:hover {
+  background: var(--surface-2) !important;
+}
+
+.leaflet-control-attribution {
+  background: color-mix(in srgb, var(--surface) 88%, transparent) !important;
+  color: var(--muted) !important;
+  font-size: 10px !important;
+  border-top-left-radius: 8px;
+}
+
+.leaflet-control-attribution a {
+  color: var(--foreground) !important;
+}
+
+.leaflet-tooltip.stp-route-tooltip {
+  background: var(--surface);
+  color: var(--foreground);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  box-shadow: 0 6px 18px rgb(var(--shadow-color) / 0.16);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 10px;
+  white-space: nowrap;
+}
+
+.leaflet-tooltip-top.stp-route-tooltip::before {
+  border-top-color: var(--surface);
+}
+
+.stp-marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 2px solid var(--surface);
+  background: var(--sage);
+  color: #fff;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 11px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+  transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+}
+
+.stp-marker:hover,
+.stp-marker-selected {
+  background: var(--accent);
+  transform: scale(1.14);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.35);
+}
+
+.stp-cluster-wrapper {
+  background: transparent !important;
+  border: none !important;
+}
+
+.stp-cluster {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  border: 2px solid var(--surface);
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 13px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+}
+
+.stp-cluster-small {
+  background: var(--sage);
+  color: #fff;
+}
+
+/* Form controls */
+.field-input {
+  width: 100%;
+  border-radius: 0.85rem;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--foreground);
+  padding: 0.65rem 0.85rem;
+  font-size: 0.875rem;
+  line-height: 1.35rem;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.field-input::placeholder {
+  color: color-mix(in srgb, var(--muted) 82%, transparent);
+}
+
+.field-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.mode-pill {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  transition: border-color 140ms ease, background 140ms ease, color 140ms ease, transform 140ms ease;
+}
+
+.mode-pill[data-active="true"] {
+  background: var(--foreground);
+  border-color: var(--foreground);
+  color: var(--background);
+}
+
+/* Decorative marquee ticker */
+@keyframes stp-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  animation: stp-marquee 34s linear infinite;
+}
+
+@keyframes stp-soft-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.04);
+  }
+}
+
+.animate-soft-pulse {
+  animation: stp-soft-pulse 5s ease-in-out infinite;
+}
+
+/* Leaflet route lines */
+.leaflet-overlay-pane path.stp-route-leg {
+  transition: stroke-opacity 180ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

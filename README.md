@@ -1,139 +1,99 @@
 # Smart Trip Planner
 
-An AI-assisted planner for multi-city trips. The current prototype explores destinations on a map, finds a route through a graph of transport options, compares route alternatives, allocates a trip budget to hotels and activities, shows attributed destination photos and demo traveller itineraries, and can ask Google Gemini for grounded travel notes and a day-by-day itinerary.
+AI-assisted, transport-aware multi-city trip planning for India. Explore destinations on an interactive map, plan a complete round trip from a starting city, compare budget-safe flight/train/ferry/bus/road alternatives, and save or share the itinerary.
 
-> **Project status:** working prototype, **Phases 0–2 complete; Phase 3 next**, not yet publicly deployed. The HTML frontend now shows real attributed destination photos, stored descriptions, demo public trips and estimate labels. It still exposes only the recommended plan; transport preferences, return-leg controls and the full alternatives list are implemented in the API and ready for the Phase 3 frontend.
+> **Project status:** Phases 0–2 complete; Phase 3 frontend implementation complete with build/typecheck/lint and browser smoke checks passing. Live Supabase **sign-in → save → reopen → public-share** verification is pending `frontend/.env.local` credentials. The app is not yet publicly deployed.
+>
+> _Last updated: 23 December 2026._
 
-_Last updated: 23 December 2026._
+## What exists today
 
-## Current status
-
-| Area | Status | What exists today |
+| Area | Status | What exists |
 |---|---|---|
-| Backend API | Phase 2 complete | FastAPI serves the UI, `/plan-trip`, `/locations`, `/location-info/{name}`, `/public-trips`, `/generate-itinerary` and `/health`. |
-| Route planning | Phase 1 complete | Dijkstra graph search, Held-Karp destination ordering (up to 8 destinations), configurable return leg, mode filters and route alternatives. |
-| Budget allocation | Phase 1 complete | Nights = days, exact day allocation, cheapest valid hotel/food, preference-filtered activities, 5% contingency and a strict budget cap. |
-| Storage | Phase 2 complete | Supabase PostgreSQL stores locations, routes, hotels, activities, attributed images and public/demo trips. Additive SQL migrations, idempotent seed and read-only RLS policies. No local database installation required. |
-| Catalogue data | Phase 2 complete | India-first catalogue: 20 destinations, 101 symmetric route pairs (202 directed route rows) across air/rail/ferry/bus/road, 40 hotel tiers, 80 activities, 40 attributed Wikimedia Commons photos and 6 demo public trips. |
-| Frontend | Working prototype | Single-page HTML/CSS/JS with Leaflet map, planner form, route display, recommended plan card, price-estimate note and a destination panel with photos, attribution, source, AI note and public trips. |
-| AI content | Working prototype | Gemini generates a short destination note and a day-by-day itinerary using a configurable, currently supported model (`GEMINI_MODEL`). Stored descriptions remain available without Gemini. |
-| Authentication | Not started | No login, users, saved trips or real user-contributed trips. |
-| Themes and responsive UI | Not started | Dark-only desktop-oriented interface; light/dark themes, animated login and mobile layouts are planned for Phase 3. |
-| Deployment preparation | Prepared, not deployed | Single-service serving, `/health`, relative API URLs, `Procfile`, pinned dependencies and environment validation. |
+| Backend API | Complete | FastAPI serves `/health`, `/locations`, `/location-info/{name}` (with optional `?include_ai=false`), `/public-trips`, `/plan-trip`, `/generate-itinerary`, static destination images, and an API-metadata/redirect root. |
+| Route planning | Complete | Dijkstra graph search, Held-Karp destination ordering (up to 8 destinations), return-to-source leg, mode filters, intermediate/famous stops and comparable route alternatives. |
+| Budget allocation | Complete | Exact day allocation, cheapest valid hotel/food, preference-filtered activities, 5% contingency and a strict budget cap. Insufficient budgets return `minimum_budget`. |
+| Storage | Complete | Hosted Supabase PostgreSQL stores catalogue data, attributed images, public/demo trips and user saved trips. Additive idempotent SQL migrations; no local PostgreSQL, Neo4j or ChromaDB needed. |
+| Catalogue | Complete | India-first catalogue: 20 destinations, 202 directed route rows across air/rail/ferry/bus/road, 40 hotel tiers, 80 activities, 40 attributed Wikimedia Commons photos and 6 demo public trips. |
+| Frontend | Phase 3 | Next.js 16 App Router, React 19, TypeScript, Tailwind CSS v4, Framer Motion, React Leaflet and clustered markers in `frontend/`. |
+| Interactive map | Phase 3 | Pre-populated clustered map, map destination search, clickable marker/card details, photo carousel with attribution/licence/source links, public trip ideas, and **Add stop** / **Plan from here** actions. |
+| Planner | Phase 3 | Source/destination autocomplete, destination chips, date/days/budget controls, travel style, mode toggles, return-leg toggle, quick routes, browser geolocation fallback to the nearest catalogue hub, validation, minimum-budget retry and stale-plan warnings. |
+| Results | Phase 3 | Mode-coloured route lines, option comparison for all alternatives, budget breakdown, day allocation, itinerary details, save, share and JSON export. |
+| Accounts and sharing | Phase 3 (live auth verification pending) | Supabase Auth (magic link and password), owner-only `saved_trips` RLS, guest planning with sign-in only on save, post-login resume of pending saves, `/trips`, `/trips/[id]`, public/private sharing and anonymous `/shared/[token]` view. |
+| Themes and accessibility | Phase 3 | Light/dark/system themes with persisted preference and no flash, keyboard-friendly comboboxes/dialogs, focus handling, reduced-motion support and responsive mobile layouts. |
+| AI content | Working prototype | Gemini generates optional destination notes and a legacy day-by-day itinerary. Destination info loads without AI by default in the new UI and requests an optional note explicitly. Phase 4 covers grounded structured output and hardening. |
+| Deployment | Prepared, not deployed | Split deployment target: Next.js on Vercel, FastAPI on Render/Railway, Supabase PostgreSQL/Auth. See [DEPLOY.md](DEPLOY.md). |
 
-### Work completed
+### Recent verification
 
-- **Phase 2 content and API:** `/locations` returns destination cards with a primary photo and public-trip count; `/location-info/{name}` returns stored descriptions, source links, a list of attributed images, relevant public trips, currency, price-review date and the estimate disclaimer; `/public-trips` lists published trips with ordered stops and highlights.
-- **Trustworthy images:** `image_pipeline.py` fetches image metadata through the documented Wikimedia Commons API, filters to free licences, caches metadata in `supabase/seed/location_images.json`, and stores author, licence, licence URL and source page for every photo. Placeholder `picsum.photos` images were removed.
-- **Estimate labelling:** costs are explicitly illustrative INR estimates reviewed on `PRICE_ESTIMATE_DATE` (23 December 2026). API responses expose `price_checked_at` and `pricing_note`; the UI renders the note. No booking site is scraped.
-- **Demo public trips:** six editorially written itineraries are seeded with `is_demo = true` and `is_published = true`. Schema defaults keep real trips unpublished until their owner publishes them.
-- **Live verification (23 December 2026):** migration `0002` was applied to the Supabase project and `python seed_db.py` completed (`20 locations, 202 routes, 40 hotels, 80 activities, 40 images, 6 demo trips, 21 stops`). Live checks confirmed `/locations`, `/public-trips` and `/location-info/Rameshwaram` returned 200, and `/plan-trip` returned a credible Tamil Nadu circuit (via Madurai and Coimbatore, returning to Hyderabad) plus a Port Blair comparison where cheapest uses flight + ferry and fastest is all-flight. Gemini location notes and `/generate-itinerary` also returned 200 with the configured model. The non-destructive seed preserved three legacy hotel rows and four legacy activity rows from the earlier four-city seed, so the live database contains 43 hotels and 84 activities overall.
-- **Phase 1 planning engine:** routing and budgeting extracted into the `planner/` package; validated API schemas; round trips; mode preferences; cheapest/fastest/mode alternatives; exact destination ordering; strict day/night and budget allocation; explicit domain errors; automated tests.
-- **Storage migration:** Neo4j, ChromaDB and local vector files were removed. Supabase PostgreSQL is the single store, accessed with `psycopg` (`prepare_threshold=None` for pooler compatibility). Migration `0001` creates the planning catalogue tables; `0002` adds images and public trips.
-- **Phase 0 baseline:** pinned/split dependencies, Python version file, safer `.gitignore`, validated settings in `config.py`, initial smoke tests and deployment notes.
-
-### Known limitations
-
-- The current frontend does not yet expose mode preferences, the return-leg toggle or the alternatives returned by the API. Phase 3 covers this UI.
-- The map has no clickable locations until after a trip is planned, and there is no search, clustering or pre-planned **Plan Trip** action from a destination card. Phase 3 covers the interactive map experience.
-- There are no user accounts, saved trips, real user-contributed trips, light/dark themes or animated login yet. Public trips are labelled demo editorial examples.
-- The budget model treats each allocated destination day as one night and does not subtract travel time from requested days.
-- Static costs are indicative estimates, not live availability or quotes.
-- AI itinerary output is inserted as raw HTML, lacks citations and is not authenticated or rate-limited. Destination AI notes are optional and swallow provider errors server-side. Phase 4 covers grounding and security hardening.
-- Automated tests use in-memory fixtures and do not require a live database; the live checks above were run separately against the Supabase project.
-
-The action plan below tracks all remaining work.
+- Backend tests pass (85 tests covering routing, budgeting, API contracts, content endpoints, repository mapping, seed data, image licensing and configuration).
+- Frontend `npm run typecheck`, `npm run lint` and `npm run build` pass.
+- Browser smoke tests passed for landing, light/dark themes, clustered/searchable map, destination panel fast load with attribution/public trips, adding stops, quick routes, mode toggles, planning, budget-too-low recovery with one-click minimum budget retry, all route options, mode-coloured polylines fitting the map viewport, JSON export, guest save sign-in prompt, mobile layout without horizontal overflow, and reduced-motion emulation.
+- Unconfigured auth-facing pages (`/trips`, `/trips/[id]`, `/shared/[token]`) show clear Supabase configuration states.
+- Migration `0003_saved_trips.sql` was applied to the hosted Supabase project; live checks confirmed `public.saved_trips`, `public.shared_trips` and owner-only policies exist.
+- **Still pending:** full live verification of magic-link/password auth, guest-save resume, owner-only RLS behavior through the browser, saved-trip list/detail/edit/delete, public share toggle and anonymous shared-trip page. This requires `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in `frontend/.env.local`.
 
 ## Architecture
 
-### Current
-
 ```text
-Browser (index.html, Leaflet, CDN assets)
-        |
-        v
-FastAPI (main.py + config.py)
-        |
-        v
-planner service
-   |  routing.py + budgeting.py
-   |  schemas.py + domain.py + content.py
-   v
-PostgresPlanningRepository  --->  Supabase PostgreSQL
-                                  (locations, transport_routes,
-                                   hotels, activities, location_images,
-                                   public_trips, public_trip_stops)
+Next.js frontend (frontend/)
+  |  React Leaflet + marker clustering, planner/results UI, Supabase Auth client
+  |  REST (NEXT_PUBLIC_API_BASE_URL)          Supabase JS (anon key + RLS)
+  v                                          v
+FastAPI API (main.py)                    Supabase Auth + PostgreSQL/PostgREST
+  |  planner/ service                         |  saved_trips (owner-only RLS)
+  |  routing + budgeting                      |  shared_trips (public rows only view)
+  v                                          v
+Supabase PostgreSQL catalogue  <-------------+
+  (locations, transport_routes, hotels,
+   activities, location_images, public_trips)
 
-Seed/content scripts (seed_data.py, seed_db.py, image_pipeline.py)
-        |
-        v
-Supabase PostgreSQL + cached image metadata in supabase/seed/
-
-Google Gemini API (optional destination note, AI itinerary)
+Google Gemini API (optional destination notes and legacy itinerary)
 ```
 
-### Target
-
-```text
-Next.js frontend (Vercel)
-        |
-        v
-FastAPI backend (Render or Railway)
-   |                         |
-   v                         v
-Supabase PostgreSQL     Google Gemini API
-+ Auth + Storage        (structured, grounded
-(catalogue, users,       itineraries only)
- trips, images)
-```
-
-Supabase is the single data platform: PostgreSQL stores the catalogue, user accounts and saved/shared trips; Auth handles sessions; Storage holds licensed destination images. Routing remains in Python, where it is fast for this data size and easy to test.
+- The API root `/` returns API metadata JSON, or a `307` redirect to `FRONTEND_URL` when configured.
+- The legacy root `index.html` was removed; the Next.js app is the only frontend.
+- Supabase is the single data platform: PostgreSQL stores catalogue data and saved/shared trips; Auth manages sessions. Routing stays in Python for testability and deterministic results.
+- Guests can plan, compare and export without an account. Saving requires sign-in: the pending trip is stored in `sessionStorage` (`stp-pending-trip`) and restored after `/login?next=/plan?resumeSave=1`.
 
 ## Project structure
 
 ```text
 .
-├── main.py                      # FastAPI app and endpoint wiring
-├── config.py                    # Environment loading and validation
-├── index.html                   # Current Leaflet frontend
-├── planner/
-│   ├── content.py               # Shared price-review date and estimate note
-│   ├── schemas.py               # Pydantic requests, responses, transport modes
-│   ├── domain.py                # Internal domain models
-│   ├── errors.py                # Domain errors and API error payloads
-│   ├── routing.py               # Dijkstra paths + Held-Karp order optimization
-│   ├── budgeting.py             # Days, hotels, food, activities, contingency
-│   ├── repository.py            # PostgreSQL snapshot/content queries and builders
-│   └── service.py               # Planning use case and alternative assembly
+├── main.py                         # FastAPI app, routes and error handling
+├── config.py                       # Environment loading and validation
+├── planner/                        # Routing, budget allocation, schemas, repository, service
+├── frontend/
+│   ├── src/app/                    # Next.js pages: /, /login, /plan, /trips, /shared/[token], /auth/callback
+│   ├── src/components/             # Map, destination panel, planner, results, saved/shared views, theme/auth
+│   ├── src/lib/                    # API client, types, constants, Supabase client, export helpers, utils
+│   ├── package.json / lockfile
+│   └── .env.example                # Public frontend variables template
 ├── supabase/
 │   ├── migrations/
 │   │   ├── 0001_initial_catalogue.sql
-│   │   └── 0002_content_and_public_trips.sql
-│   └── seed/location_images.json # Cached attributed Wikimedia Commons metadata
-├── seed_data.py                 # Validated 20-city catalogue and demo trips
-├── seed_db.py                   # Idempotent, non-destructive PostgreSQL seeder
-├── image_pipeline.py            # Wikimedia Commons metadata fetch/cache/DB sync
-├── requirements.txt             # Runtime dependencies
-├── requirements-dev.txt         # Runtime + test tooling
-├── requirements-data.txt        # Optional image-pipeline refresh dependency
-├── tests/                       # Routing, budgeting, API, repository, seed and config tests
-├── DEPLOY.md                    # Deployment notes
-└── info.txt                     # Original project brief
+│   │   ├── 0002_content_and_public_trips.sql
+│   │   └── 0003_saved_trips.sql
+│   └── seed/location_images.json   # Cached Wikimedia Commons attribution metadata
+├── seed_data.py / seed_db.py       # Catalogue validation and idempotent seeder
+├── image_pipeline.py               # Wikimedia metadata refresh/sync
+├── tests/                          # Backend test suite
+├── requirements*.txt               # Python dependencies
+├── README.md
+├── DEPLOY.md
+└── info.txt                        # Original project brief
 ```
 
 ## Local development
 
 ### Prerequisites
 
-- Python **3.13** (verified version; see `.python-version`)
-- A Supabase project (free tier is sufficient) — **no local PostgreSQL, Neo4j or ChromaDB installation is required**
-- Optional: a Google Gemini API key for AI notes and itineraries
+- Python **3.13** (verified; see `.python-version`)
+- Node.js **20+** and npm
+- A Supabase project (free tier is sufficient) for catalogue storage, Auth and saved trips
+- Optional Google Gemini API key for AI notes/legacy itinerary
 
-You can also use any other PostgreSQL connection URL; the migrations use standard PostgreSQL with Row Level Security policies suited to Supabase.
-
-### 1. Create a virtual environment and install
-
-Windows (PowerShell):
+### 1. Install backend dependencies
 
 ```powershell
 python -m venv .venv
@@ -149,79 +109,104 @@ source .venv/bin/activate
 pip install -r requirements-dev.txt
 ```
 
-Install the optional image-cache dependency only if you plan to refresh Wikimedia metadata with `image_pipeline.py --refresh-cache`:
+### 2. Configure environment variables
 
-```bash
-pip install -r requirements-data.txt
+Copy the examples; never commit `.env` or `frontend/.env.local`:
+
+```powershell
+Copy-Item .env.example .env
+Copy-Item frontend\.env.example frontend\.env.local
 ```
 
-### 2. Configure the environment
-
-Copy `.env.example` to `.env` and fill in the values. Never commit `.env`.
+Backend (`.env`):
 
 | Variable | Required | Purpose |
 |---|---|---|
-| `DATABASE_URL` | Yes | PostgreSQL/Supabase connection string. Copy **Connect → Session pooler** from Supabase (port 5432) with SSL enabled. |
-| `GEMINI_API_KEY` | No | Enables Gemini-generated destination notes and AI itineraries. Without it, stored descriptions and fallbacks are shown. |
-| `GEMINI_MODEL` | No | Gemini model that supports `generateContent` for your account. Default: `gemini-3.5-flash-lite`. `config.py` validates the model ID. |
-| `PORT` | No | Server port, default `8000`. |
-| `CORS_ORIGINS` | No | `*` for local development or comma-separated production origins. |
+| `DATABASE_URL` | Yes | Supabase PostgreSQL connection string (session pooler, port 5432, SSL). |
+| `GEMINI_API_KEY` | No | Enables optional destination notes and legacy AI itinerary. |
+| `GEMINI_MODEL` | No | Gemini model with `generateContent` support; default `gemini-3.5-flash-lite`. |
+| `PORT` | No | API port, default `8000`. |
+| `CORS_ORIGINS` | Recommended | `*` for local testing or comma-separated browser origins in production. |
+| `FRONTEND_URL` | No | Enables `307` redirect from the API root, e.g. `http://127.0.0.1:3000`. |
 
-Validate the configuration before starting the server:
+Frontend (`frontend/.env.local`):
+
+| Variable | Required | Purpose |
+|---|---|---|
+| `NEXT_PUBLIC_API_BASE_URL` | Recommended | FastAPI origin, e.g. `http://127.0.0.1:8000` (defaults to this locally). |
+| `NEXT_PUBLIC_SUPABASE_URL` | For auth/saving | Supabase project URL. |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | For auth/saving | Supabase anon/publishable key (never the service-role key). A `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` alias is also supported. |
+
+Without Supabase variables, guest planning, map discovery, comparison and export still work; account/save surfaces display a configuration notice.
+
+Validate backend configuration:
 
 ```bash
 python config.py
 ```
 
-### 3. Create the database schema
+### 3. Apply database migrations and seed data
 
-In Supabase, open **SQL Editor** and run the migrations **in order**:
+In the Supabase SQL Editor run these in order (or use `psql "$DATABASE_URL" -f <file>`):
 
 1. `supabase/migrations/0001_initial_catalogue.sql`
 2. `supabase/migrations/0002_content_and_public_trips.sql`
+3. `supabase/migrations/0003_saved_trips.sql` — creates `public.saved_trips`, owner-only RLS policies, `updated_at` trigger and the `public.shared_trips` view exposing only public rows without `user_id`.
 
-Each migration is safe to re-run (`if not exists` / `drop policy if exists`). Or, with `psql`:
+Migrations are additive/idempotent and are not tracked by a migration table; re-apply only the new file when upgrading.
 
-```bash
-psql "$DATABASE_URL" -f supabase/migrations/0001_initial_catalogue.sql
-psql "$DATABASE_URL" -f supabase/migrations/0002_content_and_public_trips.sql
-```
-
-### 4. Seed the catalogue
+Seed the India-first catalogue (idempotent and non-destructive):
 
 ```bash
 python seed_db.py
 ```
 
-`seed_db.py` is **idempotent and non-destructive**: it upserts the curated locations, routes, hotels, activities, attributed images and demo trips without deleting existing rows. It validates the catalogue and image cache first. Image seeding keeps exactly one primary photo per destination. Demo-trip seeding refreshes only its own stops. On a fresh database the summary reports `20 locations, 202 routes, 40 hotels, 80 activities, 40 images, 6 demo trips (21 stops)`.
-
 Optional image maintenance:
 
 ```bash
 pip install -r requirements-data.txt
-python image_pipeline.py --refresh-cache   # re-fetch Wikimedia Commons metadata
-python image_pipeline.py --sync-db         # upsert cached metadata into PostgreSQL
+python image_pipeline.py --refresh-cache
+python image_pipeline.py --sync-db
 ```
 
-### 5. Run the app
+### 4. Run the API and frontend
 
-```bash
-python main.py
+Terminal 1 — API at `http://127.0.0.1:8000`:
+
+```powershell
+.\.venv\Scripts\python.exe main.py
 ```
 
-Open <http://127.0.0.1:8000>. Do not open `index.html` directly from disk: the frontend uses relative API URLs that need the FastAPI server. Click a route marker on the map to open the destination panel with its attributed photos, description, AI note (when configured) and demo traveller trips.
+Terminal 2 — Next.js at `http://127.0.0.1:3000`:
 
-### 6. Run checks
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Open <http://127.0.0.1:3000>. To configure Supabase Auth redirects, add `http://localhost:3000/auth/callback` (and the production equivalent) to Supabase **Authentication → URL Configuration → Redirect URLs**.
+
+### 5. Run checks
+
+Backend:
 
 ```bash
 python -m pytest
 ```
 
-The **83-test** suite covers Dijkstra routing, mode constraints, round trips, destination optimization, budgeting, activity selection, the planning API, content endpoints, repository row mapping and builders, the India-first seed catalogue, image-licence filtering, configuration validation and safe error handling. Tests use fixtures and do not require a live database or Gemini key.
+Frontend:
 
-## Planning API and algorithms
+```bash
+cd frontend
+npm run typecheck
+npm run lint
+npm run build
+```
 
-### Request
+Tests use fixtures and do not need a live database; live auth/share checks require the frontend Supabase environment variables.
+
+## Planning API
 
 `POST /plan-trip`
 
@@ -237,147 +222,92 @@ The **83-test** suite covers Dijkstra routing, mode constraints, round trips, de
 }
 ```
 
-- `source` and `destinations` are trimmed and resolved case-insensitively; unknown cities return 404.
-- `destinations` must contain 1–8 unique cities, must not include the source, and `days` must be between the number of destinations and 60.
-- `travel_modes` accepts `FLIGHT`, `TRAIN`, `FERRY`, `BUS`, or `ROAD`. An empty list allows every mode; one or more values restrict the search.
-- `return_to_source` defaults to `true`, adding the final leg back to the source.
-- `preference` filters activities by tag; `any` allows all activities.
+- `destinations`: 1–8 unique cities, not containing the source; `days` must be at least the destination count and at most 60.
+- `travel_modes`: `FLIGHT`, `TRAIN`, `FERRY`, `BUS`, `ROAD`; empty allows all.
+- `return_to_source` defaults to `true`; `preference` filters activities by tag.
+- Responses include `budget`, `recommended_option_id`, `options[]` (cheapest, fastest, mode-only and mode-including alternatives) plus top-level `total_cost`, `travel_route` and `itinerary` for backward compatibility.
+- Planners never return a plan above budget. Insufficient budgets return HTTP 422 with `code: "BUDGET_TOO_LOW"` and `minimum_budget`; the UI offers a one-click retry with that budget.
 
-### Routing
-
-1. The PostgreSQL repository loads a snapshot of locations, routes, hotels and activities.
-2. Dijkstra runs over `(city, used-required-mode)` states. Paths may use intermediate cities, are not limited to three hops, and block unvisited requested stops from being used as shortcuts.
-3. Held-Karp dynamic programming chooses the optimal visit order in `O(N² × 2^N)` time for up to 8 destinations. It supports minimizing cost or time.
-4. Candidate alternatives are generated and deduplicated:
-   - **Cheapest** — lowest total travel cost using any allowed mode.
-   - **Fastest** — lowest total travel time using any allowed mode.
-   - **Mode only** — e.g. *Flight only* or *Ferry only*.
-   - **Includes mode** — e.g. *Includes ferry*, allowing other modes for the remaining legs.
-5. A **recommended** option is selected as the lowest-cost feasible plan. Every option includes its route, modes, timing and budget breakdown.
-
-With the seeded catalogue, Hyderabad → Chennai → Rameshwaram → Ooty includes Madurai and Coimbatore as named intermediate stops on its own, and the Port Blair comparison exposes both a flight-only itinerary and a cheaper flight-plus-ferry itinerary.
-
-### Budget allocation
-
-- Every destination receives at least one day; remaining days are assigned to the destination with the cheapest daily hotel + food cost, so the total days always equals the request and every day is counted once.
-- `nights` equals the allocated `days` at each stop; the cheapest valid accommodation is chosen.
-- Food cost is the destination's daily food estimate × allocated days.
-- Activities matching the preference are chosen cheapest-first within remaining budget and an 8-hour-per-day per-city capacity.
-- A 5% contingency is added and rounded up to the next rupee.
-- The total includes transport + accommodation + food + activities + contingency and is **never allowed to exceed the requested budget**. If no feasible plan exists, the API returns 422 with `code: "BUDGET_TOO_LOW"` and the `minimum_budget` required to cover transport, lodging, food and contingency (before optional activities).
-
-### Content endpoints
+### Endpoints
 
 | Endpoint | Purpose |
 |---|---|
-| `GET /health` | Liveness check: `{"status":"ok"}`. |
-| `GET /locations` | Catalogue cards with slug, state, coordinates, stored description, primary image with attribution fields, and `public_trip_count`. |
-| `GET /location-info/{name}` | Stored description, source URL, all destination images, `image_url` (primary thumbnail), relevant public trips, `price_checked_at`, `currency`, `pricing_note` and optional `ai_pitch`. |
-| `GET /public-trips` | Published trips with title, author label, summary, days, indicative budget, modes and ordered stops/highlights. |
+| `GET /health` | Liveness: `{"status":"ok"}`. |
+| `GET /` | API metadata JSON, or `307` redirect to `FRONTEND_URL`. |
+| `GET /locations` | Destination cards with primary image, coordinates, description and public-trip count. |
+| `GET /location-info/{name}` | Description, source link, attributed images, public trips, `price_checked_at`, `pricing_note` and optional `ai_pitch`. Pass `?include_ai=false` for the fast stored-data-only response. |
+| `GET /public-trips` | Published demo editorial trips with ordered stops and highlights. |
+| `POST /plan-trip` | Validate and plan comparable transport-aware options. |
+| `POST /generate-itinerary` | Legacy Gemini day-by-day raw HTML itinerary (hardening planned in Phase 4). |
 
-Each image object includes `url`, `thumb_url`, `alt_text`, `caption`, `author`, `license_name`, `license_url`, `source_page_url`, `attribution`, `is_primary` and `sort_order`. Public trips include `is_demo` so clients can distinguish editorial examples from real user trips. `/location-info` falls back to stored text when Gemini is unavailable and never returns provider exception details.
+Errors are returned with non-sensitive messages; provider exception details are logged server-side. All costs are **indicative INR estimates reviewed on 23 December 2026**, not live quotes.
 
-### Planning response and errors
+## Saved trips and sharing model
 
-The response keeps the original top-level `total_cost`, `travel_route` and `itinerary` fields for the existing frontend, now pointing at the recommended option. It adds `budget`, `recommended_option_id` and `options[]`, where each option has the same route/itinerary structure plus its label and modes.
+- `public.saved_trips`: `user_id` references `auth.users`; RLS restricts select/insert/update/delete to the owner (`auth.uid() = user_id`).
+- `public.shared_trips`: a security-definer view selecting only rows with `is_public = true` and omitting `user_id`. Anonymous visitors may read only from this view, not the table.
+- A saved snapshot includes `{ request, plan, selectedOptionId, startDate }` so trips can be reopened with their selected route option.
+- Own trips can toggle private/public, copy the `/shared/<token>` link, export JSON or delete. Shared pages are read-only and offer **Plan your own**.
+- Guest save flow stores the pending snapshot in `sessionStorage` before redirecting to sign-in; after login the planner restores it and opens the save dialog.
 
-| Status | Code | Meaning |
-|---|---|---|
-| 422 | FastAPI validation | Invalid request shape, duplicates, bad days/budget or too many destinations. |
-| 404 | `CITY_NOT_FOUND` | One or more requested cities (or an unknown location-info name) are not in the catalogue. |
-| 404 | `NO_ROUTE` | No route connects the stops with the allowed modes. |
-| 422 | `DATA_INCOMPLETE` | A required city is missing coordinates, food cost or accommodation data. |
-| 422 | `BUDGET_TOO_LOW` | The budget is below `minimum_budget`; no over-budget plan is returned. |
-| 503 | Configuration error | `DATABASE_URL` or another setting is missing or invalid. |
-| 500 | — | Unexpected failure; details are logged server-side, not returned to the client. |
+## Data, attribution and limitations
 
-### Legacy AI itinerary endpoint
-
-`POST /generate-itinerary` accepts a calculated plan and asks Gemini for raw HTML day-by-day content using the configured `GEMINI_MODEL`. The existing frontend inserts that HTML directly; structured output, sanitisation and grounding are planned for Phase 4. Provider errors return a generic message and are logged server-side.
-
-All prices are **indicative INR estimates reviewed on 23 December 2026**, not live quotes or booking availability.
-
-## Deployment
-
-See [DEPLOY.md](DEPLOY.md) for the current single-service Render/Railway setup. Deployment is prepared but has not yet been completed or verified on a hosting provider.
-
-The target deployment uses Vercel for the Next.js frontend, Render or Railway for FastAPI, and Supabase for PostgreSQL, Auth, Storage and backups. No Neo4j, ChromaDB or local database service is needed.
-
-## Data, attribution and privacy
-
-- Map tiles are provided by OpenStreetMap via Leaflet; attribution is shown on the map.
-- Destination photos are fetched from **Wikimedia Commons** through its documented API. Each stored image has author, licence name, licence URL and source page URL; the UI links to the licence and source. The cache allows review without hitting Commons on every seed. Free-licence filtering rejects unknown or restricted content.
-- Descriptions are curated summaries with a Wikimedia/Wikipedia reference link stored in `source_url`.
-- Costs are static indicative estimates with a review date; booking sites are not scraped and no price is presented as live.
-- `public_trips` are all editorial demo itineraries (`is_demo = true`). The schema defaults `is_published = false` and RLS exposes only published trips, so future real trips must be explicitly published by their owner.
-- Catalogue and content tables have public read-only RLS policies; writes go through the owner connection used by seed scripts and the backend. There are no user accounts or personal trips yet.
-- AI-generated text can be inaccurate. Calculated routes and costs remain authoritative over model output, and destination notes are instructed to use only stored facts.
+- Map tiles are OpenStreetMap via Leaflet with on-map attribution.
+- Destination photos come from Wikimedia Commons via its documented API; every image stores author, licence name/URL and source page URL, linked in the UI. Free-licence filtering rejects unknown/restricted media.
+- Descriptions are curated summaries with stored source links.
+- Demo public trips are editorial (`is_demo = true`); real saved trips are private until their owner publishes them.
+- Budget allocation treats each allocated destination day as one night and does not subtract travel time from requested days.
+- Static prices are illustrative estimates, not availability or booking quotes.
+- AI output is not yet grounded/structured/sanitised and legacy itinerary HTML is injected directly; Phase 4 addresses grounding, structured components, rate limits and security headers.
+- Phase 3 live Auth/RLS/share browser verification awaits local Supabase frontend credentials.
 
 ## Action plan
 
-This section is the project tracker. Each phase is updated as work is completed.
+### Phase 0 — Reproducible baseline — Done
 
-### Phase 0 — Reproducible baseline ✅ Done
+- [x] Preserve deployment preparation in Git; robust `.gitignore`; pinned/split Python requirements; `.python-version`.
+- [x] Validated settings with clear errors and no secret logging; health checks/tests without a database.
+- [x] Rewrite README with accurate status and tracker; update deployment notes.
 
-- [x] Preserve the existing deployment preparation in Git.
-- [x] Add robust `.gitignore` coverage for secrets, virtual environments, caches and build output.
-- [x] Pin dependencies and split runtime, development/test and data-pipeline requirements.
-- [x] Record the verified Python version in `.python-version`.
-- [x] Validate required environment variables and optional settings with clear errors and no secret logging.
-- [x] Ensure health checks and tests work without connecting to the database.
-- [x] Add smoke/configuration tests runnable with `python -m pytest`.
-- [x] Rewrite the README with accurate current-state documentation and this action plan; update deployment notes.
+### Phase 1 — Correct routing, budgets and API contract — Done
 
-### Phase 1 — Correct routing, budgets and API contract ✅ Done
+- [x] Extract routing/budget logic into testable `planner/` modules; validated request/response models.
+- [x] Configurable round-trip return leg; mode preferences; exact Held-Karp ordering (max 8 destinations).
+- [x] Recommended plan plus comparable alternatives; never exceed budget; report `minimum_budget`.
+- [x] Proper 4xx errors without leaking internals; automated tests for routes, modes, budgets, duplicates, unknown cities and example journeys.
 
-- [x] Extract routing and budget logic from FastAPI/database code so it can be tested with fixtures.
-- [x] Define validated request/response models: unique destinations, source not duplicated, destination limit, valid days and budget.
-- [x] Add a configurable return-to-source leg, enabled by default, and build city cards in optimized visit order.
-- [x] Accept travel preferences: any suitable mode, one specific mode, or multiple allowed modes.
-- [x] Return a recommended plan plus comparable alternatives (cheapest, fastest, flight-only, ferry-enabled, etc.).
-- [x] Replace unrestricted permutation generation with bounded exact Held-Karp optimization (maximum 8 destinations).
-- [x] Count accommodation by nights, allocate every day exactly once, and include transport, hotels, food, activities and contingency in the budget.
-- [x] Never return a plan above budget; report the minimum required budget when infeasible. Missing hotel/price data is explicit, not free.
-- [x] Return proper 4xx responses without leaking internal error details.
-- [x] Add automated tests for round trips, mode choices, budget failures, day allocation, duplicates, unknown cities and the Hyderabad → Chennai → Rameshwaram → Ooty → Hyderabad example.
-- [x] Keep the existing frontend payload compatible while exposing the new alternatives in the API.
+### Phase 2 — Supabase/PostgreSQL storage and trustworthy content — Done
 
-### Phase 2 — Supabase/PostgreSQL storage and trustworthy content ✅ Done
+- [x] Replace Neo4j with Supabase PostgreSQL; additive migrations with constraints, indexes and read-only catalogue RLS.
+- [x] Idempotent non-destructive seeding; remove Neo4j/ChromaDB/local vector files.
+- [x] India-first catalogue with intermediate/famous stops, hotels, activities and multi-modal corridors.
+- [x] Explicit estimate labelling with currency/date; no booking-site scraping.
+- [x] Wikimedia Commons photo pipeline with attribution/licence cache and free-licence filtering; demo public trips.
+- [x] Live verification of Tamil Nadu circuit, Andaman flight/ferry comparison and content endpoints.
 
-- [x] Replace Neo4j storage with Supabase PostgreSQL tables for locations, transport routes, hotels and activities.
-- [x] Add SQL migration with uniqueness constraints, indexes, source/price-date fields and public read-only RLS policies.
-- [x] Make seeding and enrichment idempotent and non-destructive; remove destructive reset behaviour.
-- [x] Remove Neo4j, ChromaDB, local vector database files and the unused RAG seed script.
-- [x] Build the India-first catalogue: Rameshwaram, the rest of the Tamil Nadu circuit, Andaman options, attractions/famous places, more accommodation tiers, activities and realistic multi-modal corridors.
-- [x] Explicitly label costs as estimates with currency and date. Do not scrape booking sites or present static prices as live.
-- [x] Fetch licensed images through documented APIs such as Wikimedia Commons; cache results and store attribution/licence data.
-- [x] Replace random placeholder images with real, attributed destination photos.
-- [x] Add public/demo previous-user trips; make real trips visible only with user consent.
-- [x] Verify the Tamil Nadu circuit and Andaman flight/ferry comparison produce credible options with the seeded catalogue.
+### Phase 3 — Frontend, map experience and authentication — Implementation complete, live auth verification pending
 
-**Exit criteria met:** every seeded location has validated coordinates, description, at least two attributed Wikimedia images (one primary) and sufficient planning data; the example journeys and content endpoints work against the seeded Supabase database and automated tests.
+- [x] Migrate to Next.js + TypeScript + Tailwind CSS + Framer Motion, retaining Leaflet through React Leaflet.
+- [x] Build `/`, `/login`, `/plan`, `/trips`, `/trips/[id]`, `/shared/[token]` and `/auth/callback`.
+- [x] Animated landing/login with distinctive typography/route visuals, reduced-motion support and mobile layouts.
+- [x] Light/dark/system themes with persisted preference and accessible contrast.
+- [x] Pre-populated clustered/searchable map with clickable destination cards, prefilled Plan-from-here action and urgent city search.
+- [x] Destination side panel with photo carousel, description, attribution, public trips and Add stop/Plan actions.
+- [x] Planner inputs: autocomplete, geolocation with manual/nearest-hub fallback, chips, dates/duration/budget, transport controls, return toggle and show-all-options.
+- [x] Route alternatives, mode-coloured map lines, budget breakdown, day allocation, save/share/export and minimum-budget retry.
+- [x] Supabase Auth integration, owner-only RLS migration, guest planning with sign-in only on save and pending-save resume flow.
+- [x] Frontend typecheck/lint/build plus browser smoke coverage on desktop/mobile and unconfigured auth states.
+- [ ] Live verification with Supabase frontend credentials: magic-link/password sign-in, guest save resume, owner-only RLS, saved-trip reopen/edit/delete and public share.
 
-### Phase 3 — Frontend, map experience and authentication
-
-- [ ] Migrate to Next.js + TypeScript + Tailwind CSS + Framer Motion, retaining Leaflet through React Leaflet.
-- [ ] Build `/` landing/login, `/plan` and saved-trip pages.
-- [ ] Create an animated login/landing experience with distinctive typography and route-line visuals, reduced-motion support and a usable mobile layout.
-- [ ] Add light, dark and system themes with persisted preference and accessible contrast.
-- [ ] Populate the map before planning with clustered, searchable locations and clickable destination cards that offer a prefilled **Plan Trip** action.
-- [ ] Add a side panel with photo carousel, description, attribution, public trips through that place and a prefilled **Plan Trip** action.
-- [ ] Build planner inputs: autocomplete, browser geolocation with manual fallback, multi-destination chips, dates/duration, budget range, transport controls, return-leg toggle and “show all options”.
-- [ ] Display route alternatives, map lines by transport mode, budget breakdown, day allocation and save/share/export actions.
-- [ ] Integrate Supabase Auth with protected persistence, row-level security and guest planning that prompts sign-in only when saving.
-
-**Exit criteria:** a new user can discover a place on the map, sign in, plan within budget, compare transport modes, save the trip and reopen it on desktop and mobile.
+**Exit criteria:** a new user can discover a place on the map, sign in, plan within budget, compare transport modes, save the trip and reopen it on desktop and mobile. Almost all is implemented and smoke-tested; the live sign-in/save/share pass needs Supabase keys in `frontend/.env.local`.
 
 ### Phase 4 — Grounded AI and security
 
 - [ ] Generate itineraries from validated trip data and retrieved descriptions, with sources available to the user.
-- [ ] Use structured output and render it as components; never inject model HTML or unsanitized database text.
-- [ ] Add fallback templates when AI is unavailable, plus timeouts, quotas, caching and per-user/IP rate limits.
-- [ ] Add authentication checks, security headers, URL-safe slugs and safe error handling.
-- [ ] Keep Gemini calls server-side with a configurable, currently supported model (configuration introduced in Phase 2; grounding and hardening remain).
+- [ ] Use structured output rendered as components; never inject model HTML or unsanitised database text.
+- [ ] Add fallbacks, timeouts, quotas, caching and per-user/IP rate limits.
+- [ ] Add auth checks, security headers, URL-safe slugs and safe error handling.
+- [ ] Keep Gemini calls server-side with a supported configurable model.
 
 **Exit criteria:** the planner remains useful without Gemini, and AI output cannot introduce markup, prices or destinations inconsistent with the calculated plan.
 
@@ -385,8 +315,8 @@ This section is the project tracker. Each phase is updated as work is completed.
 
 - [ ] Add PostgreSQL integration tests, frontend component tests and Playwright journeys.
 - [ ] Add GitHub Actions checks for linting, tests and builds.
-- [ ] Configure staging and production environments with separated secrets, migrations, backups and PostgreSQL indexes/policies.
-- [ ] Deploy the frontend and backend separately with CORS restricted to real domains.
+- [ ] Configure staging/production environments with separated secrets, migrations, backups and PostgreSQL indexes/policies.
+- [ ] Deploy frontend and backend separately with CORS restricted to real domains.
 - [ ] Add structured logs, health/readiness checks and basic uptime monitoring.
 - [ ] Run a post-deployment smoke test covering signup, planning, saving and AI failure fallback.
 - [ ] Update README/DEPLOY with runtime URLs, screenshots, free-tier limitations and operational notes.
