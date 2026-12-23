@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import math
 from collections.abc import Iterable, Mapping
-from datetime import date, datetime
+from datetime import date, datetime, time
 from typing import Any
 
 import psycopg
@@ -25,6 +25,7 @@ from planner.domain import (
     PlanningData,
     PublicTrip,
     PublicTripStop,
+    ServicePattern,
     TravelEdge,
     TransportMode,
 )
@@ -84,6 +85,21 @@ def _as_date(value: Any) -> date | None:
     if isinstance(value, str):
         try:
             return date.fromisoformat(value[:10])
+        except ValueError:
+            return None
+    return None
+
+
+def _as_time(value: Any) -> time | None:
+    if value is None:
+        return None
+    if isinstance(value, time):
+        return value
+    if isinstance(value, datetime):
+        return value.time()
+    if isinstance(value, str):
+        try:
+            return time.fromisoformat(value)
         except ValueError:
             return None
     return None
@@ -165,6 +181,54 @@ def build_public_trips(
             )
         )
     return trips
+
+
+def build_service_patterns(
+    rows: Iterable[Mapping[str, Any]],
+) -> list[ServicePattern]:
+    """Map joined service-pattern rows into ordered indicative cadence records."""
+    patterns: list[ServicePattern] = []
+    for row in rows:
+        from_city = _as_optional_str(row.get("from_city"))
+        to_city = _as_optional_str(row.get("to_city"))
+        pattern_key = _as_optional_str(row.get("pattern_key"))
+        service_name = _as_optional_str(row.get("service_name"))
+        source_url = _as_optional_str(row.get("source_url"))
+        verified = _as_date(row.get("last_verified_at"))
+        mode_text = _as_optional_str(row.get("mode"))
+        if (
+            from_city is None
+            or to_city is None
+            or pattern_key is None
+            or service_name is None
+            or source_url is None
+            or verified is None
+            or mode_text is None
+        ):
+            continue
+        try:
+            mode = TransportMode(mode_text.upper())
+        except ValueError:
+            continue
+        operating_days = _as_tags(row.get("operating_days")) or ("daily",)
+        patterns.append(
+            ServicePattern(
+                from_city=from_city,
+                to_city=to_city,
+                mode=mode,
+                pattern_key=pattern_key,
+                service_name=service_name,
+                frequency_minutes=_as_int(row.get("frequency_minutes")),
+                departures_per_day=_as_int(row.get("departures_per_day")),
+                first_departure=_as_time(row.get("first_departure")),
+                last_departure=_as_time(row.get("last_departure")),
+                operating_days=operating_days,
+                notes=_as_optional_str(row.get("notes")),
+                source_url=source_url,
+                last_verified_at=verified,
+            )
+        )
+    return patterns
 
 
 def _hotel_detail_from_row(row: Mapping[str, Any]) -> HotelDetail | None:
@@ -624,6 +688,44 @@ class PostgresPlanningRepository:
                 """
             ).fetchall()
         return build_public_trips(trip_rows, stop_rows)
+
+    def list_service_patterns(
+        self,
+        *,
+        from_city: str | None = None,
+        to_city: str | None = None,
+        mode: str | None = None,
+    ) -> list[ServicePattern]:
+        origin_filter = from_city.strip() if from_city and from_city.strip() else None
+        destination_filter = to_city.strip() if to_city and to_city.strip() else None
+        mode_filter = mode.strip().upper() if mode and mode.strip() else None
+        with self._connect() as connection:
+            rows = connection.execute(
+                """
+                select origin.name as from_city, destination.name as to_city,
+                       r.mode, sp.pattern_key, sp.service_name,
+                       sp.frequency_minutes, sp.departures_per_day,
+                       sp.first_departure, sp.last_departure, sp.operating_days,
+                       sp.notes, sp.source_url, sp.last_verified_at
+                from public.service_patterns as sp
+                join public.transport_routes as r on r.id = sp.route_id
+                join public.locations as origin on origin.id = r.from_location_id
+                join public.locations as destination on destination.id = r.to_location_id
+                where (%s::text is null or lower(origin.name) = lower(%s::text))
+                  and (%s::text is null or lower(destination.name) = lower(%s::text))
+                  and (%s::text is null or r.mode = %s::text)
+                order by origin.name, destination.name, r.mode, sp.pattern_key
+                """,
+                (
+                    origin_filter,
+                    origin_filter,
+                    destination_filter,
+                    destination_filter,
+                    mode_filter,
+                    mode_filter,
+                ),
+            ).fetchall()
+        return build_service_patterns(rows)
 
     def get_location_contexts(self, city_names: list[str]) -> list[LocationContext]:
         """Load stored destination descriptions/source links for grounding."""

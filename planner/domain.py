@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, time
 
 from planner.schemas import TransportMode
 
@@ -40,6 +40,23 @@ class TravelEdge:
     mode: TransportMode
     cost: int
     time_mins: int
+
+
+@dataclass(frozen=True)
+class ServicePattern:
+    from_city: str
+    to_city: str
+    mode: TransportMode
+    pattern_key: str
+    service_name: str
+    frequency_minutes: int | None
+    departures_per_day: int | None
+    first_departure: time | None
+    last_departure: time | None
+    operating_days: tuple[str, ...]
+    notes: str | None
+    source_url: str
+    last_verified_at: date
 
 
 @dataclass(frozen=True)

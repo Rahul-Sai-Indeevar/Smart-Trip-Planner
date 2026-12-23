@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, time
 from enum import Enum
 from typing import Annotated, Literal
 
@@ -110,6 +110,22 @@ class TripRequest(BaseModel):
         return self
 
 
+class ServicePatternOut(BaseModel):
+    from_city: str
+    to_city: str
+    mode: TransportMode
+    pattern_key: str
+    service_name: str
+    frequency_minutes: int | None = None
+    departures_per_day: int | None = None
+    first_departure: time | None = None
+    last_departure: time | None = None
+    operating_days: list[str] = Field(default_factory=list)
+    notes: str | None = None
+    source_url: str
+    last_verified_at: date
+
+
 class LegOut(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
@@ -122,6 +138,7 @@ class LegOut(BaseModel):
     mode: TransportMode
     cost: int
     time_mins: int
+    service_patterns: list[ServicePatternOut] = Field(default_factory=list)
 
 
 class RouteOut(BaseModel):

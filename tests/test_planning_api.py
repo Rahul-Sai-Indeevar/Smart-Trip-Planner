@@ -16,6 +16,7 @@ from tests.planning_fixtures import (
     demo_location_details,
     demo_planning_data,
     demo_public_trip,
+    demo_service_pattern,
 )
 
 
@@ -29,6 +30,8 @@ class FakeRepository:
         details=None,
         cards=None,
         trips=None,
+        patterns=None,
+        patterns_error: Exception | None = None,
     ):
         self.data = data
         self.error = error
@@ -36,6 +39,9 @@ class FakeRepository:
         self.details = details
         self.cards = [] if cards is None else cards
         self.trips = [] if trips is None else trips
+        self.patterns = [] if patterns is None else patterns
+        self.patterns_error = patterns_error
+        self.last_service_query = None
 
     def load_snapshot(self):
         if self.error is not None:
@@ -59,6 +65,31 @@ class FakeRepository:
         if self.error is not None:
             raise self.error
         return self.trips
+
+    def list_service_patterns(self, *, from_city=None, to_city=None, mode=None):
+        self.last_service_query = (from_city, to_city, mode)
+        if self.patterns_error is not None:
+            raise self.patterns_error
+        if self.error is not None:
+            raise self.error
+        matches = list(self.patterns)
+        if from_city:
+            matches = [
+                item
+                for item in matches
+                if item.from_city.casefold() == from_city.casefold()
+            ]
+        if to_city:
+            matches = [
+                item
+                for item in matches
+                if item.to_city.casefold() == to_city.casefold()
+            ]
+        if mode:
+            matches = [
+                item for item in matches if item.mode.value == mode.upper()
+            ]
+        return matches
 
 
 @pytest.fixture
@@ -532,6 +563,127 @@ def test_location_info_gemini_failure_is_logged_without_secret_leak(
     assert "super-secret-test-key" not in response.text
     assert "super-secret-test-key" not in caplog.text
     assert "Gemini location note failed for Chennai" in caplog.text
+
+
+def test_service_patterns_endpoint_filters_and_serializes_indicative_windows(api_client):
+    train = demo_service_pattern()
+    bus = demo_service_pattern(
+        mode=TransportMode.BUS,
+        pattern_key="bus-indicative-window",
+        service_name="Day and overnight intercity buses (indicative)",
+        frequency_minutes=120,
+    )
+    other = demo_service_pattern(
+        from_city="Madurai",
+        to_city="Chennai",
+        pattern_key="train-indicative-window",
+    )
+    client = api_client(patterns=[train, bus, other], patterns_error=None)
+
+    response = client.get("/service-patterns?from=Chennai&to=Rameshwaram&mode=TRAIN")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert len(body) == 1
+    pattern = body[0]
+    assert pattern["from_city"] == "Chennai"
+    assert pattern["to_city"] == "Rameshwaram"
+    assert pattern["mode"] == "TRAIN"
+    assert pattern["pattern_key"] == "train-indicative-window"
+    assert pattern["service_name"] == "Day and overnight rail services (indicative)"
+    assert pattern["frequency_minutes"] == 180
+    assert pattern["departures_per_day"] is None
+    assert pattern["first_departure"] == "05:30:00"
+    assert pattern["last_departure"] == "22:00:00"
+    assert pattern["operating_days"] == ["daily"]
+    assert pattern["notes"].startswith("Indicative planning window only")
+    assert pattern["source_url"] == "https://en.wikipedia.org/wiki/Rameswaram"
+    assert pattern["last_verified_at"] == "2026-12-23"
+
+    assert client.get("/service-patterns?mode=SPACESHIP").status_code == 422
+
+
+def test_plan_trip_attaches_service_patterns_to_matching_legs(api_client):
+    patterns = [
+        demo_service_pattern(),
+        demo_service_pattern(
+            from_city="Rameshwaram",
+            to_city="Chennai",
+        ),
+        demo_service_pattern(
+            mode=TransportMode.BUS,
+            pattern_key="bus-indicative-window",
+            service_name="Day and overnight intercity buses (indicative)",
+            frequency_minutes=120,
+        ),
+        demo_service_pattern(
+            from_city="Rameshwaram",
+            to_city="Chennai",
+            mode=TransportMode.BUS,
+            pattern_key="bus-indicative-window",
+            service_name="Day and overnight intercity buses (indicative)",
+            frequency_minutes=120,
+        ),
+    ]
+    client = api_client(demo_planning_data(), patterns=patterns)
+
+    response = client.post("/plan-trip", json=request_payload())
+
+    assert response.status_code == 200
+    plan = response.json()
+    legs = [
+        leg
+        for option in plan["options"]
+        for leg in option["travel_route"]["legs"]
+    ]
+    assert legs
+    matched = [
+        leg
+        for leg in legs
+        if {leg["from"], leg["to"]} == {"Chennai", "Rameshwaram"}
+        and leg["mode"] in {"TRAIN", "BUS"}
+    ]
+    assert matched
+    for leg in matched:
+        assert len(leg["service_patterns"]) == 1
+        pattern = leg["service_patterns"][0]
+        assert pattern["from_city"] == leg["from"]
+        assert pattern["to_city"] == leg["to"]
+        assert pattern["mode"] == leg["mode"]
+        assert "Indicative planning window" in pattern["notes"]
+    for leg in legs:
+        if leg in matched:
+            continue
+        assert leg["service_patterns"] == []
+
+
+def test_plan_trip_succeeds_when_service_pattern_enrichment_fails(api_client):
+    client = api_client(
+        demo_planning_data(),
+        patterns=[demo_service_pattern()],
+        patterns_error=RuntimeError("database password leak"),
+    )
+
+    response = client.post("/plan-trip", json=request_payload())
+
+    assert response.status_code == 200
+    assert response.json()["options"]
+    assert "database password leak" not in response.text
+    for option in response.json()["options"]:
+        for leg in option["travel_route"]["legs"]:
+            assert leg["service_patterns"] == []
+
+
+def test_service_patterns_endpoint_hides_unexpected_database_errors(api_client, caplog):
+    client = api_client(error=RuntimeError("database password leaked"))
+
+    with caplog.at_level(logging.ERROR):
+        response = client.get("/service-patterns?from=Chennai")
+
+    assert response.status_code == 500
+    assert response.json()["detail"] == "Unable to load service patterns right now."
+    assert "database password leaked" not in response.text
+    assert "Unexpected error while listing service patterns" in caplog.text
 
 
 def test_unknown_location_info_returns_structured_404(api_client):

@@ -27,7 +27,13 @@ from planner.catalogue import (
     paginate_location_cards,
 )
 from planner.content import PRICING_NOTE
-from planner.domain import LocationCard, LocationDetails, LocationImage, PublicTrip
+from planner.domain import (
+    LocationCard,
+    LocationDetails,
+    LocationImage,
+    PublicTrip,
+    ServicePattern,
+)
 from planner.errors import (
     AuthenticationError,
     CityNotFoundError,
@@ -48,6 +54,8 @@ from planner.schemas import (
     NearbyExcursionOut,
     PublicTripOut,
     PublicTripStopOut,
+    ServicePatternOut,
+    TransportMode,
     TripPlanResponse,
     TripRequest,
 )
@@ -359,11 +367,78 @@ def _location_info_out(
     )
 
 
+def _service_pattern_out(pattern: ServicePattern) -> ServicePatternOut:
+    return ServicePatternOut(
+        from_city=pattern.from_city,
+        to_city=pattern.to_city,
+        mode=pattern.mode,
+        pattern_key=pattern.pattern_key,
+        service_name=pattern.service_name,
+        frequency_minutes=pattern.frequency_minutes,
+        departures_per_day=pattern.departures_per_day,
+        first_departure=pattern.first_departure,
+        last_departure=pattern.last_departure,
+        operating_days=list(pattern.operating_days),
+        notes=pattern.notes,
+        source_url=pattern.source_url,
+        last_verified_at=pattern.last_verified_at,
+    )
+
+
+def _attach_service_patterns(
+    plan: TripPlanResponse,
+    patterns: list[ServicePattern],
+) -> TripPlanResponse:
+    by_route: dict[tuple[str, str, TransportMode], list[ServicePatternOut]] = {}
+    for pattern in patterns:
+        by_route.setdefault(
+            (pattern.from_city, pattern.to_city, pattern.mode), []
+        ).append(_service_pattern_out(pattern))
+
+    def enrich_route(route):
+        legs = [
+            leg.model_copy(
+                update={
+                    "service_patterns": by_route.get(
+                        (leg.from_city, leg.to, leg.mode), []
+                    )
+                }
+            )
+            for leg in route.legs
+        ]
+        return route.model_copy(update={"legs": legs})
+
+    options = [
+        option.model_copy(
+            update={"travel_route": enrich_route(option.travel_route)}
+        )
+        for option in plan.options
+    ]
+    return plan.model_copy(
+        update={
+            "options": options,
+            "travel_route": enrich_route(plan.travel_route),
+        }
+    )
+
+
 @app.post("/plan-trip", response_model=TripPlanResponse)
 def plan_trip(req: TripRequest):
     try:
-        data = get_planning_repository().load_snapshot()
-        return build_trip_plan(req, data)
+        repository = get_planning_repository()
+        data = repository.load_snapshot()
+        plan = build_trip_plan(req, data)
+        loader = getattr(repository, "list_service_patterns", None)
+        if not callable(loader):
+            return plan
+        try:
+            patterns = loader()
+        except Exception as exc:  # noqa: BLE001 - enrichment must not block planning
+            logger.warning(
+                "Service pattern enrichment unavailable: %s", type(exc).__name__
+            )
+            return plan
+        return _attach_service_patterns(plan, patterns)
     except (HTTPException, ConfigError, PlanningError):
         raise
     except Exception:
@@ -445,6 +520,33 @@ def browse_catalogue_locations(
 @app.get("/catalogue/facets", response_model=CatalogueFacetsOut)
 def get_catalogue_facets():
     return CatalogueFacetsOut(**catalogue_facets(_load_catalogue_cards()))
+
+
+@app.get("/service-patterns", response_model=list[ServicePatternOut])
+def list_service_patterns(
+    from_city: Annotated[
+        str | None, Query(alias="from", max_length=80)
+    ] = None,
+    to_city: Annotated[
+        str | None, Query(alias="to", max_length=80)
+    ] = None,
+    mode: TransportMode | None = None,
+):
+    try:
+        patterns = get_planning_repository().list_service_patterns(
+            from_city=from_city,
+            to_city=to_city,
+            mode=mode.value if mode is not None else None,
+        )
+    except ConfigError:
+        raise
+    except Exception:
+        logger.exception("Unexpected error while listing service patterns")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to load service patterns right now.",
+        )
+    return [_service_pattern_out(pattern) for pattern in patterns]
 
 
 @app.get("/public-trips", response_model=list[PublicTripOut])

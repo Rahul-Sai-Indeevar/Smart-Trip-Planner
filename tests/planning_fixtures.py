@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, time
 
 from planner.domain import (
     Activity,
@@ -16,6 +16,7 @@ from planner.domain import (
     PlanningData,
     PublicTrip,
     PublicTripStop,
+    ServicePattern,
     TravelEdge,
     TransportMode,
 )
@@ -313,3 +314,23 @@ def demo_location_card() -> LocationCard:
         budget_tier="midrange",
         last_verified_at=date(2026, 12, 23),
     )
+
+
+def demo_service_pattern(**overrides) -> ServicePattern:
+    values = {
+        "from_city": "Chennai",
+        "to_city": "Rameshwaram",
+        "mode": TransportMode.TRAIN,
+        "pattern_key": "train-indicative-window",
+        "service_name": "Day and overnight rail services (indicative)",
+        "frequency_minutes": 180,
+        "departures_per_day": None,
+        "first_departure": time(5, 30),
+        "last_departure": time(22, 0),
+        "operating_days": ("daily",),
+        "notes": "Indicative planning window only; confirm timings before booking.",
+        "source_url": "https://en.wikipedia.org/wiki/Rameswaram",
+        "last_verified_at": date(2026, 12, 23),
+    }
+    values.update(overrides)
+    return ServicePattern(**values)

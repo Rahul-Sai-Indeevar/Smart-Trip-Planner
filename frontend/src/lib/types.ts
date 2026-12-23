@@ -168,6 +168,22 @@ export interface ItineraryStop {
   city_cost: number;
 }
 
+export interface ServicePattern {
+  from_city: string;
+  to_city: string;
+  mode: TransportMode;
+  pattern_key: string;
+  service_name: string;
+  frequency_minutes: number | null;
+  departures_per_day: number | null;
+  first_departure: string | null;
+  last_departure: string | null;
+  operating_days: string[];
+  notes: string | null;
+  source_url: string;
+  last_verified_at: string;
+}
+
 export interface Leg {
   from: string;
   from_lat: number | null;
@@ -178,6 +194,7 @@ export interface Leg {
   mode: TransportMode;
   cost: number;
   time_mins: number;
+  service_patterns?: ServicePattern[];
 }
 
 export interface TravelRoute {

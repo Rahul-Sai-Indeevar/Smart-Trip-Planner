@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "data_version": "2026-12-23.2",
+  "data_version": "2026-12-23.3",
   "verified_at": "2026-12-23",
-  "provenance_note": "Curated Phase 6B planning metadata maintained in-repo. Destination profiles, stay-category guidance, activity notes, route guidance and nearby excursions are editorial planning estimates reviewed on last_verified_at, not live quotes, operator schedules or safety guarantees. Every enrichment entry carries a public source_url and verification date; demo hotel names describe categories rather than specific bookable properties.",
+  "provenance_note": "Curated Phase 6B/6D planning metadata maintained in-repo. Destination profiles, stay-category guidance, activity notes, route guidance, nearby excursions and service cadence windows are editorial planning estimates reviewed on last_verified_at, not live quotes, operator timetables or safety guarantees. Service patterns describe indicative frequency/time windows only—no flight, train, ferry or bus numbers and no live availability—and must be confirmed with operators or approved booking channels. Every enrichment entry carries a public source_url and verification date; demo hotel names describe categories rather than specific bookable properties.",
   "locations": [
     {
       "slug": "hyderabad",
@@ -2925,7 +2925,1742 @@
       "last_verified_at": "2026-12-23"
     }
   ],
-  "service_patterns": [],
+  "service_patterns": [
+    {
+      "from": "Hyderabad",
+      "to": "Chennai",
+      "mode": "FLIGHT",
+      "pattern_key": "flight-indicative-window",
+      "service_name": "Daytime and evening flights (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:30",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no airline, flight number, terminal or live schedule is stored. Treat the ~2-hour interval as a rough guide and confirm actual flights, baggage and fares with airlines or an approved booking channel.",
+      "source_url": "https://en.wikipedia.org/wiki/Chennai_International_Airport",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Chennai",
+      "to": "Hyderabad",
+      "mode": "FLIGHT",
+      "pattern_key": "flight-indicative-window",
+      "service_name": "Daytime and evening flights (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:30",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no airline, flight number, terminal or live schedule is stored. Treat the ~2-hour interval as a rough guide and confirm actual flights, baggage and fares with airlines or an approved booking channel.",
+      "source_url": "https://en.wikipedia.org/wiki/Chennai_International_Airport",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Hyderabad",
+      "to": "Chennai",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Chennai_Central_railway_station",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Chennai",
+      "to": "Hyderabad",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Chennai_Central_railway_station",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Chennai",
+      "to": "Madurai",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Madurai",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Madurai",
+      "to": "Chennai",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Madurai",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Chennai",
+      "to": "Madurai",
+      "mode": "BUS",
+      "pattern_key": "bus-indicative-window",
+      "service_name": "Day and overnight intercity buses (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "23:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no operator or live timetable is stored. Day and overnight buses run at corridor-dependent intervals, so treat the ~2-hour cadence as a rough guide and confirm boarding points, availability and fares locally.",
+      "source_url": "https://en.wikipedia.org/wiki/Madurai",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Madurai",
+      "to": "Chennai",
+      "mode": "BUS",
+      "pattern_key": "bus-indicative-window",
+      "service_name": "Day and overnight intercity buses (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "23:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no operator or live timetable is stored. Day and overnight buses run at corridor-dependent intervals, so treat the ~2-hour cadence as a rough guide and confirm boarding points, availability and fares locally.",
+      "source_url": "https://en.wikipedia.org/wiki/Madurai",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Madurai",
+      "to": "Rameshwaram",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Rameswaram",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Rameshwaram",
+      "to": "Madurai",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Rameswaram",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Madurai",
+      "to": "Rameshwaram",
+      "mode": "BUS",
+      "pattern_key": "bus-indicative-window",
+      "service_name": "Day and overnight intercity buses (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "23:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no operator or live timetable is stored. Day and overnight buses run at corridor-dependent intervals, so treat the ~2-hour cadence as a rough guide and confirm boarding points, availability and fares locally.",
+      "source_url": "https://en.wikipedia.org/wiki/Rameswaram",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Rameshwaram",
+      "to": "Madurai",
+      "mode": "BUS",
+      "pattern_key": "bus-indicative-window",
+      "service_name": "Day and overnight intercity buses (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "23:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no operator or live timetable is stored. Day and overnight buses run at corridor-dependent intervals, so treat the ~2-hour cadence as a rough guide and confirm boarding points, availability and fares locally.",
+      "source_url": "https://en.wikipedia.org/wiki/Rameswaram",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Chennai",
+      "to": "Rameshwaram",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Pamban_Bridge",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Rameshwaram",
+      "to": "Chennai",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Pamban_Bridge",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Coimbatore",
+      "to": "Ooty",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Nilgiri_Mountain_Railway",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Ooty",
+      "to": "Coimbatore",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Nilgiri_Mountain_Railway",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Chennai",
+      "to": "Port Blair",
+      "mode": "FLIGHT",
+      "pattern_key": "flight-indicative-window",
+      "service_name": "Daytime and evening flights (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:30",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no airline, flight number, terminal or live schedule is stored. Treat the ~2-hour interval as a rough guide and confirm actual flights, baggage and fares with airlines or an approved booking channel.",
+      "source_url": "https://en.wikipedia.org/wiki/Port_Blair",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Port Blair",
+      "to": "Chennai",
+      "mode": "FLIGHT",
+      "pattern_key": "flight-indicative-window",
+      "service_name": "Daytime and evening flights (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:30",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no airline, flight number, terminal or live schedule is stored. Treat the ~2-hour interval as a rough guide and confirm actual flights, baggage and fares with airlines or an approved booking channel.",
+      "source_url": "https://en.wikipedia.org/wiki/Port_Blair",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Port Blair",
+      "to": "Havelock Island",
+      "mode": "FERRY",
+      "pattern_key": "ferry-indicative-window",
+      "service_name": "Island ferry crossings (indicative)",
+      "frequency_minutes": 90,
+      "departures_per_day": null,
+      "first_departure": "06:00",
+      "last_departure": "16:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no operator or live timetable is stored. Island ferries are weather-dependent and may run roughly every 90 minutes in daylight; confirm sailing status, tickets and baggage rules locally.",
+      "source_url": "https://en.wikipedia.org/wiki/Swaraj_Dweep",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Havelock Island",
+      "to": "Port Blair",
+      "mode": "FERRY",
+      "pattern_key": "ferry-indicative-window",
+      "service_name": "Island ferry crossings (indicative)",
+      "frequency_minutes": 90,
+      "departures_per_day": null,
+      "first_departure": "06:00",
+      "last_departure": "16:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no operator or live timetable is stored. Island ferries are weather-dependent and may run roughly every 90 minutes in daylight; confirm sailing status, tickets and baggage rules locally.",
+      "source_url": "https://en.wikipedia.org/wiki/Swaraj_Dweep",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Bengaluru",
+      "to": "Mysuru",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Mysore",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Mysuru",
+      "to": "Bengaluru",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Mysore",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Bengaluru",
+      "to": "Mysuru",
+      "mode": "BUS",
+      "pattern_key": "bus-indicative-window",
+      "service_name": "Day and overnight intercity buses (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "23:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no operator or live timetable is stored. Day and overnight buses run at corridor-dependent intervals, so treat the ~2-hour cadence as a rough guide and confirm boarding points, availability and fares locally.",
+      "source_url": "https://en.wikipedia.org/wiki/Mysore",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Mysuru",
+      "to": "Bengaluru",
+      "mode": "BUS",
+      "pattern_key": "bus-indicative-window",
+      "service_name": "Day and overnight intercity buses (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "23:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no operator or live timetable is stored. Day and overnight buses run at corridor-dependent intervals, so treat the ~2-hour cadence as a rough guide and confirm boarding points, availability and fares locally.",
+      "source_url": "https://en.wikipedia.org/wiki/Mysore",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Bengaluru",
+      "to": "Hampi",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Hampi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Hampi",
+      "to": "Bengaluru",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Hampi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Bengaluru",
+      "to": "Hampi",
+      "mode": "BUS",
+      "pattern_key": "bus-indicative-window",
+      "service_name": "Day and overnight intercity buses (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "23:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no operator or live timetable is stored. Day and overnight buses run at corridor-dependent intervals, so treat the ~2-hour cadence as a rough guide and confirm boarding points, availability and fares locally.",
+      "source_url": "https://en.wikipedia.org/wiki/Hampi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Hampi",
+      "to": "Bengaluru",
+      "mode": "BUS",
+      "pattern_key": "bus-indicative-window",
+      "service_name": "Day and overnight intercity buses (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "23:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no operator or live timetable is stored. Day and overnight buses run at corridor-dependent intervals, so treat the ~2-hour cadence as a rough guide and confirm boarding points, availability and fares locally.",
+      "source_url": "https://en.wikipedia.org/wiki/Hampi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Madurai",
+      "to": "Karaikudi",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Karaikudi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Karaikudi",
+      "to": "Madurai",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Karaikudi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Madurai",
+      "to": "Karaikudi",
+      "mode": "BUS",
+      "pattern_key": "bus-indicative-window",
+      "service_name": "Day and overnight intercity buses (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "23:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no operator or live timetable is stored. Day and overnight buses run at corridor-dependent intervals, so treat the ~2-hour cadence as a rough guide and confirm boarding points, availability and fares locally.",
+      "source_url": "https://en.wikipedia.org/wiki/Karaikudi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Karaikudi",
+      "to": "Madurai",
+      "mode": "BUS",
+      "pattern_key": "bus-indicative-window",
+      "service_name": "Day and overnight intercity buses (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "23:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no operator or live timetable is stored. Day and overnight buses run at corridor-dependent intervals, so treat the ~2-hour cadence as a rough guide and confirm boarding points, availability and fares locally.",
+      "source_url": "https://en.wikipedia.org/wiki/Karaikudi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Puducherry",
+      "to": "Karaikudi",
+      "mode": "BUS",
+      "pattern_key": "bus-indicative-window",
+      "service_name": "Day and overnight intercity buses (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "23:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no operator or live timetable is stored. Day and overnight buses run at corridor-dependent intervals, so treat the ~2-hour cadence as a rough guide and confirm boarding points, availability and fares locally.",
+      "source_url": "https://en.wikipedia.org/wiki/Karaikudi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Karaikudi",
+      "to": "Puducherry",
+      "mode": "BUS",
+      "pattern_key": "bus-indicative-window",
+      "service_name": "Day and overnight intercity buses (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "23:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no operator or live timetable is stored. Day and overnight buses run at corridor-dependent intervals, so treat the ~2-hour cadence as a rough guide and confirm boarding points, availability and fares locally.",
+      "source_url": "https://en.wikipedia.org/wiki/Karaikudi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Agra",
+      "to": "Orchha",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Orchha",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Orchha",
+      "to": "Agra",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Orchha",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Delhi",
+      "to": "Guwahati",
+      "mode": "FLIGHT",
+      "pattern_key": "flight-indicative-window",
+      "service_name": "Daytime and evening flights (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:30",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no airline, flight number, terminal or live schedule is stored. Treat the ~2-hour interval as a rough guide and confirm actual flights, baggage and fares with airlines or an approved booking channel.",
+      "source_url": "https://en.wikipedia.org/wiki/Guwahati",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Guwahati",
+      "to": "Delhi",
+      "mode": "FLIGHT",
+      "pattern_key": "flight-indicative-window",
+      "service_name": "Daytime and evening flights (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:30",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no airline, flight number, terminal or live schedule is stored. Treat the ~2-hour interval as a rough guide and confirm actual flights, baggage and fares with airlines or an approved booking channel.",
+      "source_url": "https://en.wikipedia.org/wiki/Guwahati",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Delhi",
+      "to": "Guwahati",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Guwahati_railway_station",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Guwahati",
+      "to": "Delhi",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Guwahati_railway_station",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Hyderabad",
+      "to": "Bhubaneswar",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Bhubaneswar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Bhubaneswar",
+      "to": "Hyderabad",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Bhubaneswar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Chennai",
+      "to": "Bhubaneswar",
+      "mode": "FLIGHT",
+      "pattern_key": "flight-indicative-window",
+      "service_name": "Daytime and evening flights (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:30",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no airline, flight number, terminal or live schedule is stored. Treat the ~2-hour interval as a rough guide and confirm actual flights, baggage and fares with airlines or an approved booking channel.",
+      "source_url": "https://en.wikipedia.org/wiki/Bhubaneswar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Bhubaneswar",
+      "to": "Chennai",
+      "mode": "FLIGHT",
+      "pattern_key": "flight-indicative-window",
+      "service_name": "Daytime and evening flights (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:30",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no airline, flight number, terminal or live schedule is stored. Treat the ~2-hour interval as a rough guide and confirm actual flights, baggage and fares with airlines or an approved booking channel.",
+      "source_url": "https://en.wikipedia.org/wiki/Bhubaneswar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Bhubaneswar",
+      "to": "Guwahati",
+      "mode": "FLIGHT",
+      "pattern_key": "flight-indicative-window",
+      "service_name": "Daytime and evening flights (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:30",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no airline, flight number, terminal or live schedule is stored. Treat the ~2-hour interval as a rough guide and confirm actual flights, baggage and fares with airlines or an approved booking channel.",
+      "source_url": "https://en.wikipedia.org/wiki/Guwahati",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Guwahati",
+      "to": "Bhubaneswar",
+      "mode": "FLIGHT",
+      "pattern_key": "flight-indicative-window",
+      "service_name": "Daytime and evening flights (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:30",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no airline, flight number, terminal or live schedule is stored. Treat the ~2-hour interval as a rough guide and confirm actual flights, baggage and fares with airlines or an approved booking channel.",
+      "source_url": "https://en.wikipedia.org/wiki/Guwahati",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Delhi",
+      "to": "Jaipur",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Jaipur",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Jaipur",
+      "to": "Delhi",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Jaipur",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Delhi",
+      "to": "Agra",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Agra",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Agra",
+      "to": "Delhi",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Agra",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Goa",
+      "to": "Mumbai",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Konkan_Railway",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Mumbai",
+      "to": "Goa",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Konkan_Railway",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Mumbai",
+      "to": "Kochi",
+      "mode": "FLIGHT",
+      "pattern_key": "flight-indicative-window",
+      "service_name": "Daytime and evening flights (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:30",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no airline, flight number, terminal or live schedule is stored. Treat the ~2-hour interval as a rough guide and confirm actual flights, baggage and fares with airlines or an approved booking channel.",
+      "source_url": "https://en.wikipedia.org/wiki/Kochi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Kochi",
+      "to": "Mumbai",
+      "mode": "FLIGHT",
+      "pattern_key": "flight-indicative-window",
+      "service_name": "Daytime and evening flights (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:30",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no airline, flight number, terminal or live schedule is stored. Treat the ~2-hour interval as a rough guide and confirm actual flights, baggage and fares with airlines or an approved booking channel.",
+      "source_url": "https://en.wikipedia.org/wiki/Kochi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Bengaluru",
+      "to": "Goa",
+      "mode": "BUS",
+      "pattern_key": "bus-indicative-window",
+      "service_name": "Day and overnight intercity buses (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "23:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no operator or live timetable is stored. Day and overnight buses run at corridor-dependent intervals, so treat the ~2-hour cadence as a rough guide and confirm boarding points, availability and fares locally.",
+      "source_url": "https://en.wikipedia.org/wiki/Goa",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Goa",
+      "to": "Bengaluru",
+      "mode": "BUS",
+      "pattern_key": "bus-indicative-window",
+      "service_name": "Day and overnight intercity buses (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "23:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no operator or live timetable is stored. Day and overnight buses run at corridor-dependent intervals, so treat the ~2-hour cadence as a rough guide and confirm boarding points, availability and fares locally.",
+      "source_url": "https://en.wikipedia.org/wiki/Goa",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Puducherry",
+      "to": "Bengaluru",
+      "mode": "BUS",
+      "pattern_key": "bus-indicative-window",
+      "service_name": "Day and overnight intercity buses (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "23:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no operator or live timetable is stored. Day and overnight buses run at corridor-dependent intervals, so treat the ~2-hour cadence as a rough guide and confirm boarding points, availability and fares locally.",
+      "source_url": "https://en.wikipedia.org/wiki/Puducherry",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Bengaluru",
+      "to": "Puducherry",
+      "mode": "BUS",
+      "pattern_key": "bus-indicative-window",
+      "service_name": "Day and overnight intercity buses (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "23:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no operator or live timetable is stored. Day and overnight buses run at corridor-dependent intervals, so treat the ~2-hour cadence as a rough guide and confirm boarding points, availability and fares locally.",
+      "source_url": "https://en.wikipedia.org/wiki/Puducherry",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Hyderabad",
+      "to": "Goa",
+      "mode": "FLIGHT",
+      "pattern_key": "flight-indicative-window",
+      "service_name": "Daytime and evening flights (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:30",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no airline, flight number, terminal or live schedule is stored. Treat the ~2-hour interval as a rough guide and confirm actual flights, baggage and fares with airlines or an approved booking channel.",
+      "source_url": "https://en.wikipedia.org/wiki/Goa",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Goa",
+      "to": "Hyderabad",
+      "mode": "FLIGHT",
+      "pattern_key": "flight-indicative-window",
+      "service_name": "Daytime and evening flights (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:30",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no airline, flight number, terminal or live schedule is stored. Treat the ~2-hour interval as a rough guide and confirm actual flights, baggage and fares with airlines or an approved booking channel.",
+      "source_url": "https://en.wikipedia.org/wiki/Goa",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Rameshwaram",
+      "to": "Kanyakumari",
+      "mode": "BUS",
+      "pattern_key": "bus-indicative-window",
+      "service_name": "Day and overnight intercity buses (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "23:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no operator or live timetable is stored. Day and overnight buses run at corridor-dependent intervals, so treat the ~2-hour cadence as a rough guide and confirm boarding points, availability and fares locally.",
+      "source_url": "https://en.wikipedia.org/wiki/Kanyakumari",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Kanyakumari",
+      "to": "Rameshwaram",
+      "mode": "BUS",
+      "pattern_key": "bus-indicative-window",
+      "service_name": "Day and overnight intercity buses (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "23:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no operator or live timetable is stored. Day and overnight buses run at corridor-dependent intervals, so treat the ~2-hour cadence as a rough guide and confirm boarding points, availability and fares locally.",
+      "source_url": "https://en.wikipedia.org/wiki/Kanyakumari",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Hyderabad",
+      "to": "Hampi",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Hampi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Hampi",
+      "to": "Hyderabad",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Hampi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Hyderabad",
+      "to": "Hampi",
+      "mode": "BUS",
+      "pattern_key": "bus-indicative-window",
+      "service_name": "Day and overnight intercity buses (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "23:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no operator or live timetable is stored. Day and overnight buses run at corridor-dependent intervals, so treat the ~2-hour cadence as a rough guide and confirm boarding points, availability and fares locally.",
+      "source_url": "https://en.wikipedia.org/wiki/Hampi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Hampi",
+      "to": "Hyderabad",
+      "mode": "BUS",
+      "pattern_key": "bus-indicative-window",
+      "service_name": "Day and overnight intercity buses (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "23:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no operator or live timetable is stored. Day and overnight buses run at corridor-dependent intervals, so treat the ~2-hour cadence as a rough guide and confirm boarding points, availability and fares locally.",
+      "source_url": "https://en.wikipedia.org/wiki/Hampi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Goa",
+      "to": "Hampi",
+      "mode": "BUS",
+      "pattern_key": "bus-indicative-window",
+      "service_name": "Day and overnight intercity buses (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "23:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no operator or live timetable is stored. Day and overnight buses run at corridor-dependent intervals, so treat the ~2-hour cadence as a rough guide and confirm boarding points, availability and fares locally.",
+      "source_url": "https://en.wikipedia.org/wiki/Hampi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Hampi",
+      "to": "Goa",
+      "mode": "BUS",
+      "pattern_key": "bus-indicative-window",
+      "service_name": "Day and overnight intercity buses (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "23:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no operator or live timetable is stored. Day and overnight buses run at corridor-dependent intervals, so treat the ~2-hour cadence as a rough guide and confirm boarding points, availability and fares locally.",
+      "source_url": "https://en.wikipedia.org/wiki/Hampi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Thanjavur",
+      "to": "Karaikudi",
+      "mode": "BUS",
+      "pattern_key": "bus-indicative-window",
+      "service_name": "Day and overnight intercity buses (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "23:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no operator or live timetable is stored. Day and overnight buses run at corridor-dependent intervals, so treat the ~2-hour cadence as a rough guide and confirm boarding points, availability and fares locally.",
+      "source_url": "https://en.wikipedia.org/wiki/Karaikudi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Karaikudi",
+      "to": "Thanjavur",
+      "mode": "BUS",
+      "pattern_key": "bus-indicative-window",
+      "service_name": "Day and overnight intercity buses (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "23:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no operator or live timetable is stored. Day and overnight buses run at corridor-dependent intervals, so treat the ~2-hour cadence as a rough guide and confirm boarding points, availability and fares locally.",
+      "source_url": "https://en.wikipedia.org/wiki/Karaikudi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Chennai",
+      "to": "Karaikudi",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Karaikudi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Karaikudi",
+      "to": "Chennai",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Karaikudi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Chennai",
+      "to": "Karaikudi",
+      "mode": "BUS",
+      "pattern_key": "bus-indicative-window",
+      "service_name": "Day and overnight intercity buses (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "23:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no operator or live timetable is stored. Day and overnight buses run at corridor-dependent intervals, so treat the ~2-hour cadence as a rough guide and confirm boarding points, availability and fares locally.",
+      "source_url": "https://en.wikipedia.org/wiki/Karaikudi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Karaikudi",
+      "to": "Chennai",
+      "mode": "BUS",
+      "pattern_key": "bus-indicative-window",
+      "service_name": "Day and overnight intercity buses (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "23:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no operator or live timetable is stored. Day and overnight buses run at corridor-dependent intervals, so treat the ~2-hour cadence as a rough guide and confirm boarding points, availability and fares locally.",
+      "source_url": "https://en.wikipedia.org/wiki/Karaikudi",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Agra",
+      "to": "Orchha",
+      "mode": "BUS",
+      "pattern_key": "bus-indicative-window",
+      "service_name": "Day and overnight intercity buses (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "23:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no operator or live timetable is stored. Day and overnight buses run at corridor-dependent intervals, so treat the ~2-hour cadence as a rough guide and confirm boarding points, availability and fares locally.",
+      "source_url": "https://en.wikipedia.org/wiki/Orchha",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Orchha",
+      "to": "Agra",
+      "mode": "BUS",
+      "pattern_key": "bus-indicative-window",
+      "service_name": "Day and overnight intercity buses (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "23:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no operator or live timetable is stored. Day and overnight buses run at corridor-dependent intervals, so treat the ~2-hour cadence as a rough guide and confirm boarding points, availability and fares locally.",
+      "source_url": "https://en.wikipedia.org/wiki/Orchha",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Delhi",
+      "to": "Orchha",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Orchha",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Orchha",
+      "to": "Delhi",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Orchha",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Jaipur",
+      "to": "Orchha",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Orchha",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Orchha",
+      "to": "Jaipur",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Orchha",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Jaipur",
+      "to": "Orchha",
+      "mode": "BUS",
+      "pattern_key": "bus-indicative-window",
+      "service_name": "Day and overnight intercity buses (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "23:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no operator or live timetable is stored. Day and overnight buses run at corridor-dependent intervals, so treat the ~2-hour cadence as a rough guide and confirm boarding points, availability and fares locally.",
+      "source_url": "https://en.wikipedia.org/wiki/Orchha",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Orchha",
+      "to": "Jaipur",
+      "mode": "BUS",
+      "pattern_key": "bus-indicative-window",
+      "service_name": "Day and overnight intercity buses (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "23:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no operator or live timetable is stored. Day and overnight buses run at corridor-dependent intervals, so treat the ~2-hour cadence as a rough guide and confirm boarding points, availability and fares locally.",
+      "source_url": "https://en.wikipedia.org/wiki/Orchha",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Chennai",
+      "to": "Bhubaneswar",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Bhubaneswar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Bhubaneswar",
+      "to": "Chennai",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Bhubaneswar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Hyderabad",
+      "to": "Bhubaneswar",
+      "mode": "FLIGHT",
+      "pattern_key": "flight-indicative-window",
+      "service_name": "Daytime and evening flights (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:30",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no airline, flight number, terminal or live schedule is stored. Treat the ~2-hour interval as a rough guide and confirm actual flights, baggage and fares with airlines or an approved booking channel.",
+      "source_url": "https://en.wikipedia.org/wiki/Bhubaneswar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Bhubaneswar",
+      "to": "Hyderabad",
+      "mode": "FLIGHT",
+      "pattern_key": "flight-indicative-window",
+      "service_name": "Daytime and evening flights (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:30",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no airline, flight number, terminal or live schedule is stored. Treat the ~2-hour interval as a rough guide and confirm actual flights, baggage and fares with airlines or an approved booking channel.",
+      "source_url": "https://en.wikipedia.org/wiki/Bhubaneswar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Delhi",
+      "to": "Bhubaneswar",
+      "mode": "FLIGHT",
+      "pattern_key": "flight-indicative-window",
+      "service_name": "Daytime and evening flights (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:30",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no airline, flight number, terminal or live schedule is stored. Treat the ~2-hour interval as a rough guide and confirm actual flights, baggage and fares with airlines or an approved booking channel.",
+      "source_url": "https://en.wikipedia.org/wiki/Bhubaneswar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Bhubaneswar",
+      "to": "Delhi",
+      "mode": "FLIGHT",
+      "pattern_key": "flight-indicative-window",
+      "service_name": "Daytime and evening flights (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:30",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no airline, flight number, terminal or live schedule is stored. Treat the ~2-hour interval as a rough guide and confirm actual flights, baggage and fares with airlines or an approved booking channel.",
+      "source_url": "https://en.wikipedia.org/wiki/Bhubaneswar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Delhi",
+      "to": "Bhubaneswar",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Bhubaneswar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Bhubaneswar",
+      "to": "Delhi",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Bhubaneswar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Mumbai",
+      "to": "Bhubaneswar",
+      "mode": "FLIGHT",
+      "pattern_key": "flight-indicative-window",
+      "service_name": "Daytime and evening flights (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:30",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no airline, flight number, terminal or live schedule is stored. Treat the ~2-hour interval as a rough guide and confirm actual flights, baggage and fares with airlines or an approved booking channel.",
+      "source_url": "https://en.wikipedia.org/wiki/Bhubaneswar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Bhubaneswar",
+      "to": "Mumbai",
+      "mode": "FLIGHT",
+      "pattern_key": "flight-indicative-window",
+      "service_name": "Daytime and evening flights (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:30",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no airline, flight number, terminal or live schedule is stored. Treat the ~2-hour interval as a rough guide and confirm actual flights, baggage and fares with airlines or an approved booking channel.",
+      "source_url": "https://en.wikipedia.org/wiki/Bhubaneswar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Mumbai",
+      "to": "Bhubaneswar",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Bhubaneswar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Bhubaneswar",
+      "to": "Mumbai",
+      "mode": "TRAIN",
+      "pattern_key": "train-indicative-window",
+      "service_name": "Day and overnight rail services (indicative)",
+      "frequency_minutes": 180,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:00",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no train number or timetable is stored. Rail services can run at varying intervals, so treat the ~3-hour cadence as a rough planning guide and verify days, classes and timings on IRCTC or official railway channels.",
+      "source_url": "https://en.wikipedia.org/wiki/Bhubaneswar",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Mumbai",
+      "to": "Guwahati",
+      "mode": "FLIGHT",
+      "pattern_key": "flight-indicative-window",
+      "service_name": "Daytime and evening flights (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:30",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no airline, flight number, terminal or live schedule is stored. Treat the ~2-hour interval as a rough guide and confirm actual flights, baggage and fares with airlines or an approved booking channel.",
+      "source_url": "https://en.wikipedia.org/wiki/Guwahati",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Guwahati",
+      "to": "Mumbai",
+      "mode": "FLIGHT",
+      "pattern_key": "flight-indicative-window",
+      "service_name": "Daytime and evening flights (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:30",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no airline, flight number, terminal or live schedule is stored. Treat the ~2-hour interval as a rough guide and confirm actual flights, baggage and fares with airlines or an approved booking channel.",
+      "source_url": "https://en.wikipedia.org/wiki/Guwahati",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Bengaluru",
+      "to": "Guwahati",
+      "mode": "FLIGHT",
+      "pattern_key": "flight-indicative-window",
+      "service_name": "Daytime and evening flights (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:30",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no airline, flight number, terminal or live schedule is stored. Treat the ~2-hour interval as a rough guide and confirm actual flights, baggage and fares with airlines or an approved booking channel.",
+      "source_url": "https://en.wikipedia.org/wiki/Guwahati",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Guwahati",
+      "to": "Bengaluru",
+      "mode": "FLIGHT",
+      "pattern_key": "flight-indicative-window",
+      "service_name": "Daytime and evening flights (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:30",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no airline, flight number, terminal or live schedule is stored. Treat the ~2-hour interval as a rough guide and confirm actual flights, baggage and fares with airlines or an approved booking channel.",
+      "source_url": "https://en.wikipedia.org/wiki/Guwahati",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Chennai",
+      "to": "Guwahati",
+      "mode": "FLIGHT",
+      "pattern_key": "flight-indicative-window",
+      "service_name": "Daytime and evening flights (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:30",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no airline, flight number, terminal or live schedule is stored. Treat the ~2-hour interval as a rough guide and confirm actual flights, baggage and fares with airlines or an approved booking channel.",
+      "source_url": "https://en.wikipedia.org/wiki/Guwahati",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Guwahati",
+      "to": "Chennai",
+      "mode": "FLIGHT",
+      "pattern_key": "flight-indicative-window",
+      "service_name": "Daytime and evening flights (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:30",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no airline, flight number, terminal or live schedule is stored. Treat the ~2-hour interval as a rough guide and confirm actual flights, baggage and fares with airlines or an approved booking channel.",
+      "source_url": "https://en.wikipedia.org/wiki/Guwahati",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Hyderabad",
+      "to": "Guwahati",
+      "mode": "FLIGHT",
+      "pattern_key": "flight-indicative-window",
+      "service_name": "Daytime and evening flights (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:30",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no airline, flight number, terminal or live schedule is stored. Treat the ~2-hour interval as a rough guide and confirm actual flights, baggage and fares with airlines or an approved booking channel.",
+      "source_url": "https://en.wikipedia.org/wiki/Guwahati",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "from": "Guwahati",
+      "to": "Hyderabad",
+      "mode": "FLIGHT",
+      "pattern_key": "flight-indicative-window",
+      "service_name": "Daytime and evening flights (indicative)",
+      "frequency_minutes": 120,
+      "departures_per_day": null,
+      "first_departure": "05:30",
+      "last_departure": "22:30",
+      "operating_days": [
+        "daily"
+      ],
+      "notes": "Indicative planning window only: no airline, flight number, terminal or live schedule is stored. Treat the ~2-hour interval as a rough guide and confirm actual flights, baggage and fares with airlines or an approved booking channel.",
+      "source_url": "https://en.wikipedia.org/wiki/Guwahati",
+      "last_verified_at": "2026-12-23"
+    }
+  ],
   "nearby_excursions": [
     {
       "hub_slug": "hyderabad",

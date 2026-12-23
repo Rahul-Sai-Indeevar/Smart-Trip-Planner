@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, time
 
 from planner.domain import TransportMode
 from planner.repository import (
@@ -7,6 +7,7 @@ from planner.repository import (
     build_location_details,
     build_planning_data,
     build_public_trips,
+    build_service_patterns,
 )
 
 
@@ -402,6 +403,59 @@ def test_build_location_cards_picks_primary_image_and_trip_counts():
     assert cards[1].coverage_level == "full"
     assert cards[1].best_season is None
     assert cards[1].last_verified_at is None
+
+
+def test_build_service_patterns_maps_indicative_windows_and_skips_bad_rows():
+    rows = [
+        {
+            "from_city": "Chennai",
+            "to_city": "Rameshwaram",
+            "mode": "train",
+            "pattern_key": "train-indicative-window",
+            "service_name": "Day and overnight rail services (indicative)",
+            "frequency_minutes": "180",
+            "departures_per_day": None,
+            "first_departure": time(5, 30),
+            "last_departure": time(22, 0),
+            "operating_days": ["daily"],
+            "notes": "Indicative planning window only.",
+            "source_url": "https://en.wikipedia.org/wiki/Rameswaram",
+            "last_verified_at": "2026-12-23",
+        },
+        {
+            "from_city": "Chennai",
+            "to_city": "Rameshwaram",
+            "mode": "SPACESHIP",
+            "pattern_key": "bad-mode",
+            "service_name": "Bad",
+            "source_url": "https://example.test/source",
+            "last_verified_at": "2026-12-23",
+        },
+        {
+            "from_city": "Chennai",
+            "to_city": "Rameshwaram",
+            "mode": "BUS",
+            "pattern_key": "missing-source",
+            "service_name": "Bad",
+            "last_verified_at": "2026-12-23",
+        },
+    ]
+
+    patterns = build_service_patterns(rows)
+
+    assert len(patterns) == 1
+    pattern = patterns[0]
+    assert pattern.from_city == "Chennai"
+    assert pattern.to_city == "Rameshwaram"
+    assert pattern.mode is TransportMode.TRAIN
+    assert pattern.pattern_key == "train-indicative-window"
+    assert pattern.frequency_minutes == 180
+    assert pattern.departures_per_day is None
+    assert pattern.first_departure == time(5, 30)
+    assert pattern.last_departure == time(22, 0)
+    assert pattern.operating_days == ("daily",)
+    assert pattern.source_url == "https://en.wikipedia.org/wiki/Rameswaram"
+    assert pattern.last_verified_at == date(2026, 12, 23)
 
 
 def test_missing_location_details_returns_none(monkeypatch):

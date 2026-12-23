@@ -115,6 +115,35 @@ def test_live_catalogue_snapshot_schema_indexes_and_policies():
     assert len(details.nearby_excursions) >= 2
     assert all(excursion.source_url for excursion in details.nearby_excursions)
 
+    patterns = repo.list_service_patterns()
+    assert len(patterns) >= 100
+    assert all(
+        pattern.source_url.startswith("https://")
+        and pattern.last_verified_at is not None
+        and pattern.notes
+        and "Indicative planning window only" in pattern.notes
+        for pattern in patterns
+    )
+    assert any(
+        pattern.from_city == "Bengaluru"
+        and pattern.to_city == "Hampi"
+        and pattern.mode.value == "TRAIN"
+        and pattern.frequency_minutes
+        and pattern.first_departure
+        and pattern.last_departure
+        for pattern in patterns
+    )
+    hampi_patterns = repo.list_service_patterns(
+        from_city="Bengaluru", to_city="Hampi", mode="TRAIN"
+    )
+    assert len(hampi_patterns) >= 1
+    assert all(
+        pattern.from_city == "Bengaluru"
+        and pattern.to_city == "Hampi"
+        and pattern.mode.value == "TRAIN"
+        for pattern in hampi_patterns
+    )
+
     hampi_details = repo.get_location_details("Hampi")
     assert hampi_details is not None
     assert hampi_details.region == "South India"

@@ -9,8 +9,17 @@ import {
 
 import { ModeIcon } from "@/components/mode-icon";
 import { MODE_META } from "@/lib/constants";
-import type { BudgetBreakdown, TripOption } from "@/lib/types";
-import { formatDuration, formatINR, pluralize } from "@/lib/utils";
+import type {
+  BudgetBreakdown,
+  ServicePattern,
+  TripOption,
+} from "@/lib/types";
+import {
+  formatDuration,
+  formatINR,
+  pluralize,
+  safeHttpUrl,
+} from "@/lib/utils";
 
 const BUDGET_ROWS: Array<{
   key: keyof Pick<
@@ -89,6 +98,88 @@ export function BudgetBreakdownCard({
   );
 }
 
+function formatClockTime(value: string | null): string | null {
+  if (!value) return null;
+  const match = /^\d{2}:\d{2}/.exec(value);
+  return match ? match[0] : null;
+}
+
+function ServicePatternDetails({
+  patterns,
+}: {
+  patterns: ServicePattern[];
+}) {
+  return (
+    <details className="group mt-2 rounded-lg border border-line/70 bg-surface-2/35 px-3 py-2">
+      <summary className="cursor-pointer list-none font-mono text-[9px] font-bold uppercase tracking-[0.1em] text-gold marker:hidden">
+        <span className="inline-flex items-center gap-1.5">
+          <Clock className="h-3 w-3" aria-hidden="true" />
+          Indicative service windows ({patterns.length})
+          <span className="text-muted group-open:hidden">+</span>
+          <span className="hidden text-muted group-open:inline">−</span>
+        </span>
+      </summary>
+      <div className="mt-2 space-y-2.5">
+        {patterns.map((pattern) => {
+          const first = formatClockTime(pattern.first_departure);
+          const last = formatClockTime(pattern.last_departure);
+          const sourceUrl = safeHttpUrl(pattern.source_url);
+          return (
+            <div
+              key={pattern.pattern_key}
+              className="border-t border-line/60 pt-2 first:border-t-0 first:pt-0"
+            >
+              <p className="text-[11px] font-semibold text-foreground">
+                {pattern.service_name}
+              </p>
+              <div className="mt-1 flex flex-wrap gap-1.5 font-mono text-[9px] uppercase tracking-[0.06em] text-muted">
+                {first && last ? (
+                  <span className="rounded-full border border-line bg-background/60 px-2 py-0.5">
+                    {first}–{last}
+                  </span>
+                ) : null}
+                {pattern.frequency_minutes ? (
+                  <span className="rounded-full border border-line bg-background/60 px-2 py-0.5">
+                    ~every {formatDuration(pattern.frequency_minutes)}
+                  </span>
+                ) : null}
+                {pattern.departures_per_day ? (
+                  <span className="rounded-full border border-line bg-background/60 px-2 py-0.5">
+                    {pattern.departures_per_day}/day planning cadence
+                  </span>
+                ) : null}
+                {pattern.operating_days.length > 0 ? (
+                  <span className="rounded-full border border-line bg-background/60 px-2 py-0.5">
+                    {pattern.operating_days.join(", ")}
+                  </span>
+                ) : null}
+              </div>
+              {pattern.notes ? (
+                <p className="mt-1.5 text-[10px] leading-relaxed text-muted">
+                  {pattern.notes}
+                </p>
+              ) : null}
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[9px] uppercase tracking-[0.06em] text-muted">
+                <span>Indicative only — confirm before booking</span>
+                {sourceUrl ? (
+                  <a
+                    href={sourceUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-accent underline decoration-dotted underline-offset-2"
+                  >
+                    Source
+                  </a>
+                ) : null}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </details>
+  );
+}
+
 export function RouteLegList({ option }: { option: TripOption }) {
   return (
     <section
@@ -112,37 +203,42 @@ export function RouteLegList({ option }: { option: TripOption }) {
           return (
             <li
               key={`${leg.from}-${leg.to}-${leg.mode}-${index}`}
-              className="flex items-center gap-3 rounded-xl border border-line/70 bg-background/45 px-3 py-2.5"
+              className="rounded-xl border border-line/70 bg-background/45 px-3 py-2.5"
             >
-              <span
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-full"
-                style={{
-                  color: meta.color,
-                  background: `color-mix(in srgb, ${meta.color} 15%, transparent)`,
-                }}
-                title={meta.label}
-              >
-                <ModeIcon mode={leg.mode} className="h-4 w-4" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-bold">
-                  {leg.from}{" "}
-                  <span className="px-0.5 text-muted" aria-hidden="true">
-                    →
-                  </span>{" "}
-                  {leg.to}
-                </p>
-                <p className="mt-0.5 flex flex-wrap items-center gap-x-2 font-mono text-[10px] uppercase tracking-[0.08em] text-muted">
-                  <span style={{ color: meta.color }}>{meta.label}</span>
-                  <span className="inline-flex items-center gap-1">
-                    <Clock className="h-2.5 w-2.5" aria-hidden="true" />
-                    {formatDuration(leg.time_mins)}
-                  </span>
-                </p>
+              <div className="flex items-center gap-3">
+                <span
+                  className="grid h-8 w-8 shrink-0 place-items-center rounded-full"
+                  style={{
+                    color: meta.color,
+                    background: `color-mix(in srgb, ${meta.color} 15%, transparent)`,
+                  }}
+                  title={meta.label}
+                >
+                  <ModeIcon mode={leg.mode} className="h-4 w-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-bold">
+                    {leg.from}{" "}
+                    <span className="px-0.5 text-muted" aria-hidden="true">
+                      →
+                    </span>{" "}
+                    {leg.to}
+                  </p>
+                  <p className="mt-0.5 flex flex-wrap items-center gap-x-2 font-mono text-[10px] uppercase tracking-[0.08em] text-muted">
+                    <span style={{ color: meta.color }}>{meta.label}</span>
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="h-2.5 w-2.5" aria-hidden="true" />
+                      {formatDuration(leg.time_mins)}
+                    </span>
+                  </p>
+                </div>
+                <span className="shrink-0 font-mono text-[11px] font-semibold">
+                  {formatINR(leg.cost)}
+                </span>
               </div>
-              <span className="shrink-0 font-mono text-[11px] font-semibold">
-                {formatINR(leg.cost)}
-              </span>
+              {leg.service_patterns && leg.service_patterns.length > 0 ? (
+                <ServicePatternDetails patterns={leg.service_patterns} />
+              ) : null}
             </li>
           );
         })}

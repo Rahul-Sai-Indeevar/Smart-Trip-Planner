@@ -180,6 +180,38 @@ def run_smoke(
         checks,
     )
 
+    status, _headers, patterns = _request(
+        "GET",
+        f"{api}/service-patterns?from=Bengaluru&to=Hampi&mode=TRAIN",
+        timeout=timeout,
+    )
+    _require(
+        status == 200
+        and isinstance(patterns, list)
+        and len(patterns) >= 1
+        and all(
+            pattern.get("from_city") == "Bengaluru"
+            and pattern.get("to_city") == "Hampi"
+            and pattern.get("mode") == "TRAIN"
+            and pattern.get("service_name")
+            and bool(pattern.get("notes"))
+            and "Indicative planning window only" in pattern.get("notes", "")
+            and str(pattern.get("source_url", "")).startswith("https://")
+            and bool(pattern.get("last_verified_at"))
+            and (
+                pattern.get("frequency_minutes") is not None
+                or pattern.get("departures_per_day") is not None
+                or (
+                    pattern.get("first_departure")
+                    and pattern.get("last_departure")
+                )
+            )
+            for pattern in patterns
+        ),
+        "curated_service_patterns",
+        checks,
+    )
+
     status, _headers, details = _request(
         "GET",
         f"{api}/location-info/Chennai?include_ai=false",
@@ -245,6 +277,33 @@ def run_smoke(
     _require(
         bool(option and option.get("id")),
         "plan_trip_has_recommended_option",
+        checks,
+    )
+    plan_legs = [
+        leg
+        for item in plan.get("options", [])
+        for leg in item.get("travel_route", {}).get("legs", [])
+    ]
+    plan_patterns = [
+        pattern
+        for leg in plan_legs
+        for pattern in leg.get("service_patterns", [])
+    ]
+    _require(
+        bool(plan_patterns)
+        and all(
+            pattern.get("from_city") == leg.get("from")
+            and pattern.get("to_city") == leg.get("to")
+            and pattern.get("mode") == leg.get("mode")
+            and "Indicative planning window only" in pattern.get("notes", "")
+            for leg in plan_legs
+            for pattern in leg.get("service_patterns", [])
+        )
+        and all(
+            isinstance(leg.get("service_patterns", []), list)
+            for leg in plan_legs
+        ),
+        "plan_trip_service_patterns",
         checks,
     )
 

@@ -391,6 +391,29 @@ def test_phase6b_enrichment_populates_curated_depth_with_provenance():
         item["service_notes"] and item["source_url"] for item in enrichment["routes"]
     )
 
+    patterns = enrichment["service_patterns"]
+    assert len(patterns) >= 100
+    pattern_directions = {
+        (item["from"], item["to"], item["mode"]) for item in patterns
+    }
+    assert pattern_directions <= route_directions
+    assert all(item["mode"] != "ROAD" for item in patterns)
+    assert all(item["notes"] for item in patterns)
+    assert all(
+        "Indicative planning window only" in item["notes"] for item in patterns
+    )
+    assert all(
+        item.get("frequency_minutes") is not None
+        and item.get("first_departure")
+        and item.get("last_departure")
+        for item in patterns
+    )
+    assert all(
+        "flight number" in item["notes"] or "train number" in item["notes"]
+        or "operator" in item["notes"]
+        for item in patterns
+    )
+
     hubs = {item["hub_slug"] for item in enrichment["nearby_excursions"]}
     assert hubs == {location["slug"] for location in LOCATIONS}
     assert len(enrichment["nearby_excursions"]) >= 40
@@ -401,7 +424,13 @@ def test_phase6b_enrichment_populates_curated_depth_with_provenance():
         assert item["last_verified_at"] == enrichment["verified_at"]
         assert item["slug"] not in {location["slug"] for location in LOCATIONS}
 
-    for section in ("hotels", "activities", "routes", "nearby_excursions"):
+    for section in (
+        "hotels",
+        "activities",
+        "routes",
+        "service_patterns",
+        "nearby_excursions",
+    ):
         for item in enrichment[section]:
             assert item["source_url"].startswith("https://")
             assert item["last_verified_at"] == enrichment["verified_at"]
