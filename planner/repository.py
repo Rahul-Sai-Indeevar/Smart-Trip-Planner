@@ -182,6 +182,13 @@ def build_location_details(
         price_checked_at=_as_date(location_row.get("price_checked_at")),
         images=tuple(_image_from_row(row) for row in image_rows),
         public_trips=tuple(build_public_trips(trip_rows, stop_rows)),
+        region=_as_optional_str(location_row.get("region")),
+        themes=_as_tags(location_row.get("themes")),
+        coverage_level=_as_optional_str(location_row.get("coverage_level")) or "full",
+        best_season=_as_optional_str(location_row.get("best_season")),
+        ideal_days=_as_int(location_row.get("ideal_days")),
+        budget_tier=_as_optional_str(location_row.get("budget_tier")),
+        last_verified_at=_as_date(location_row.get("last_verified_at")),
     )
 
 
@@ -223,6 +230,13 @@ def build_location_cards(
                 price_checked_at=_as_date(row.get("price_checked_at")),
                 primary_image=primary,
                 public_trip_count=trip_counts.get(location_id, 0),
+                region=_as_optional_str(row.get("region")),
+                themes=_as_tags(row.get("themes")),
+                coverage_level=_as_optional_str(row.get("coverage_level")) or "full",
+                best_season=_as_optional_str(row.get("best_season")),
+                ideal_days=_as_int(row.get("ideal_days")),
+                budget_tier=_as_optional_str(row.get("budget_tier")),
+                last_verified_at=_as_date(row.get("last_verified_at")),
             )
         )
     return cards
@@ -384,8 +398,9 @@ class PostgresPlanningRepository:
         with self._connect() as connection:
             location_rows = connection.execute(
                 """
-                select id, name, slug, state, lat, lon, description,
-                       currency, price_checked_at
+                select id, name, slug, state, region, themes, coverage_level,
+                       best_season, ideal_days, budget_tier, last_verified_at,
+                       lat, lon, description, currency, price_checked_at
                 from public.locations
                 order by name
                 """
@@ -416,8 +431,10 @@ class PostgresPlanningRepository:
         with self._connect() as connection:
             location_row = connection.execute(
                 """
-                select id, name, slug, state, lat, lon, description,
-                       source_url, currency, price_checked_at
+                select id, name, slug, state, region, themes, coverage_level,
+                       best_season, ideal_days, budget_tier, last_verified_at,
+                       lat, lon, description, source_url, currency,
+                       price_checked_at
                 from public.locations
                 where lower(name) = lower(%s)
                 limit 1

@@ -176,6 +176,13 @@ class LocationCardOut(BaseModel):
     price_checked_at: date | None = None
     primary_image: LocationImageOut | None = None
     public_trip_count: int = 0
+    region: str | None = None
+    themes: list[str] = Field(default_factory=list)
+    coverage_level: str = "full"
+    best_season: str | None = None
+    ideal_days: int | None = None
+    budget_tier: str | None = None
+    last_verified_at: date | None = None
 
 
 class LocationInfoResponse(BaseModel):
@@ -185,6 +192,13 @@ class LocationInfoResponse(BaseModel):
     source_url: str | None = None
     currency: str
     price_checked_at: date | None = None
+    region: str | None = None
+    themes: list[str] = Field(default_factory=list)
+    coverage_level: str = "full"
+    best_season: str | None = None
+    ideal_days: int | None = None
+    budget_tier: str | None = None
+    last_verified_at: date | None = None
     images: list[LocationImageOut] = Field(default_factory=list)
     image_url: str | None = None
     ai_pitch: str | None = None

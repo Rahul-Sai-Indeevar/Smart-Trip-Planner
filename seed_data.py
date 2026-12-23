@@ -8,8 +8,10 @@ categories rather than specific bookable properties.
 from __future__ import annotations
 
 import json
+import math
 import re
 from collections import deque
+from datetime import date, time
 from pathlib import Path
 from typing import Any
 
@@ -18,10 +20,29 @@ from planner.domain import Activity, Hotel, Location, PlanningData, TravelEdge, 
 from planner.schemas import URL_SAFE_SLUG_PATTERN
 
 URL_SAFE_SLUG_RE = re.compile(URL_SAFE_SLUG_PATTERN)
-
 ALLOWED_PREFERENCES = ("any", "adventure", "scenery", "historical", "relaxation", "food")
 ALLOWED_MODES = tuple(mode.value for mode in TransportMode)
 SEED_IMAGES_PATH = Path(__file__).resolve().parent / "supabase" / "seed" / "location_images.json"
+ENRICHMENT_PATH = (
+    Path(__file__).resolve().parent / "supabase" / "seed" / "catalogue_enrichment.json"
+)
+
+ALLOWED_REGIONS = (
+    "North India",
+    "West India",
+    "South India",
+    "East India",
+    "Central India",
+    "Northeast India",
+    "Islands",
+)
+COVERAGE_LEVELS = ("full", "standard", "basic")
+BUDGET_TIERS = ("budget", "midrange", "premium")
+WEEKDAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+SERVICE_DAYS = ("daily", *WEEKDAYS)
+THEME_TOKEN_RE = re.compile(r"^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$")
+DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+CLOCK_TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 LOCATIONS: list[dict[str, Any]] = [
     {
@@ -671,6 +692,510 @@ def load_seed_images(path: Path = SEED_IMAGES_PATH) -> list[dict[str, Any]]:
     return images
 
 
+def load_catalogue_enrichment(path: Path = ENRICHMENT_PATH) -> dict[str, Any]:
+    """Load the curated Phase 6 enrichment layer (metadata/patterns/provenance)."""
+    with path.open(encoding="utf-8") as handle:
+        payload = json.load(handle)
+    if not isinstance(payload, dict):
+        raise ValueError("catalogue_enrichment.json must contain a JSON object")
+    return payload
+
+
+def parse_clock_time(value: Any, label: str = "Time") -> time:
+    """Parse a curated 24-hour HH:MM value for a service pattern."""
+    if not isinstance(value, str) or not CLOCK_TIME_RE.fullmatch(value):
+        raise ValueError(f"{label} must use 24-hour HH:MM format")
+    return time.fromisoformat(value)
+
+
+def _require_text(value: Any, label: str, *, min_length: int = 1, max_length: int = 500) -> str:
+    if not isinstance(value, str) or len(value.strip()) < min_length or len(value) > max_length:
+        raise ValueError(
+            f"{label} must be text between {min_length} and {max_length} characters"
+        )
+    return value
+
+
+def _validate_source_url(value: Any, label: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{label} needs source_url provenance")
+    url = value.strip()
+    if (
+        url != value
+        or len(url) > 500
+        or not url.lower().startswith(("http://", "https://"))
+        or any(character.isspace() for character in url)
+    ):
+        raise ValueError(f"{label} has an invalid source_url")
+    return url
+
+
+def _parse_verified_date(value: Any, label: str) -> date:
+    if not isinstance(value, str) or not DATE_RE.fullmatch(value):
+        raise ValueError(f"{label} needs an ISO last_verified_at date")
+    try:
+        return date.fromisoformat(value)
+    except ValueError as exc:
+        raise ValueError(f"{label} has an invalid last_verified_at date") from exc
+
+
+def _validate_token_list(
+    value: Any,
+    label: str,
+    *,
+    allowed: tuple[str, ...] | None = None,
+    max_items: int = 8,
+    required: bool = False,
+) -> tuple[str, ...]:
+    if value is None:
+        if required:
+            raise ValueError(f"{label} is required")
+        return ()
+    if not isinstance(value, list):
+        raise ValueError(f"{label} must be a list")
+    if required and not value:
+        raise ValueError(f"{label} cannot be empty")
+    if len(value) > max_items:
+        raise ValueError(f"{label} can contain at most {max_items} entries")
+    seen: set[str] = set()
+    for item in value:
+        if not isinstance(item, str) or not item:
+            raise ValueError(f"{label} entries must be non-empty text")
+        if allowed is not None:
+            if item not in allowed:
+                raise ValueError(f"{label} contains unsupported value {item!r}")
+        elif len(item) > 30 or not THEME_TOKEN_RE.fullmatch(item):
+            raise ValueError(f"{label} contains an invalid theme token {item!r}")
+        if item in seen:
+            raise ValueError(f"{label} must not contain duplicates")
+        seen.add(item)
+    return tuple(value)
+
+
+def _validate_text_list(
+    value: Any,
+    label: str,
+    *,
+    max_items: int = 20,
+    max_length: int = 60,
+) -> tuple[str, ...]:
+    if value is None:
+        return ()
+    if not isinstance(value, list):
+        raise ValueError(f"{label} must be a list")
+    if len(value) > max_items:
+        raise ValueError(f"{label} can contain at most {max_items} entries")
+    seen: set[str] = set()
+    for item in value:
+        if not isinstance(item, str) or not item.strip() or len(item) > max_length:
+            raise ValueError(f"{label} entries must be text up to {max_length} characters")
+        key = item.casefold()
+        if key in seen:
+            raise ValueError(f"{label} must not contain duplicates")
+        seen.add(key)
+    return tuple(value)
+
+
+def _validate_number(
+    value: Any,
+    label: str,
+    *,
+    minimum: float,
+    maximum: float,
+    exclusive_min: bool = False,
+) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{label} must be a number")
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError(f"{label} must be finite")
+    below_minimum = number <= minimum if exclusive_min else number < minimum
+    if below_minimum or number > maximum:
+        comparator = "greater than" if exclusive_min else "at least"
+        raise ValueError(f"{label} must be {comparator} {minimum} and at most {maximum}")
+    return number
+
+
+def validate_catalogue_enrichment(
+    enrichment: dict[str, Any],
+    *,
+    locations: list[dict[str, Any]] | None = None,
+    routes: list[tuple] | None = None,
+    hotels: list[tuple] | None = None,
+    activities: list[tuple] | None = None,
+) -> None:
+    """Validate curated enrichment against the base catalogue for provenance and references."""
+    locations = LOCATIONS if locations is None else locations
+    routes = ROUTES if routes is None else routes
+    hotels = HOTELS if hotels is None else hotels
+    activities = ACTIVITIES if activities is None else activities
+
+    if not isinstance(enrichment, dict):
+        raise ValueError("Catalogue enrichment must be a JSON object")
+    if enrichment.get("schema_version") != 1:
+        raise ValueError("Catalogue enrichment schema_version must be 1")
+    _require_text(enrichment.get("data_version"), "Catalogue enrichment data_version", max_length=40)
+    _parse_verified_date(enrichment.get("verified_at"), "Catalogue enrichment")
+    provenance_note = enrichment.get("provenance_note")
+    if not isinstance(provenance_note, str) or not 40 <= len(provenance_note.strip()) <= 1000:
+        raise ValueError("Catalogue enrichment needs a provenance_note")
+
+    sections: dict[str, list[Any]] = {}
+    for section in (
+        "locations",
+        "hotels",
+        "activities",
+        "routes",
+        "service_patterns",
+        "nearby_excursions",
+    ):
+        raw = enrichment.get(section, [])
+        if not isinstance(raw, list):
+            raise ValueError(f"Catalogue enrichment {section} must be a list")
+        sections[section] = raw
+
+    location_by_slug = {str(item["slug"]): item for item in locations}
+    location_slugs = set(location_by_slug)
+    location_names = {str(item["name"]) for item in locations}
+
+    profiles_by_slug: dict[str, dict[str, Any]] = {}
+    nearest_hubs: dict[str, str] = {}
+    for entry in sections["locations"]:
+        if not isinstance(entry, dict):
+            raise ValueError("Location profiles must be JSON objects")
+        slug = entry.get("slug")
+        if not isinstance(slug, str) or slug not in location_by_slug:
+            raise ValueError(f"Location profile references unknown slug {slug!r}")
+        if slug in profiles_by_slug:
+            raise ValueError(f"Duplicate location profile for {slug}")
+        label = f"Location profile {slug}"
+        region = entry.get("region")
+        if region not in ALLOWED_REGIONS:
+            raise ValueError(f"{label} has unsupported region {region!r}")
+        _validate_token_list(
+            entry.get("themes"),
+            f"{label} themes",
+            required=True,
+            max_items=8,
+        )
+        coverage_level = entry.get("coverage_level", "full")
+        if coverage_level not in COVERAGE_LEVELS:
+            raise ValueError(f"{label} has unsupported coverage_level {coverage_level!r}")
+        _parse_verified_date(entry.get("last_verified_at"), label)
+        best_season = entry.get("best_season")
+        if best_season is not None:
+            _require_text(best_season, f"{label} best_season", max_length=80)
+        ideal_days = entry.get("ideal_days")
+        if ideal_days is not None and (
+            isinstance(ideal_days, bool)
+            or not isinstance(ideal_days, int)
+            or not 1 <= ideal_days <= 60
+        ):
+            raise ValueError(f"{label} ideal_days must be an integer between 1 and 60")
+        budget_tier = entry.get("budget_tier")
+        if budget_tier is not None and budget_tier not in BUDGET_TIERS:
+            raise ValueError(f"{label} has unsupported budget_tier {budget_tier!r}")
+        if coverage_level == "full" and (
+            best_season is None or ideal_days is None or budget_tier is None
+        ):
+            raise ValueError(
+                f"{label} needs best_season, ideal_days and budget_tier for full coverage"
+            )
+        nearest_hub_slug = entry.get("nearest_hub_slug")
+        if nearest_hub_slug is not None:
+            if (
+                not isinstance(nearest_hub_slug, str)
+                or nearest_hub_slug not in location_slugs
+                or nearest_hub_slug == slug
+            ):
+                raise ValueError(f"{label} has an invalid nearest_hub_slug {nearest_hub_slug!r}")
+            nearest_hubs[slug] = nearest_hub_slug
+        profiles_by_slug[slug] = entry
+
+    missing_profiles = sorted(location_slugs - set(profiles_by_slug))
+    if missing_profiles:
+        raise ValueError(f"Catalogue enrichment is missing location profiles for {missing_profiles}")
+    for start in location_slugs:
+        trail: set[str] = set()
+        current: str | None = start
+        while current is not None:
+            if current in trail:
+                raise ValueError("Location nearest_hub_slug references form a cycle")
+            trail.add(current)
+            current = nearest_hubs.get(current)
+
+    hotel_keys = {(str(city), str(name)) for city, name, _type, _cost in hotels}
+    seen_hotel_details: set[tuple[str, str]] = set()
+    for entry in sections["hotels"]:
+        if not isinstance(entry, dict):
+            raise ValueError("Hotel details must be JSON objects")
+        location_slug = entry.get("location_slug")
+        if not isinstance(location_slug, str) or location_slug not in location_by_slug:
+            raise ValueError(f"Hotel detail references unknown location slug {location_slug!r}")
+        city = str(location_by_slug[location_slug]["name"])
+        hotel_name = entry.get("hotel_name")
+        if not isinstance(hotel_name, str) or (city, hotel_name) not in hotel_keys:
+            raise ValueError(
+                f"Hotel detail references unknown hotel {hotel_name!r} in {location_slug}"
+            )
+        key = (city, hotel_name)
+        if key in seen_hotel_details:
+            raise ValueError(f"Duplicate hotel detail for {hotel_name} in {location_slug}")
+        seen_hotel_details.add(key)
+        label = f"Hotel detail {hotel_name} ({location_slug})"
+        _validate_source_url(entry.get("source_url"), label)
+        _parse_verified_date(entry.get("last_verified_at"), label)
+        area = entry.get("area")
+        if area is not None:
+            _require_text(area, f"{label} area", max_length=100)
+        amenities = _validate_text_list(
+            entry.get("amenities", []),
+            f"{label} amenities",
+            max_items=20,
+            max_length=60,
+        )
+        booking_note = entry.get("booking_note")
+        if booking_note is not None:
+            _require_text(booking_note, f"{label} booking_note", max_length=500)
+        if area is None and not amenities and booking_note is None:
+            raise ValueError(f"{label} needs at least one detail field")
+
+    activity_keys = {(str(city), str(name)) for city, name, _cost, _tags, _duration in activities}
+    seen_activity_details: set[tuple[str, str]] = set()
+    for entry in sections["activities"]:
+        if not isinstance(entry, dict):
+            raise ValueError("Activity details must be JSON objects")
+        location_slug = entry.get("location_slug")
+        if not isinstance(location_slug, str) or location_slug not in location_by_slug:
+            raise ValueError(
+                f"Activity detail references unknown location slug {location_slug!r}"
+            )
+        city = str(location_by_slug[location_slug]["name"])
+        activity_name = entry.get("activity_name")
+        if not isinstance(activity_name, str) or (city, activity_name) not in activity_keys:
+            raise ValueError(
+                f"Activity detail references unknown activity {activity_name!r} in {location_slug}"
+            )
+        key = (city, activity_name)
+        if key in seen_activity_details:
+            raise ValueError(
+                f"Duplicate activity detail for {activity_name} in {location_slug}"
+            )
+        seen_activity_details.add(key)
+        label = f"Activity detail {activity_name} ({location_slug})"
+        _validate_source_url(entry.get("source_url"), label)
+        _parse_verified_date(entry.get("last_verified_at"), label)
+        description = entry.get("description")
+        if description is not None:
+            _require_text(description, f"{label} description", min_length=20, max_length=1200)
+        category = entry.get("category")
+        if category is not None:
+            if (
+                not isinstance(category, str)
+                or len(category) > 40
+                or not THEME_TOKEN_RE.fullmatch(category)
+            ):
+                raise ValueError(f"{label} category must be a lowercase hyphenated token")
+        opening_hours = entry.get("opening_hours")
+        if opening_hours is not None:
+            _require_text(opening_hours, f"{label} opening_hours", max_length=120)
+        closed_days = _validate_token_list(
+            entry.get("closed_days", []),
+            f"{label} closed_days",
+            allowed=WEEKDAYS,
+            max_items=7,
+        )
+        booking_note = entry.get("booking_note")
+        if booking_note is not None:
+            _require_text(booking_note, f"{label} booking_note", max_length=500)
+        if (
+            description is None
+            and category is None
+            and opening_hours is None
+            and not closed_days
+            and booking_note is None
+        ):
+            raise ValueError(f"{label} needs at least one detail field")
+
+    route_pairs = {
+        (min(str(from_city), str(to_city)), max(str(from_city), str(to_city)), str(mode))
+        for from_city, to_city, mode, _cost, _time_mins in routes
+    }
+    seen_route_details: set[tuple[str, str, str]] = set()
+    for entry in sections["routes"]:
+        if not isinstance(entry, dict):
+            raise ValueError("Route details must be JSON objects")
+        from_city = entry.get("from")
+        to_city = entry.get("to")
+        mode = entry.get("mode")
+        if (
+            not isinstance(from_city, str)
+            or not isinstance(to_city, str)
+            or from_city not in location_names
+            or to_city not in location_names
+        ):
+            raise ValueError(f"Route detail references unknown city: {from_city!r} -> {to_city!r}")
+        if from_city == to_city:
+            raise ValueError("Route detail cannot start and end at the same city")
+        if mode not in ALLOWED_MODES:
+            raise ValueError(f"Route detail has unsupported mode {mode!r}")
+        if (min(from_city, to_city), max(from_city, to_city), str(mode)) not in route_pairs:
+            raise ValueError(f"Route detail references unknown route {from_city} -> {to_city} ({mode})")
+        key = (from_city, to_city, str(mode))
+        if key in seen_route_details:
+            raise ValueError(f"Duplicate route detail for {key}")
+        seen_route_details.add(key)
+        label = f"Route detail {from_city} -> {to_city} ({mode})"
+        _validate_source_url(entry.get("source_url"), label)
+        _parse_verified_date(entry.get("last_verified_at"), label)
+        _require_text(entry.get("service_notes"), f"{label} service_notes", max_length=500)
+
+    seen_patterns: set[tuple[str, str, str, str]] = set()
+    for index, entry in enumerate(sections["service_patterns"], start=1):
+        if not isinstance(entry, dict):
+            raise ValueError("Service patterns must be JSON objects")
+        from_city = entry.get("from")
+        to_city = entry.get("to")
+        mode = entry.get("mode")
+        label = f"Service pattern {index}"
+        if (
+            not isinstance(from_city, str)
+            or not isinstance(to_city, str)
+            or from_city not in location_names
+            or to_city not in location_names
+        ):
+            raise ValueError(f"{label} references unknown city: {from_city!r} -> {to_city!r}")
+        if from_city == to_city:
+            raise ValueError(f"{label} cannot start and end at the same city")
+        if mode not in ALLOWED_MODES:
+            raise ValueError(f"{label} has unsupported mode {mode!r}")
+        if (min(from_city, to_city), max(from_city, to_city), str(mode)) not in route_pairs:
+            raise ValueError(
+                f"{label} references unknown route {from_city} -> {to_city} ({mode})"
+            )
+        pattern_key = entry.get("pattern_key")
+        if (
+            not isinstance(pattern_key, str)
+            or len(pattern_key) > 60
+            or not URL_SAFE_SLUG_RE.fullmatch(pattern_key)
+        ):
+            raise ValueError(f"{label} needs a URL-safe pattern_key (max 60 characters)")
+        pattern_identity = (from_city, to_city, str(mode), pattern_key)
+        if pattern_identity in seen_patterns:
+            raise ValueError(f"Duplicate service pattern {pattern_key} for route {from_city} -> {to_city}")
+        seen_patterns.add(pattern_identity)
+        label = f"Service pattern {pattern_key} ({from_city} -> {to_city})"
+        _require_text(entry.get("service_name"), f"{label} service_name", max_length=120)
+
+        frequency_minutes = entry.get("frequency_minutes")
+        if frequency_minutes is not None and (
+            isinstance(frequency_minutes, bool)
+            or not isinstance(frequency_minutes, int)
+            or not 1 <= frequency_minutes <= 10080
+        ):
+            raise ValueError(f"{label} frequency_minutes must be an integer between 1 and 10080")
+        departures_per_day = entry.get("departures_per_day")
+        if departures_per_day is not None and (
+            isinstance(departures_per_day, bool)
+            or not isinstance(departures_per_day, int)
+            or not 1 <= departures_per_day <= 200
+        ):
+            raise ValueError(f"{label} departures_per_day must be an integer between 1 and 200")
+        first_departure = entry.get("first_departure")
+        last_departure = entry.get("last_departure")
+        if (first_departure is None) != (last_departure is None):
+            raise ValueError(f"{label} must provide both first_departure and last_departure or neither")
+        if first_departure is not None:
+            parse_clock_time(first_departure, f"{label} first_departure")
+            parse_clock_time(last_departure, f"{label} last_departure")
+        if (
+            frequency_minutes is None
+            and departures_per_day is None
+            and first_departure is None
+            and last_departure is None
+        ):
+            raise ValueError(f"{label} needs at least one schedule indicator")
+        operating_days = _validate_token_list(
+            entry.get("operating_days", ["daily"]),
+            f"{label} operating_days",
+            allowed=SERVICE_DAYS,
+            max_items=7,
+            required=True,
+        )
+        if "daily" in operating_days and len(operating_days) > 1:
+            raise ValueError(f"{label} operating_days cannot combine daily with weekdays")
+        notes = entry.get("notes")
+        if notes is not None:
+            _require_text(notes, f"{label} notes", max_length=500)
+        _validate_source_url(entry.get("source_url"), label)
+        _parse_verified_date(entry.get("last_verified_at"), label)
+
+    seen_excursion_slugs: set[str] = set()
+    for index, entry in enumerate(sections["nearby_excursions"], start=1):
+        if not isinstance(entry, dict):
+            raise ValueError("Nearby excursions must be JSON objects")
+        hub_slug = entry.get("hub_slug")
+        label = f"Nearby excursion {index}"
+        if not isinstance(hub_slug, str) or hub_slug not in location_slugs:
+            raise ValueError(f"{label} references unknown hub_slug {hub_slug!r}")
+        slug = entry.get("slug")
+        if (
+            not isinstance(slug, str)
+            or len(slug) > 80
+            or not URL_SAFE_SLUG_RE.fullmatch(slug)
+        ):
+            raise ValueError(f"{label} needs a URL-safe slug (max 80 characters)")
+        label = f"Nearby excursion {slug}"
+        if slug in seen_excursion_slugs:
+            raise ValueError(f"Duplicate nearby excursion slug {slug}")
+        if slug in location_slugs:
+            raise ValueError(f"{label} slug must not duplicate a location slug")
+        seen_excursion_slugs.add(slug)
+        _require_text(entry.get("name"), f"{label} name", max_length=120)
+        description = entry.get("description")
+        if description is not None:
+            _require_text(description, f"{label} description", min_length=20, max_length=1200)
+        themes = _validate_token_list(
+            entry.get("themes", []),
+            f"{label} themes",
+            required=False,
+            max_items=8,
+        )
+        distance_km = entry.get("distance_km")
+        if distance_km is not None:
+            _validate_number(distance_km, f"{label} distance_km", minimum=0, maximum=5000)
+        travel_time_mins = entry.get("travel_time_mins")
+        if travel_time_mins is not None and (
+            isinstance(travel_time_mins, bool)
+            or not isinstance(travel_time_mins, int)
+            or not 1 <= travel_time_mins <= 10080
+        ):
+            raise ValueError(f"{label} travel_time_mins must be an integer between 1 and 10080")
+        ideal_duration_hours = entry.get("ideal_duration_hours")
+        if ideal_duration_hours is not None:
+            _validate_number(
+                ideal_duration_hours,
+                f"{label} ideal_duration_hours",
+                minimum=0,
+                maximum=168,
+                exclusive_min=True,
+            )
+        best_season = entry.get("best_season")
+        if best_season is not None:
+            _require_text(best_season, f"{label} best_season", max_length=80)
+        _validate_source_url(entry.get("source_url"), label)
+        _parse_verified_date(entry.get("last_verified_at"), label)
+        if (
+            description is None
+            and not themes
+            and distance_km is None
+            and travel_time_mins is None
+            and ideal_duration_hours is None
+            and best_season is None
+        ):
+            raise ValueError(f"{label} needs at least one detail field")
+
+
 def validate_catalogue_data(
     locations: list[dict[str, Any]] | None = None,
     routes: list[tuple] | None = None,
@@ -678,14 +1203,16 @@ def validate_catalogue_data(
     activities: list[tuple] | None = None,
     public_trips: list[dict[str, Any]] | None = None,
     images: list[dict[str, Any]] | None = None,
+    enrichment: dict[str, Any] | None = None,
 ) -> None:
-    """Raise ValueError if the seed catalogue breaks a Phase 2 quality rule."""
+    """Raise ValueError if the seed catalogue breaks a Phase 2/6A quality rule."""
     locations = LOCATIONS if locations is None else locations
     routes = ROUTES if routes is None else routes
     hotels = HOTELS if hotels is None else hotels
     activities = ACTIVITIES if activities is None else activities
     public_trips = PUBLIC_TRIPS if public_trips is None else public_trips
     images = load_seed_images() if images is None else images
+    enrichment = load_catalogue_enrichment() if enrichment is None else enrichment
 
     names = [location["name"] for location in locations]
     slugs = [location["slug"] for location in locations]
@@ -822,6 +1349,14 @@ def validate_catalogue_data(
             # Stops only need a path in the graph, not a single direct edge.
             if not _has_path(adjacency, from_city, to_city):
                 raise ValueError(f"Public trip {slug} has disconnected stops {from_city}->{to_city}")
+
+    validate_catalogue_enrichment(
+        enrichment,
+        locations=locations,
+        routes=routes,
+        hotels=hotels,
+        activities=activities,
+    )
 
 
 def _has_path(adjacency: dict[str, set[str]], start: str, goal: str) -> bool:

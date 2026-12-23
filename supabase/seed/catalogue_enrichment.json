@@ -1,0 +1,213 @@
+{
+  "schema_version": 1,
+  "data_version": "2026-12-23.1",
+  "verified_at": "2026-12-23",
+  "provenance_note": "Curated planning metadata maintained in-repo. Destination profiles inherit source_url from the base catalogue (Wikipedia) and give editorial planning guidance reviewed on last_verified_at, not live quotes or operator schedules. Entries in hotels, activities, routes, service_patterns and nearby_excursions must include a public source_url and last_verified_at so provenance stays explicit.",
+  "locations": [
+    {
+      "slug": "hyderabad",
+      "region": "South India",
+      "themes": ["heritage", "food", "city"],
+      "coverage_level": "full",
+      "best_season": "October–February",
+      "ideal_days": 2,
+      "budget_tier": "midrange",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "slug": "chennai",
+      "region": "South India",
+      "themes": ["heritage", "food", "city", "coastal"],
+      "coverage_level": "full",
+      "best_season": "November–February",
+      "ideal_days": 3,
+      "budget_tier": "midrange",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "slug": "rameshwaram",
+      "region": "South India",
+      "themes": ["pilgrimage", "coastal", "heritage"],
+      "coverage_level": "full",
+      "best_season": "October–March",
+      "ideal_days": 2,
+      "budget_tier": "budget",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "slug": "madurai",
+      "region": "South India",
+      "themes": ["heritage", "pilgrimage", "food"],
+      "coverage_level": "full",
+      "best_season": "October–March",
+      "ideal_days": 2,
+      "budget_tier": "budget",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "slug": "thanjavur",
+      "region": "South India",
+      "themes": ["heritage", "culture", "food"],
+      "coverage_level": "full",
+      "best_season": "November–February",
+      "ideal_days": 2,
+      "budget_tier": "budget",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "slug": "kanyakumari",
+      "region": "South India",
+      "themes": ["coastal", "pilgrimage", "scenery"],
+      "coverage_level": "full",
+      "best_season": "October–March",
+      "ideal_days": 2,
+      "budget_tier": "budget",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "slug": "ooty",
+      "region": "South India",
+      "themes": ["hill-station", "nature", "scenery"],
+      "coverage_level": "full",
+      "best_season": "March–June, September–November",
+      "ideal_days": 3,
+      "budget_tier": "midrange",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "slug": "coimbatore",
+      "region": "South India",
+      "themes": ["city", "food", "nature"],
+      "coverage_level": "full",
+      "best_season": "November–February",
+      "ideal_days": 2,
+      "budget_tier": "budget",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "slug": "puducherry",
+      "region": "South India",
+      "themes": ["coastal", "heritage", "food", "relaxation"],
+      "coverage_level": "full",
+      "best_season": "October–March",
+      "ideal_days": 3,
+      "budget_tier": "midrange",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "slug": "bengaluru",
+      "region": "South India",
+      "themes": ["city", "food", "nature"],
+      "coverage_level": "full",
+      "best_season": "October–February",
+      "ideal_days": 2,
+      "budget_tier": "midrange",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "slug": "mysuru",
+      "region": "South India",
+      "themes": ["heritage", "culture", "food"],
+      "coverage_level": "full",
+      "best_season": "October–February",
+      "ideal_days": 2,
+      "budget_tier": "midrange",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "slug": "kochi",
+      "region": "South India",
+      "themes": ["coastal", "heritage", "food"],
+      "coverage_level": "full",
+      "best_season": "October–March",
+      "ideal_days": 3,
+      "budget_tier": "midrange",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "slug": "munnar",
+      "region": "South India",
+      "themes": ["hill-station", "nature", "tea-estates"],
+      "coverage_level": "full",
+      "best_season": "September–May",
+      "ideal_days": 3,
+      "budget_tier": "midrange",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "slug": "goa",
+      "region": "West India",
+      "themes": ["beach", "nightlife", "heritage", "food"],
+      "coverage_level": "full",
+      "best_season": "November–February",
+      "ideal_days": 4,
+      "budget_tier": "premium",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "slug": "port-blair",
+      "region": "Islands",
+      "themes": ["islands", "heritage", "beach", "nature"],
+      "coverage_level": "full",
+      "best_season": "October–May",
+      "ideal_days": 3,
+      "budget_tier": "premium",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "slug": "havelock-island",
+      "region": "Islands",
+      "themes": ["islands", "beach", "adventure", "relaxation"],
+      "coverage_level": "full",
+      "best_season": "October–May",
+      "ideal_days": 4,
+      "budget_tier": "premium",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "slug": "delhi",
+      "region": "North India",
+      "themes": ["heritage", "food", "city"],
+      "coverage_level": "full",
+      "best_season": "October–March",
+      "ideal_days": 3,
+      "budget_tier": "midrange",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "slug": "agra",
+      "region": "North India",
+      "themes": ["heritage", "culture"],
+      "coverage_level": "full",
+      "best_season": "October–March",
+      "ideal_days": 2,
+      "budget_tier": "midrange",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "slug": "jaipur",
+      "region": "North India",
+      "themes": ["heritage", "food", "shopping"],
+      "coverage_level": "full",
+      "best_season": "October–March",
+      "ideal_days": 3,
+      "budget_tier": "midrange",
+      "last_verified_at": "2026-12-23"
+    },
+    {
+      "slug": "mumbai",
+      "region": "West India",
+      "themes": ["city", "coastal", "food", "heritage"],
+      "coverage_level": "full",
+      "best_season": "November–February",
+      "ideal_days": 3,
+      "budget_tier": "premium",
+      "last_verified_at": "2026-12-23"
+    }
+  ],
+  "hotels": [],
+  "activities": [],
+  "routes": [],
+  "service_patterns": [],
+  "nearby_excursions": []
+}

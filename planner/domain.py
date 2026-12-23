@@ -173,6 +173,13 @@ class LocationCard:
     price_checked_at: date | None
     primary_image: LocationImage | None
     public_trip_count: int
+    region: str | None = None
+    themes: tuple[str, ...] = ()
+    coverage_level: str = "full"
+    best_season: str | None = None
+    ideal_days: int | None = None
+    budget_tier: str | None = None
+    last_verified_at: date | None = None
 
 
 @dataclass(frozen=True)
@@ -196,6 +203,13 @@ class LocationDetails:
     price_checked_at: date | None
     images: tuple[LocationImage, ...]
     public_trips: tuple[PublicTrip, ...]
+    region: str | None = None
+    themes: tuple[str, ...] = ()
+    coverage_level: str = "full"
+    best_season: str | None = None
+    ideal_days: int | None = None
+    budget_tier: str | None = None
+    last_verified_at: date | None = None
 
     @property
     def primary_image(self) -> LocationImage | None:

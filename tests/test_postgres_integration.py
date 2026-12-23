@@ -94,9 +94,20 @@ def test_live_catalogue_snapshot_schema_indexes_and_policies():
     assert sum(len(edges) for edges in data.adjacency.values()) >= 200
 
     cards = repo.list_location_cards()
-    assert any(card.name == "Chennai" and card.primary_image for card in cards)
+    assert any(
+        card.name == "Chennai"
+        and card.primary_image
+        and card.region == "South India"
+        and "heritage" in card.themes
+        and card.coverage_level == "full"
+        and card.ideal_days == 3
+        and card.last_verified_at is not None
+        for card in cards
+    )
     details = repo.get_location_details("Chennai")
     assert details is not None and details.description and details.images
+    assert details.region == "South India" and "heritage" in details.themes
+    assert details.best_season and details.ideal_days == 3 and details.budget_tier == "midrange"
     trips = repo.list_public_trips()
     assert len(trips) >= 6 and all(trip.stops for trip in trips)
 
@@ -121,11 +132,13 @@ def test_live_catalogue_snapshot_schema_indexes_and_policies():
                         "public_trips",
                         "public_trip_stops",
                         "saved_trips",
+                        "service_patterns",
+                        "nearby_excursions",
                     ],
                 ),
             )
             rls = {row["relname"]: row["relrowsecurity"] for row in cursor.fetchall()}
-            assert len(rls) == 8
+            assert len(rls) == 10
             assert all(rls.values())
 
             cursor.execute(
@@ -142,6 +155,8 @@ def test_live_catalogue_snapshot_schema_indexes_and_policies():
             assert ("saved_trips", "Owners can delete saved trips") in policies
             assert ("saved_trips", "Public can read shared trips") in policies
             assert ("locations", "Public can read locations") in policies
+            assert ("service_patterns", "Public can read service patterns") in policies
+            assert ("nearby_excursions", "Public can read nearby excursions") in policies
 
             cursor.execute(
                 """
@@ -153,9 +168,12 @@ def test_live_catalogue_snapshot_schema_indexes_and_policies():
             indexes = {row["indexname"] for row in cursor.fetchall()}
             assert {
                 "locations_name_ci_unique",
+                "locations_nearest_hub_idx",
                 "transport_routes_to_idx",
                 "location_images_one_primary_idx",
                 "saved_trips_user_created_idx",
+                "service_patterns_route_pattern_unique",
+                "nearby_excursions_hub_slug_unique",
             } <= indexes
             assert not {
                 "transport_routes_from_idx",
@@ -198,6 +216,27 @@ def test_live_catalogue_snapshot_schema_indexes_and_policies():
             grants = cursor.fetchone()
             assert grants["anon_id"] and grants["auth_title"]
             assert not grants["anon_user_id"] and not grants["auth_user_id"]
+
+            cursor.execute(
+                """
+                select
+                  has_table_privilege('anon', 'public.service_patterns', 'SELECT') as anon_sp_select,
+                  has_table_privilege('anon', 'public.service_patterns', 'INSERT') as anon_sp_insert,
+                  has_table_privilege('authenticated', 'public.service_patterns', 'SELECT') as auth_sp_select,
+                  has_table_privilege('authenticated', 'public.service_patterns', 'UPDATE') as auth_sp_update,
+                  has_table_privilege('anon', 'public.nearby_excursions', 'SELECT') as anon_ne_select,
+                  has_table_privilege('anon', 'public.nearby_excursions', 'DELETE') as anon_ne_delete,
+                  has_table_privilege('authenticated', 'public.nearby_excursions', 'SELECT') as auth_ne_select,
+                  has_table_privilege('authenticated', 'public.nearby_excursions', 'INSERT') as auth_ne_insert
+                """
+            )
+            depth_grants = cursor.fetchone()
+            assert depth_grants["anon_sp_select"] and depth_grants["auth_sp_select"]
+            assert depth_grants["anon_ne_select"] and depth_grants["auth_ne_select"]
+            assert not depth_grants["anon_sp_insert"]
+            assert not depth_grants["auth_sp_update"]
+            assert not depth_grants["anon_ne_delete"]
+            assert not depth_grants["auth_ne_insert"]
 
             cursor.execute(
                 "select to_regprocedure('public.rls_auto_enable()') is not null as present"
@@ -334,6 +373,120 @@ def test_live_saved_trips_owner_rls_and_shared_view_rollback():
                 (trip_id,),
             )
             assert cursor.rowcount == 0
+    finally:
+        connection.rollback()
+        connection.close()
+
+
+def test_live_catalogue_depth_rows_triggers_and_read_only_grants_rollback():
+    database_url = _database_url()
+    connection = psycopg.connect(
+        database_url,
+        connect_timeout=15,
+        row_factory=dict_row,
+        prepare_threshold=None,
+    )
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("select id from public.locations where slug = 'chennai'")
+            hub_row = cursor.fetchone()
+            assert hub_row is not None
+            hub_id = hub_row["id"]
+            cursor.execute("select id from public.transport_routes order by id limit 1")
+            route_row = cursor.fetchone()
+            assert route_row is not None
+            route_id = route_row["id"]
+
+            cursor.execute(
+                """
+                insert into public.service_patterns (
+                    route_id, pattern_key, service_name, departures_per_day,
+                    first_departure, last_departure, operating_days, notes,
+                    source_url, last_verified_at, updated_at
+                )
+                values (
+                    %s, 'integration-daily', 'Integration Express', 2,
+                    '07:00', '19:00', array['daily'],
+                    'Rolled back integration fixture',
+                    'https://example.test/service-pattern', '2026-12-23',
+                    '2000-01-01T00:00:00Z'
+                )
+                returning id, updated_at
+                """,
+                (route_id,),
+            )
+            pattern = cursor.fetchone()
+            assert pattern is not None and pattern["updated_at"].year == 2000
+            cursor.execute(
+                """
+                update public.service_patterns
+                set service_name = 'Integration Express Updated'
+                where id = %s
+                returning updated_at
+                """,
+                (pattern["id"],),
+            )
+            updated_pattern = cursor.fetchone()
+            assert updated_pattern is not None and updated_pattern["updated_at"].year > 2000
+
+            cursor.execute(
+                """
+                insert into public.nearby_excursions (
+                    hub_location_id, slug, name, description, themes,
+                    distance_km, travel_time_mins, ideal_duration_hours,
+                    best_season, source_url, last_verified_at, updated_at
+                )
+                values (
+                    %s, 'integration-excursion', 'Integration Excursion',
+                    'Rolled back integration fixture description.',
+                    array['heritage'], 12.5, 45, 3.5, 'October–March',
+                    'https://example.test/nearby-excursion', '2026-12-23',
+                    '2000-01-01T00:00:00Z'
+                )
+                returning id, updated_at
+                """,
+                (hub_id,),
+            )
+            excursion = cursor.fetchone()
+            assert excursion is not None and excursion["updated_at"].year == 2000
+            cursor.execute(
+                """
+                update public.nearby_excursions
+                set name = 'Integration Excursion Updated'
+                where id = %s
+                returning updated_at
+                """,
+                (excursion["id"],),
+            )
+            updated_excursion = cursor.fetchone()
+            assert updated_excursion is not None and updated_excursion["updated_at"].year > 2000
+
+            cursor.execute("set local role anon")
+            _set_claims(cursor, {"role": "anon"}, role="anon")
+            cursor.execute(
+                "select count(*) as count from public.service_patterns where id = %s",
+                (pattern["id"],),
+            )
+            assert cursor.fetchone()["count"] == 1
+            cursor.execute(
+                "select count(*) as count from public.nearby_excursions where id = %s",
+                (excursion["id"],),
+            )
+            assert cursor.fetchone()["count"] == 1
+            with pytest.raises(psycopg.Error):
+                with connection.transaction():
+                    cursor.execute(
+                        """
+                        insert into public.nearby_excursions (
+                            hub_location_id, slug, name, source_url, last_verified_at
+                        )
+                        values (
+                            %s, 'anon-write', 'Anon Write',
+                            'https://example.test/anon-write', '2026-12-23'
+                        )
+                        """,
+                        (hub_id,),
+                    )
     finally:
         connection.rollback()
         connection.close()

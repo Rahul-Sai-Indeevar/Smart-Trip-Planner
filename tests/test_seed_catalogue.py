@@ -1,3 +1,6 @@
+from copy import deepcopy
+from datetime import time
+
 import pytest
 
 from image_pipeline import IMAGE_SELECTION, is_allowed_license
@@ -6,13 +9,17 @@ from planner.schemas import TripRequest
 from planner.service import build_trip_plan
 from seed_data import (
     ACTIVITIES,
+    ENRICHMENT_PATH,
     HOTELS,
     LOCATIONS,
     PUBLIC_TRIPS,
     ROUTES,
     build_planning_data_from_seed,
+    load_catalogue_enrichment,
     load_seed_images,
+    parse_clock_time,
     validate_catalogue_data,
+    validate_catalogue_enrichment,
 )
 
 
@@ -233,3 +240,229 @@ def test_public_trips_are_demonstration_itineraries_with_connected_stops():
         assert all(stop[2] for stop in trip["stops"])
         assert trip["budget_inr"] > 0
         assert set(trip["travel_modes"]) <= {"FLIGHT", "TRAIN", "FERRY", "BUS", "ROAD"}
+
+
+def _enrichment_with_phase6a_samples():
+    enrichment = deepcopy(load_catalogue_enrichment())
+    city_to_slug = {location["name"]: location["slug"] for location in LOCATIONS}
+    hotel = next(item for item in HOTELS if item[0] == "Hyderabad")
+    activity = next(item for item in ACTIVITIES if item[0] == "Hyderabad")
+    from_city, to_city, mode, _cost, _time_mins = ROUTES[0]
+    enrichment["hotels"] = [
+        {
+            "location_slug": city_to_slug[hotel[0]],
+            "hotel_name": hotel[1],
+            "area": "Charminar",
+            "amenities": ["Wi-Fi", "Breakfast"],
+            "booking_note": "Indicative demo category; confirm current rates.",
+            "source_url": "https://example.test/hyderabad-hotel-category",
+            "last_verified_at": "2026-12-23",
+        }
+    ]
+    enrichment["activities"] = [
+        {
+            "location_slug": city_to_slug[activity[0]],
+            "activity_name": activity[1],
+            "description": "A guided walk through Hyderabad's old city lanes and bazaars.",
+            "category": "heritage-walk",
+            "opening_hours": "09:00–17:00",
+            "closed_days": ["mon"],
+            "booking_note": "Carry photo ID and arrive 15 minutes early.",
+            "source_url": "https://example.test/hyderabad-activity-detail",
+            "last_verified_at": "2026-12-23",
+        }
+    ]
+    enrichment["routes"] = [
+        {
+            "from": from_city,
+            "to": to_city,
+            "mode": mode,
+            "service_notes": "Indicative route only; confirm timings before booking.",
+            "source_url": "https://example.test/route-detail",
+            "last_verified_at": "2026-12-23",
+        }
+    ]
+    enrichment["service_patterns"] = [
+        {
+            "from": from_city,
+            "to": to_city,
+            "mode": mode,
+            "pattern_key": "daily-express",
+            "service_name": "Example Express",
+            "departures_per_day": 3,
+            "first_departure": "06:00",
+            "last_departure": "22:00",
+            "operating_days": ["daily"],
+            "notes": "Indicative frequency pattern; not a live timetable.",
+            "source_url": "https://example.test/service-pattern",
+            "last_verified_at": "2026-12-23",
+        }
+    ]
+    enrichment["nearby_excursions"] = [
+        {
+            "hub_slug": "chennai",
+            "slug": "mahabalipuram",
+            "name": "Mahabalipuram",
+            "description": "A day trip to the Pallava-era shore temples and coastal sculpture.",
+            "themes": ["heritage", "coastal"],
+            "distance_km": 55.0,
+            "travel_time_mins": 90,
+            "ideal_duration_hours": 6,
+            "best_season": "November–February",
+            "source_url": "https://en.wikipedia.org/wiki/Mamallapuram",
+            "last_verified_at": "2026-12-23",
+        }
+    ]
+    return enrichment
+
+
+def test_catalogue_enrichment_profiles_cover_every_location():
+    assert ENRICHMENT_PATH.exists()
+    enrichment = load_catalogue_enrichment()
+    profiles = enrichment["locations"]
+
+    assert {profile["slug"] for profile in profiles} == {
+        location["slug"] for location in LOCATIONS
+    }
+    for profile in profiles:
+        assert profile["coverage_level"] == "full"
+        assert profile["region"]
+        assert profile["themes"]
+        assert profile["best_season"]
+        assert profile["ideal_days"]
+        assert profile["budget_tier"]
+        assert profile["last_verified_at"] == enrichment["verified_at"]
+    validate_catalogue_enrichment(enrichment)
+
+
+def test_enrichment_validation_accepts_phase6a_rows():
+    enrichment = _enrichment_with_phase6a_samples()
+
+    validate_catalogue_data(enrichment=enrichment)
+    assert parse_clock_time("06:00") == time(6, 0)
+
+
+def test_enrichment_validation_rejects_missing_or_unknown_location_profiles():
+    enrichment = deepcopy(load_catalogue_enrichment())
+    enrichment["locations"] = enrichment["locations"][1:]
+    with pytest.raises(ValueError, match="missing location profiles"):
+        validate_catalogue_enrichment(enrichment)
+
+    enrichment = deepcopy(load_catalogue_enrichment())
+    enrichment["locations"][0]["slug"] = "atlantis"
+    with pytest.raises(ValueError, match="unknown slug"):
+        validate_catalogue_enrichment(enrichment)
+
+
+def test_enrichment_validation_rejects_invalid_location_metadata_and_hub_cycles():
+    enrichment = deepcopy(load_catalogue_enrichment())
+    enrichment["locations"][0]["themes"] = ["Heritage"]
+    with pytest.raises(ValueError, match="invalid theme token"):
+        validate_catalogue_enrichment(enrichment)
+
+    enrichment = deepcopy(load_catalogue_enrichment())
+    enrichment["locations"][0]["budget_tier"] = "luxury"
+    with pytest.raises(ValueError, match="unsupported budget_tier"):
+        validate_catalogue_enrichment(enrichment)
+
+    enrichment = deepcopy(load_catalogue_enrichment())
+    enrichment["locations"][0]["best_season"] = None
+    with pytest.raises(ValueError, match="needs best_season, ideal_days and budget_tier"):
+        validate_catalogue_enrichment(enrichment)
+
+    enrichment = deepcopy(load_catalogue_enrichment())
+    enrichment["locations"][0]["nearest_hub_slug"] = enrichment["locations"][0]["slug"]
+    with pytest.raises(ValueError, match="nearest_hub_slug"):
+        validate_catalogue_enrichment(enrichment)
+
+    enrichment = deepcopy(load_catalogue_enrichment())
+    enrichment["locations"][0]["nearest_hub_slug"] = "chennai"
+    next(
+        profile for profile in enrichment["locations"] if profile["slug"] == "chennai"
+    )["nearest_hub_slug"] = "hyderabad"
+    with pytest.raises(ValueError, match="nearest_hub_slug references form a cycle"):
+        validate_catalogue_enrichment(enrichment)
+
+
+def test_enrichment_validation_rejects_unknown_details_and_bad_provenance():
+    enrichment = _enrichment_with_phase6a_samples()
+    enrichment["hotels"][0]["hotel_name"] = "Not a seeded hotel"
+    with pytest.raises(ValueError, match="unknown hotel"):
+        validate_catalogue_enrichment(enrichment)
+
+    enrichment = _enrichment_with_phase6a_samples()
+    enrichment["hotels"][0]["source_url"] = "javascript:alert(1)"
+    with pytest.raises(ValueError, match="invalid source_url"):
+        validate_catalogue_enrichment(enrichment)
+
+    enrichment = _enrichment_with_phase6a_samples()
+    enrichment["activities"][0]["activity_name"] = "Not a seeded activity"
+    with pytest.raises(ValueError, match="unknown activity"):
+        validate_catalogue_enrichment(enrichment)
+
+    enrichment = _enrichment_with_phase6a_samples()
+    enrichment["activities"][0]["last_verified_at"] = "23-12-2026"
+    with pytest.raises(ValueError, match="ISO last_verified_at"):
+        validate_catalogue_enrichment(enrichment)
+
+    enrichment = _enrichment_with_phase6a_samples()
+    enrichment["routes"][0]["from"] = "Atlantis"
+    with pytest.raises(ValueError, match="unknown city"):
+        validate_catalogue_enrichment(enrichment)
+
+
+def test_enrichment_validation_rejects_invalid_service_patterns():
+    enrichment = _enrichment_with_phase6a_samples()
+    enrichment["service_patterns"][0]["first_departure"] = "25:00"
+    with pytest.raises(ValueError, match="24-hour HH:MM"):
+        validate_catalogue_enrichment(enrichment)
+
+    enrichment = _enrichment_with_phase6a_samples()
+    pattern = enrichment["service_patterns"][0]
+    pattern["departures_per_day"] = None
+    pattern["first_departure"] = None
+    pattern["last_departure"] = None
+    with pytest.raises(ValueError, match="at least one schedule indicator"):
+        validate_catalogue_enrichment(enrichment)
+
+    enrichment = _enrichment_with_phase6a_samples()
+    enrichment["service_patterns"].append(deepcopy(enrichment["service_patterns"][0]))
+    with pytest.raises(ValueError, match="Duplicate service pattern"):
+        validate_catalogue_enrichment(enrichment)
+
+    enrichment = _enrichment_with_phase6a_samples()
+    enrichment["service_patterns"][0]["mode"] = "SPACESHIP"
+    with pytest.raises(ValueError, match="unsupported mode"):
+        validate_catalogue_enrichment(enrichment)
+
+    enrichment = _enrichment_with_phase6a_samples()
+    enrichment["service_patterns"][0]["operating_days"] = ["daily", "mon"]
+    with pytest.raises(ValueError, match="cannot combine daily with weekdays"):
+        validate_catalogue_enrichment(enrichment)
+
+
+def test_enrichment_validation_rejects_invalid_nearby_excursions():
+    enrichment = _enrichment_with_phase6a_samples()
+    enrichment["nearby_excursions"][0]["slug"] = "chennai"
+    with pytest.raises(ValueError, match="must not duplicate a location slug"):
+        validate_catalogue_enrichment(enrichment)
+
+    enrichment = _enrichment_with_phase6a_samples()
+    enrichment["nearby_excursions"][0]["distance_km"] = -1
+    with pytest.raises(ValueError, match="distance_km"):
+        validate_catalogue_enrichment(enrichment)
+
+    enrichment = _enrichment_with_phase6a_samples()
+    enrichment["nearby_excursions"][0]["travel_time_mins"] = 0
+    with pytest.raises(ValueError, match="travel_time_mins"):
+        validate_catalogue_enrichment(enrichment)
+
+    enrichment = _enrichment_with_phase6a_samples()
+    enrichment["nearby_excursions"][0]["hub_slug"] = "atlantis"
+    with pytest.raises(ValueError, match="unknown hub_slug"):
+        validate_catalogue_enrichment(enrichment)
+
+    enrichment = _enrichment_with_phase6a_samples()
+    enrichment["nearby_excursions"][0]["source_url"] = ""
+    with pytest.raises(ValueError, match="source_url provenance"):
+        validate_catalogue_enrichment(enrichment)

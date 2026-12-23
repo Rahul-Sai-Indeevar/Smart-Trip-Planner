@@ -46,6 +46,13 @@ export interface LocationCard {
   price_checked_at: string | null;
   primary_image: LocationImage | null;
   public_trip_count: number;
+  region?: string | null;
+  themes?: string[];
+  coverage_level?: string;
+  best_season?: string | null;
+  ideal_days?: number | null;
+  budget_tier?: string | null;
+  last_verified_at?: string | null;
 }
 
 export interface LocationInfo {
@@ -55,6 +62,13 @@ export interface LocationInfo {
   source_url: string | null;
   currency: string;
   price_checked_at: string | null;
+  region?: string | null;
+  themes?: string[];
+  coverage_level?: string;
+  best_season?: string | null;
+  ideal_days?: number | null;
+  budget_tier?: string | null;
+  last_verified_at?: string | null;
   images: LocationImage[];
   image_url: string | null;
   ai_pitch: string | null;

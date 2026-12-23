@@ -14,13 +14,16 @@ from psycopg.rows import dict_row
 from config import ConfigError, get_settings
 from seed_data import (
     ACTIVITIES,
+    ENRICHMENT_PATH,
     HOTELS,
     LOCATIONS,
     PRICE_ESTIMATE_DATE,
     PUBLIC_TRIPS,
     ROUTES,
     SEED_IMAGES_PATH,
+    load_catalogue_enrichment,
     load_seed_images,
+    parse_clock_time,
     validate_catalogue_data,
 )
 
@@ -117,11 +120,30 @@ def seed_database(
     database_url: str,
     *,
     images_path: Path = SEED_IMAGES_PATH,
+    enrichment_path: Path = ENRICHMENT_PATH,
 ) -> dict[str, int]:
-    """Upsert the validated catalogue without deleting unrelated data."""
+    """Upsert the validated catalogue and enrichment without deleting unrelated data."""
     images = load_seed_images(images_path)
-    validate_catalogue_data(images=images)
+    enrichment = load_catalogue_enrichment(enrichment_path)
+    validate_catalogue_data(images=images, enrichment=enrichment)
     price_date = date.fromisoformat(PRICE_ESTIMATE_DATE)
+
+    location_profiles = {entry["slug"]: entry for entry in enrichment["locations"]}
+    hotel_details = {
+        (entry["location_slug"], entry["hotel_name"]): entry
+        for entry in enrichment.get("hotels", [])
+    }
+    activity_details = {
+        (entry["location_slug"], entry["activity_name"]): entry
+        for entry in enrichment.get("activities", [])
+    }
+    route_details = {
+        (entry["from"], entry["to"], entry["mode"]): entry
+        for entry in enrichment.get("routes", [])
+    }
+    service_patterns = enrichment.get("service_patterns", [])
+    nearby_excursions = enrichment.get("nearby_excursions", [])
+    location_slug_by_name = {location["name"]: location["slug"] for location in LOCATIONS}
 
     counts = {
         "locations": 0,
@@ -131,6 +153,8 @@ def seed_database(
         "images": 0,
         "public_trips": 0,
         "public_trip_stops": 0,
+        "service_patterns": 0,
+        "nearby_excursions": 0,
     }
 
     with psycopg.connect(
@@ -139,19 +163,29 @@ def seed_database(
         row_factory=dict_row,
     ) as connection:
         location_ids: dict[str, int] = {}
+        location_ids_by_slug: dict[str, int] = {}
+        route_ids: dict[tuple[str, str, str], int] = {}
 
         for location in LOCATIONS:
+            profile = location_profiles[location["slug"]]
+            verified_at = date.fromisoformat(profile["last_verified_at"])
             row = connection.execute(
                 """
                 insert into public.locations (
-                    name, slug, state, lat, lon,
+                    name, slug, state, region, lat, lon,
                     avg_food_cost_per_day, description, currency,
-                    source_url, price_checked_at
+                    source_url, price_checked_at,
+                    themes, coverage_level, best_season, ideal_days,
+                    budget_tier, last_verified_at
                 )
-                values (%s, %s, %s, %s, %s, %s, %s, 'INR', %s, %s)
+                values (
+                    %s, %s, %s, %s, %s, %s, %s, %s, 'INR', %s, %s,
+                    %s, %s, %s, %s, %s, %s
+                )
                 on conflict (slug) do update set
                     name = excluded.name,
                     state = excluded.state,
+                    region = excluded.region,
                     lat = excluded.lat,
                     lon = excluded.lon,
                     avg_food_cost_per_day = excluded.avg_food_cost_per_day,
@@ -159,6 +193,12 @@ def seed_database(
                     currency = excluded.currency,
                     source_url = excluded.source_url,
                     price_checked_at = excluded.price_checked_at,
+                    themes = excluded.themes,
+                    coverage_level = excluded.coverage_level,
+                    best_season = excluded.best_season,
+                    ideal_days = excluded.ideal_days,
+                    budget_tier = excluded.budget_tier,
+                    last_verified_at = excluded.last_verified_at,
                     updated_at = now()
                 returning id
                 """,
@@ -166,33 +206,61 @@ def seed_database(
                     location["name"],
                     location["slug"],
                     location["state"],
+                    profile["region"],
                     location["lat"],
                     location["lon"],
                     location["food_cost"],
                     location["description"],
                     location["source_url"],
                     price_date,
+                    list(profile["themes"]),
+                    profile.get("coverage_level", "full"),
+                    profile.get("best_season"),
+                    profile.get("ideal_days"),
+                    profile.get("budget_tier"),
+                    verified_at,
                 ),
             ).fetchone()
-            location_ids[location["name"]] = int(row["id"])
+            location_id = int(row["id"])
+            location_ids[location["name"]] = location_id
+            location_ids_by_slug[location["slug"]] = location_id
             counts["locations"] += 1
+
+        for location in LOCATIONS:
+            profile = location_profiles[location["slug"]]
+            hub_slug = profile.get("nearest_hub_slug")
+            hub_id = location_ids_by_slug[hub_slug] if hub_slug else None
+            connection.execute(
+                """
+                update public.locations
+                set nearest_hub_id = %s, updated_at = now()
+                where id = %s and nearest_hub_id is distinct from %s
+                """,
+                (hub_id, location_ids[location["name"]], hub_id),
+            )
 
         for from_city, to_city, mode, cost, time_mins in ROUTES:
             for origin, destination in ((from_city, to_city), (to_city, from_city)):
-                connection.execute(
+                detail = route_details.get((origin, destination, mode))
+                row = connection.execute(
                     """
                     insert into public.transport_routes (
                         from_location_id, to_location_id, mode, provider,
-                        cost, currency, time_mins, price_checked_at
+                        cost, currency, time_mins, price_checked_at,
+                        service_notes, source_url, last_verified_at
                     )
-                    values (%s, %s, %s, '', %s, 'INR', %s, %s)
+                    values (%s, %s, %s, '', %s, 'INR', %s, %s, %s, %s, %s)
                     on conflict (from_location_id, to_location_id, mode, provider)
                     do update set
                         cost = excluded.cost,
                         currency = excluded.currency,
                         time_mins = excluded.time_mins,
                         price_checked_at = excluded.price_checked_at,
+                        service_notes = excluded.service_notes,
+                        source_url = excluded.source_url,
+                        last_verified_at = excluded.last_verified_at,
                         updated_at = now()
+                    returning id
                     """,
                     (
                         location_ids[origin],
@@ -201,23 +269,123 @@ def seed_database(
                         cost,
                         time_mins,
                         price_date,
+                        detail["service_notes"] if detail else None,
+                        detail["source_url"] if detail else None,
+                        (
+                            date.fromisoformat(detail["last_verified_at"])
+                            if detail
+                            else price_date
+                        ),
                     ),
-                )
+                ).fetchone()
+                route_ids[(origin, destination, mode)] = int(row["id"])
                 counts["routes"] += 1
 
+        for pattern in service_patterns:
+            route_id = route_ids[(pattern["from"], pattern["to"], pattern["mode"])]
+            first_departure = (
+                parse_clock_time(pattern["first_departure"], "first_departure")
+                if pattern.get("first_departure") is not None
+                else None
+            )
+            last_departure = (
+                parse_clock_time(pattern["last_departure"], "last_departure")
+                if pattern.get("last_departure") is not None
+                else None
+            )
+            connection.execute(
+                """
+                insert into public.service_patterns (
+                    route_id, pattern_key, service_name, frequency_minutes,
+                    departures_per_day, first_departure, last_departure,
+                    operating_days, notes, source_url, last_verified_at
+                )
+                values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                on conflict (route_id, pattern_key) do update set
+                    service_name = excluded.service_name,
+                    frequency_minutes = excluded.frequency_minutes,
+                    departures_per_day = excluded.departures_per_day,
+                    first_departure = excluded.first_departure,
+                    last_departure = excluded.last_departure,
+                    operating_days = excluded.operating_days,
+                    notes = excluded.notes,
+                    source_url = excluded.source_url,
+                    last_verified_at = excluded.last_verified_at,
+                    updated_at = now()
+                """,
+                (
+                    route_id,
+                    pattern["pattern_key"],
+                    pattern["service_name"],
+                    pattern.get("frequency_minutes"),
+                    pattern.get("departures_per_day"),
+                    first_departure,
+                    last_departure,
+                    list(pattern.get("operating_days") or ["daily"]),
+                    pattern.get("notes"),
+                    pattern["source_url"],
+                    date.fromisoformat(pattern["last_verified_at"]),
+                ),
+            )
+            counts["service_patterns"] += 1
+
+        for excursion in nearby_excursions:
+            connection.execute(
+                """
+                insert into public.nearby_excursions (
+                    hub_location_id, slug, name, description, themes,
+                    distance_km, travel_time_mins, ideal_duration_hours,
+                    best_season, source_url, last_verified_at
+                )
+                values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                on conflict (hub_location_id, slug) do update set
+                    name = excluded.name,
+                    description = excluded.description,
+                    themes = excluded.themes,
+                    distance_km = excluded.distance_km,
+                    travel_time_mins = excluded.travel_time_mins,
+                    ideal_duration_hours = excluded.ideal_duration_hours,
+                    best_season = excluded.best_season,
+                    source_url = excluded.source_url,
+                    last_verified_at = excluded.last_verified_at,
+                    updated_at = now()
+                """,
+                (
+                    location_ids_by_slug[excursion["hub_slug"]],
+                    excursion["slug"],
+                    excursion["name"],
+                    excursion.get("description"),
+                    list(excursion.get("themes") or []),
+                    excursion.get("distance_km"),
+                    excursion.get("travel_time_mins"),
+                    excursion.get("ideal_duration_hours"),
+                    excursion.get("best_season"),
+                    excursion["source_url"],
+                    date.fromisoformat(excursion["last_verified_at"]),
+                ),
+            )
+            counts["nearby_excursions"] += 1
+
         for city, name, hotel_type, cost_per_night in HOTELS:
+            detail = hotel_details.get((location_slug_by_name[city], name))
             connection.execute(
                 """
                 insert into public.hotels (
                     location_id, name, type, cost_per_night, currency,
-                    price_checked_at
+                    price_checked_at, area, amenities, booking_note,
+                    source_url, last_verified_at
                 )
-                values (%s, %s, %s, %s, 'INR', %s)
+                values (%s, %s, %s, %s, 'INR', %s, %s, %s, %s, %s, %s)
                 on conflict (location_id, name) do update set
                     type = excluded.type,
                     cost_per_night = excluded.cost_per_night,
                     currency = excluded.currency,
                     price_checked_at = excluded.price_checked_at,
+                    area = excluded.area,
+                    amenities = excluded.amenities,
+                    booking_note = excluded.booking_note,
+                    source_url = excluded.source_url,
+                    last_verified_at = excluded.last_verified_at,
                     updated_at = now()
                 """,
                 (
@@ -226,24 +394,43 @@ def seed_database(
                     hotel_type,
                     cost_per_night,
                     price_date,
+                    detail.get("area") if detail else None,
+                    list(detail.get("amenities") or []) if detail else [],
+                    detail.get("booking_note") if detail else None,
+                    detail["source_url"] if detail else None,
+                    (
+                        date.fromisoformat(detail["last_verified_at"])
+                        if detail
+                        else price_date
+                    ),
                 ),
             )
             counts["hotels"] += 1
 
         for city, name, cost, tags, duration_hours in ACTIVITIES:
+            detail = activity_details.get((location_slug_by_name[city], name))
             connection.execute(
                 """
                 insert into public.activities (
                     location_id, name, cost, tags, duration_hours,
-                    currency, price_checked_at
+                    currency, price_checked_at, description, category,
+                    opening_hours, closed_days, booking_note, source_url,
+                    last_verified_at
                 )
-                values (%s, %s, %s, %s, %s, 'INR', %s)
+                values (%s, %s, %s, %s, %s, 'INR', %s, %s, %s, %s, %s, %s, %s, %s)
                 on conflict (location_id, name) do update set
                     cost = excluded.cost,
                     tags = excluded.tags,
                     duration_hours = excluded.duration_hours,
                     currency = excluded.currency,
                     price_checked_at = excluded.price_checked_at,
+                    description = excluded.description,
+                    category = excluded.category,
+                    opening_hours = excluded.opening_hours,
+                    closed_days = excluded.closed_days,
+                    booking_note = excluded.booking_note,
+                    source_url = excluded.source_url,
+                    last_verified_at = excluded.last_verified_at,
                     updated_at = now()
                 """,
                 (
@@ -253,6 +440,17 @@ def seed_database(
                     list(tags),
                     duration_hours,
                     price_date,
+                    detail.get("description") if detail else None,
+                    detail.get("category") if detail else None,
+                    detail.get("opening_hours") if detail else None,
+                    list(detail.get("closed_days") or []) if detail else [],
+                    detail.get("booking_note") if detail else None,
+                    detail["source_url"] if detail else None,
+                    (
+                        date.fromisoformat(detail["last_verified_at"])
+                        if detail
+                        else price_date
+                    ),
                 ),
             )
             counts["activities"] += 1
@@ -330,6 +528,8 @@ if __name__ == "__main__":
         "Seed complete: "
         f"{result['locations']} locations, {result['routes']} routes, "
         f"{result['hotels']} hotels, {result['activities']} activities, "
-        f"{result['images']} images, {result['public_trips']} demo trips "
+        f"{result['images']} images, {result['service_patterns']} service patterns, "
+        f"{result['nearby_excursions']} nearby excursions, "
+        f"{result['public_trips']} demo trips "
         f"({result['public_trip_stops']} stops)."
     )

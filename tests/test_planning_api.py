@@ -380,6 +380,13 @@ def test_location_info_returns_images_description_and_public_trips(api_client, m
     assert body["ai_pitch"] is None
     assert body["currency"] == "INR"
     assert body["price_checked_at"] == "2026-12-23"
+    assert body["region"] == "South India"
+    assert body["themes"] == ["heritage", "food", "city", "coastal"]
+    assert body["coverage_level"] == "full"
+    assert body["best_season"] == "November–February"
+    assert body["ideal_days"] == 3
+    assert body["budget_tier"] == "midrange"
+    assert body["last_verified_at"] == "2026-12-23"
     assert body["pricing_note"] == PRICING_NOTE
     assert body["image_url"].startswith("https://thumb.wikimedia.org/")
     assert "picsum.photos" not in response.text
@@ -527,6 +534,13 @@ def test_locations_endpoint_returns_attributed_cards(api_client):
     assert card["state"] == "Tamil Nadu"
     assert card["public_trip_count"] == 2
     assert card["price_checked_at"] == "2026-12-23"
+    assert card["region"] == "South India"
+    assert card["themes"] == ["heritage", "food", "city", "coastal"]
+    assert card["coverage_level"] == "full"
+    assert card["best_season"] == "November–February"
+    assert card["ideal_days"] == 3
+    assert card["budget_tier"] == "midrange"
+    assert card["last_verified_at"] == "2026-12-23"
     image = card["primary_image"]
     assert image["is_primary"] is True
     assert image["license_name"] == "CC BY-SA 4.0"

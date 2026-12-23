@@ -2,7 +2,7 @@
 
 AI-assisted, transport-aware multi-city trip planning for India. Explore destinations on an interactive map, plan a complete round trip from a starting city, compare budget-safe flight/train/ferry/bus/road alternatives, and save or share the itinerary.
 
-> **Project status:** Phases 0–4 are complete and live-verified against hosted Supabase and Gemini. Phase 5 quality automation, observability and deployment tooling are implemented and locally verified, including hosted-PostgreSQL integration tests, Vitest component tests, Playwright journeys, structured request logs, `/ready`, CI/deploy/smoke workflows and a post-deploy smoke script. **Public deployment is pending:** Vercel/Render provider credentials and CLIs are not available in this build environment, so there are no public URLs or hosted Actions runs yet. See [DEPLOY.md](DEPLOY.md) for the required repository secrets and go-live steps.
+> **Project status:** Phases 0–4 are complete and live-verified against hosted Supabase and Gemini. Phase 5 quality automation, observability and deployment tooling are implemented and locally verified, including hosted-PostgreSQL integration tests, Vitest component tests, Playwright journeys, structured request logs, `/ready`, CI/deploy/smoke workflows and a post-deploy smoke script. Phase 6A (catalogue depth schema, provenance fields, validated enrichment pipeline and 20 destination profiles) is implemented and applied to the hosted database; richer content, discovery filters, service patterns/live schedules and scale hardening (6B–6E) are next. **Public deployment is pending:** Vercel/Render provider credentials and CLIs are not available in this build environment, so there are no public URLs or hosted Actions runs yet. See [DEPLOY.md](DEPLOY.md) for the required repository secrets and go-live steps.
 >
 > _Last updated: 23 December 2026._
 
@@ -15,6 +15,7 @@ AI-assisted, transport-aware multi-city trip planning for India. Explore destina
 | Budget allocation | Complete | Exact day allocation, cheapest valid hotel/food, preference-filtered activities, 5% contingency and a strict budget cap. Insufficient budgets return `minimum_budget`. |
 | Storage | Complete | Hosted Supabase PostgreSQL stores catalogue data, attributed images, public/demo trips and user saved trips. Additive idempotent SQL migrations; no local PostgreSQL, Neo4j or ChromaDB needed. |
 | Catalogue | Complete | India-first catalogue: 20 destinations, 202 directed route rows across air/rail/ferry/bus/road, 40 hotel tiers, 80 activities, 40 attributed Wikimedia Commons photos and 6 demo public trips. |
+| Catalogue depth | Phase 6A (hosted applied; 6B–6E next) | Migration `0005` adds location metadata (`region`, `themes`, `coverage_level`, `best_season`, `ideal_days`, `budget_tier`, `nearest_hub_id`, `last_verified_at`), hotel/activity/route detail columns, and read-only `service_patterns`/`nearby_excursions` tables with provenance/verification constraints. `supabase/seed/catalogue_enrichment.json` carries validated profiles for all 20 destinations; hotel/activity/route/service-pattern/excursion arrays are ready for curated 6B/6D content. |
 | Frontend | Phase 3 | Next.js 16 App Router, React 19, TypeScript, Tailwind CSS v4, Framer Motion, React Leaflet and clustered markers in `frontend/`. |
 | Interactive map | Phase 3 | Pre-populated clustered map, map destination search, clickable marker/card details, photo carousel with attribution/licence/source links, public trip ideas, and **Add stop** / **Plan from here** actions. |
 | Planner | Phase 3 | Source/destination autocomplete, destination chips, date/days/budget controls, travel style, mode toggles, return-leg toggle, quick routes, browser geolocation fallback to the nearest catalogue hub, validation, minimum-budget retry and stale-plan warnings. |
@@ -22,12 +23,12 @@ AI-assisted, transport-aware multi-city trip planning for India. Explore destina
 | Accounts and sharing | Phase 3 (live verified) | Supabase Auth (magic link and password), owner-only `saved_trips` RLS, guest planning with sign-in only on save, post-login resume of pending saves, `/trips`, `/trips/[id]`, public/private sharing and anonymous `/shared/[token]` view. |
 | Themes and accessibility | Phase 3 | Light/dark/system themes with persisted preference and no flash, keyboard-friendly comboboxes/dialogs, focus handling, reduced-motion support and responsive mobile layouts. |
 | AI content | Phase 4 (live verified) | Server-side Gemini returns schema-constrained JSON validated against the recomputed route: structured day cards, trusted accommodation/activities, visible grounding sources, plain-text React rendering, one transient retry, cache, per-user/IP sliding windows and daily quota. Deterministic planner fallback works without a key, when quota is exhausted or when Gemini fails/returns invalid content. |
-| Quality and operations | Phase 5 (locally verified; cloud pending) | 119 backend unit/contract tests, 2 opt-in transactional hosted-PostgreSQL integration tests, 14 Vitest frontend unit/component tests, Playwright guest/auth/mobile journeys, GitHub Actions `CI`/`Deploy`/`Smoke` workflows, Render Blueprint, `/ready` + structured JSON request logging, and `scripts/post_deploy_smoke.py` covering planning, save/share/delete, auth gating and AI fallback verification. |
+| Quality and operations | Phase 5 (locally verified; cloud pending) | 126 backend unit/contract tests, 3 opt-in transactional hosted-PostgreSQL integration tests, 14 Vitest frontend unit/component tests, Playwright guest/auth/mobile journeys, GitHub Actions `CI`/`Deploy`/`Smoke` workflows, Render Blueprint, `/ready` + structured JSON request logging, and `scripts/post_deploy_smoke.py` covering planning, save/share/delete, auth gating and AI fallback verification. |
 | Deployment | Configuration ready; public rollout pending | Split deployment target: Next.js on Vercel, FastAPI on Render/Railway, Supabase PostgreSQL/Auth. CI runs checks, then a `workflow_run` deploy workflow triggers the Render hook and Vercel production CLI when repository secrets are configured. Actual provider projects and public URLs remain pending because no Vercel/Render credentials are available in this environment. See [DEPLOY.md](DEPLOY.md). |
 
 ### Recent verification
 
-- Backend tests pass (`119 passed` normally; `python -m pytest -q` covers routing, budgeting, API contracts, readiness, structured logs, content endpoints, repository mapping, seed data, image licensing, configuration, AI auth, structured validation/fallbacks, caching, quotas/rate limits, safe slugs and security headers). The two opt-in hosted PostgreSQL integration tests also pass with `RUN_DATABASE_INTEGRATION_TESTS=1`, verifying catalogue snapshot counts, tables, RLS enablement, policies, indexes, the security-invoker shared view, column-level `user_id` protection and owner-only saved-trip RLS inside a rolled-back transaction.
+- Backend tests pass (`126 passed, 3 skipped` normally; `python -m pytest -q` covers routing, budgeting, API contracts, readiness, structured logs, content endpoints, repository mapping, seed/enrichment validation, image licensing, configuration, AI auth, structured validation/fallbacks, caching, quotas/rate limits, safe slugs and security headers). The three opt-in hosted PostgreSQL integration tests also pass with `RUN_DATABASE_INTEGRATION_TESTS=1`, verifying catalogue snapshot counts, tables, RLS enablement, policies, indexes, the security-invoker shared view, column-level `user_id` protection, owner-only saved-trip RLS, `0005` read-only catalogue grants, and service-pattern/excursion `updated_at` triggers inside rolled-back transactions.
 - Frontend `npm run typecheck`, `npm run lint`, `npm test` (`14 passed` across `utils`, API client and `AiItineraryGuide` component tests) and `npm run build` pass.
 - Browser smoke tests passed for landing, light/dark themes, clustered/searchable map, destination panel fast load with attribution/public trips, adding stops, quick routes, mode toggles, planning, budget-too-low recovery with one-click minimum budget retry, all route options, mode-coloured polylines fitting the map viewport, JSON export, guest save sign-in prompt, mobile layout without horizontal overflow, and reduced-motion emulation.
 - Unconfigured auth-facing pages (`/trips`, `/trips/[id]`, `/shared/[token]`) show clear Supabase configuration states. Migrations `0003_saved_trips.sql` and `0004_security_advisor_hardening.sql` were applied to the hosted Supabase project; live checks confirmed `public.saved_trips`, the security-invoker `public.shared_trips` view, owner/public RLS policies, column grants hiding `user_id`, and removed execute privileges on `public.rls_auto_enable()`.
@@ -37,7 +38,8 @@ AI-assisted, transport-aware multi-city trip planning for India. Explore destina
 - Magic-link request UI, rate-limit error handling and invalid `/auth/callback` recovery were verified. A full emailed magic-link click-through remains a deployment check because Supabase's hosted default email sender is rate-limited (use a real inbox or custom SMTP).
 - Phase 4 live checks passed with real Supabase Auth and Gemini: unauthenticated `/ai/itinerary` and `include_ai=true` return `401 AUTH_REQUIRED`; signed-in guide generation returns grounded structured JSON with three stored sources, then a `cached: true` hit; destination AI notes return grounded plain text; API and Next.js headers include CSP, HSTS, frame/content-type/referrer/permissions policies and no `X-Powered-By`; browser checks passed under CSP for OSM tiles, guest AI sign-in prompts in panel/results, password sign-in, component-rendered guide cards with source links, signed-in AI note rendering and zero console/page errors. Temporary test users were removed.
 - Phase 5 local verification: repo Playwright suite passed (`5 passed`) for landing security headers/themes, guest destination discovery + map tiles + quick planning + AI sign-in prompts, mobile no-overflow, signed-in plan/save/list/delete, and signed-in live grounded guide rendering. `scripts/post_deploy_smoke.py --require-auth` passed against the local frontend/API with real Gemini (`21` checks including private-row RLS, save, publish, anonymous shared view, denied owner-column access and cleanup); a second API instance with `GEMINI_API_KEY` blank passed with `--expect-fallback`, proving deterministic AI failure fallback in the same smoke flow. Temporary test users and trips were removed afterward (`public_trips = 6`).
-- Hosted Supabase security-advisor hardening (migration `0004`): verified `shared_trips` is `security_invoker`, `saved_trips` column grants hide `user_id` from `anon`/`authenticated`, `rls_auto_enable()` execute is revoked from public roles while owner DDL still auto-enables RLS, and redundant indexes were removed. Both transactional integration tests and the 21-check live smoke passed after applying it.
+- Hosted Supabase security-advisor hardening (migration `0004`): verified `shared_trips` is `security_invoker`, `saved_trips` column grants hide `user_id` from `anon`/`authenticated`, `rls_auto_enable()` execute is revoked from public roles while owner DDL still auto-enables RLS, and redundant indexes were removed. Transactional integration tests and the 21-check live smoke passed after applying it.
+- Phase 6A catalogue depth (migration `0005`): applied to hosted Supabase and re-seeded 20 validated location profiles (`region`, `themes`, `coverage_level`, `best_season`, `ideal_days`, `budget_tier`, `last_verified_at`); `service_patterns` and `nearby_excursions` are read-only to `anon`/`authenticated`, owner-writable for seeding, and intentionally empty until curated 6B/6D content is added. Seeder upserts were exercised end-to-end with temporary service-pattern/excursion fixtures and cleaned up; seven legacy stale hotel/activity rows from older seed names were removed so hosted counts match the curated seed (`40` hotels, `80` activities). Hosted integration tests pass `3 passed`; existing `saved_trips` and the real auth account were left untouched.
 - Phase 5 CI/deploy/smoke YAML parsed locally; GitHub Actions execution and public deployment remain pending push and provider secrets (no Vercel/Render credentials exist in this build environment).
 
 ## Architecture
@@ -52,8 +54,9 @@ FastAPI API (main.py)                    Supabase Auth + PostgreSQL/PostgREST
   |  server-side bearer checks via Auth /user     |  shared_trips (security-invoker view, no user_id)
   v                                               v
 Supabase PostgreSQL catalogue  <-----------------+
-  (locations, transport_routes, hotels,
-   activities, location_images, public_trips)
+  (locations, transport_routes, hotels, activities,
+   location_images, public_trips, service_patterns,
+   nearby_excursions)
 
 Google Gemini API (server-side only; structured JSON, strict validation + fallbacks)
 ```
@@ -88,8 +91,11 @@ Google Gemini API (server-side only; structured JSON, strict validation + fallba
 │   │   ├── 0001_initial_catalogue.sql
 │   │   ├── 0002_content_and_public_trips.sql
 │   │   ├── 0003_saved_trips.sql
-│   │   └── 0004_security_advisor_hardening.sql
-│   └── seed/location_images.json   # Cached Wikimedia Commons attribution metadata
+│   │   ├── 0004_security_advisor_hardening.sql
+│   │   └── 0005_catalogue_depth.sql
+│   └── seed/
+│       ├── location_images.json     # Cached Wikimedia Commons attribution metadata
+│       └── catalogue_enrichment.json # Phase 6A location metadata/details/patterns/excursions
 ├── seed_data.py / seed_db.py       # Catalogue validation and idempotent seeder
 ├── image_pipeline.py               # Wikimedia metadata refresh/sync
 ├── tests/                          # Backend test suite
@@ -180,14 +186,25 @@ In the Supabase SQL Editor run these in order (or use `psql "$DATABASE_URL" -f <
 2. `supabase/migrations/0002_content_and_public_trips.sql`
 3. `supabase/migrations/0003_saved_trips.sql` — creates `public.saved_trips`, owner-only RLS policies, `updated_at` trigger and the `public.shared_trips` view.
 4. `supabase/migrations/0004_security_advisor_hardening.sql` — makes `shared_trips` a security-invoker view backed by public-row RLS and column grants that hide `user_id`, restricts execute on Supabase's auto-RLS helper, and drops redundant indexes.
+5. `supabase/migrations/0005_catalogue_depth.sql` — adds Phase 6A location metadata, hotel/activity/route detail and verification columns, read-only `service_patterns` and `nearby_excursions` tables, provenance constraints and `updated_at` triggers.
 
-Migrations are additive/idempotent and are not tracked by a migration table; re-apply only the new file when upgrading.
+Migrations are additive and safe to re-apply; they are not tracked by a migration table. Re-apply only the new file when upgrading.
 
-Seed the India-first catalogue (idempotent and non-destructive):
+Seed the India-first catalogue and enrichment layer (idempotent and non-destructive):
 
 ```bash
 python seed_db.py
 ```
+
+Fresh seed summary: `20 locations, 202 routes, 40 hotels, 80 activities, 40 images, 0 service patterns, 0 nearby excursions, 6 demo trips (21 stops)`. The enrichment layer lives in `supabase/seed/catalogue_enrichment.json` and is validated before any write.
+
+#### Catalogue enrichment and provenance (Phase 6A)
+
+- `catalogue_enrichment.json` is versioned (`schema_version: 1`, `data_version`, `verified_at`, `provenance_note`) and validated against the base catalogue by `validate_catalogue_enrichment()` / `python seed_db.py`.
+- Every location has a profile with `region`, `themes`, `coverage_level`, `last_verified_at`, and (for full coverage) `best_season`, `ideal_days` and `budget_tier`. Optional `nearest_hub_slug` links future niche places to a hub and is checked for valid references and cycles.
+- Optional `hotels`, `activities`, `routes`, `service_patterns` and `nearby_excursions` arrays are ready for curated content. Each entry must reference existing base rows and include a public `source_url` and `last_verified_at`; service patterns must reference an existing route and provide at least one schedule indicator; nearby excursions must reference a hub and provide at least one detail field. The arrays are intentionally empty in 6A—no schedules or places are fabricated—and will be filled with verified curated records in 6B/6D.
+- `seed_db.py` upserts all enrichment fields, resolves `nearest_hub_id`, and inserts/updates hotel/activity/route details, service patterns and nearby excursions without deleting user trips or unrelated data.
+- Free-tier guardrails: images stay as attributed Wikimedia URLs/metadata (no blobs), transport depth is compact service-pattern metadata rather than full timetable dumps, and ingestion never scrapes IRCTC/RedBus/aggregators. `last_verified_at` records editorial review dates; service patterns are indicative frequency/time windows until an approved live provider is integrated in 6D.
 
 Optional image maintenance:
 
@@ -306,8 +323,8 @@ Requires `Authorization: Bearer <Supabase access token>`. Body:
 |---|---|
 | `GET /health` | Liveness: `{"status":"ok"}`. |
 | `GET /` | API metadata JSON, or `307` redirect to `FRONTEND_URL`. |
-| `GET /locations` | Destination cards with primary image, coordinates, description and public-trip count. |
-| `GET /location-info/{name}` | Description, source link, attributed images, public trips, `price_checked_at`, `pricing_note`, optional `ai_pitch` and `ai_notice`. `include_ai` defaults to `true` and requires a Bearer token; pass `?include_ai=false` for the fast public stored-data response. The UI always loads `include_ai=false` first and requests an AI note only on an explicit signed-in action. |
+| `GET /locations` | Destination cards with primary image, coordinates, description, public-trip count, and Phase 6A metadata (`region`, `themes`, `coverage_level`, `best_season`, `ideal_days`, `budget_tier`, `last_verified_at`). |
+| `GET /location-info/{name}` | Description, source link, attributed images, public trips, `price_checked_at`, Phase 6A location metadata, `pricing_note`, optional `ai_pitch` and `ai_notice`. `include_ai` defaults to `true` and requires a Bearer token; pass `?include_ai=false` for the fast public stored-data response. The UI always loads `include_ai=false` first and requests an AI note only on an explicit signed-in action. |
 | `GET /public-trips` | Published demo editorial trips with ordered stops and highlights. |
 | `POST /plan-trip` | Validate and plan comparable transport-aware options. |
 | `POST /ai/itinerary` | Auth-gated structured grounded Gemini guide with visible sources, caching, quotas and safe fallback. |
@@ -336,6 +353,7 @@ All costs are **indicative INR estimates reviewed on 23 December 2026**, not liv
 - Map tiles are OpenStreetMap via Leaflet with on-map attribution.
 - Destination photos come from Wikimedia Commons via its documented API; every image stores author, licence name/URL and source page URL, linked in the UI. Free-licence filtering rejects unknown/restricted media.
 - Descriptions are curated summaries with stored source links.
+- Phase 6A metadata (`themes`, `best_season`, `ideal_days`, `budget_tier`, etc.) is editorial planning guidance reviewed on `last_verified_at`; it is not a live availability, fare or safety guarantee. Every future hotel/activity/route/service-pattern/excursion entry must carry a public source URL and verification date, and `service_patterns` will describe indicative frequency/time windows rather than live timetables until 6D adds an approved provider.
 - Demo public trips are editorial (`is_demo = true`); real saved trips are private until their owner publishes them.
 - Budget allocation treats each allocated destination day as one night and does not subtract travel time from requested days.
 - Static prices are illustrative estimates, not availability or booking quotes.
@@ -406,6 +424,19 @@ All costs are **indicative INR estimates reviewed on 23 December 2026**, not liv
 - [ ] Run the post-deploy smoke script against the public URLs (including staging signup/SMTP and `--expect-fallback`), activate external uptime monitoring and update this file with runtime URLs/screenshots. Free-tier limitations, local smoke evidence and operational notes are documented now.
 
 **Exit criteria:** not yet met publicly — quality gates, hosted-DB integration verification, deploy automation and smoke checks are implemented and verified locally, but no public URL exists until hosting provider credentials/accounts are supplied and the deploy workflow runs against real URLs.
+
+### Phase 6 — Catalogue depth, discovery, service patterns and scale
+
+#### Phase 6A — Catalogue depth schema and enrichment pipeline — Done (hosted database applied)
+
+- [x] Add `0005_catalogue_depth.sql`: location metadata and provenance columns, hotel/activity/route detail and verification columns, `service_patterns` and `nearby_excursions` tables, constraints, `updated_at` triggers and read-only RLS/grant policies.
+- [x] Add versioned `supabase/seed/catalogue_enrichment.json` with profiles for all 20 destinations and strict validation of references, metadata, source URLs and verification dates; keep schedule/place arrays empty until verified content is available.
+- [x] Extend `seed_db.py` to upsert enrichment fields, resolve nearest hubs, and seed hotel/activity/route details, service patterns and nearby excursions idempotently without deleting user data.
+- [x] Expose new location metadata through repository/API/TypeScript contracts; add unit, API, repository and hosted transactional integration tests; apply migration and seed to hosted Supabase.
+- [ ] **6B — Curated depth and niche places:** enrich existing destinations with verified hotel/activity/route detail and add underrated/nearby destinations and excursions.
+- [ ] **6C — Discovery UX:** add region/theme/season/budget filters, search improvements and paginated catalogue APIs.
+- [ ] **6D — Service patterns and live timings:** add curated frequency/time-window patterns, then evaluate an approved server-side live schedule provider with caching, timeouts and fallback.
+- [ ] **6E — Scale hardening:** keep catalogue/pagination, caching and free-tier limits healthy as content grows.
 
 ## Original brief
 

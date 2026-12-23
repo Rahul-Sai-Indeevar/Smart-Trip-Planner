@@ -241,6 +241,13 @@ def demo_location_details() -> LocationDetails:
             ),
         ),
         public_trips=(demo_public_trip(),),
+        region="South India",
+        themes=("heritage", "food", "city", "coastal"),
+        coverage_level="full",
+        best_season="November–February",
+        ideal_days=3,
+        budget_tier="midrange",
+        last_verified_at=date(2026, 12, 23),
     )
 
 
@@ -256,4 +263,11 @@ def demo_location_card() -> LocationCard:
         price_checked_at=date(2026, 12, 23),
         primary_image=demo_location_image(),
         public_trip_count=2,
+        region="South India",
+        themes=("heritage", "food", "city", "coastal"),
+        coverage_level="full",
+        best_season="November–February",
+        ideal_days=3,
+        budget_tier="midrange",
+        last_verified_at=date(2026, 12, 23),
     )

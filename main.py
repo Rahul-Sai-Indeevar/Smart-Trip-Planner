@@ -263,6 +263,13 @@ def _location_card_out(card: LocationCard) -> LocationCardOut:
         price_checked_at=card.price_checked_at,
         primary_image=_image_out(card.primary_image) if card.primary_image else None,
         public_trip_count=card.public_trip_count,
+        region=card.region,
+        themes=list(card.themes),
+        coverage_level=card.coverage_level,
+        best_season=card.best_season,
+        ideal_days=card.ideal_days,
+        budget_tier=card.budget_tier,
+        last_verified_at=card.last_verified_at,
     )
 
 
@@ -280,6 +287,13 @@ def _location_info_out(
         source_url=details.source_url,
         currency=details.currency,
         price_checked_at=details.price_checked_at,
+        region=details.region,
+        themes=list(details.themes),
+        coverage_level=details.coverage_level,
+        best_season=details.best_season,
+        ideal_days=details.ideal_days,
+        budget_tier=details.budget_tier,
+        last_verified_at=details.last_verified_at,
         images=[_image_out(image) for image in details.images],
         image_url=image_url,
         ai_pitch=ai_pitch,

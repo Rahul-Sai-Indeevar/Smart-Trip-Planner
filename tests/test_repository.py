@@ -178,6 +178,13 @@ def test_build_location_details_maps_images_and_orders_trip_stops():
         "source_url": "https://en.wikipedia.org/wiki/Chennai",
         "currency": "INR",
         "price_checked_at": "2026-12-23",
+        "region": "South India",
+        "themes": ["heritage", "food", "city", "coastal"],
+        "coverage_level": "full",
+        "best_season": "November–February",
+        "ideal_days": 3,
+        "budget_tier": "midrange",
+        "last_verified_at": "2026-12-23",
     }
     image_rows = [_image_row(primary=True, order=1), _image_row(primary=False, order=2)]
     trip_rows = [
@@ -215,6 +222,13 @@ def test_build_location_details_maps_images_and_orders_trip_stops():
     assert details.name == "Chennai"
     assert details.lat == 13.083
     assert details.price_checked_at == date(2026, 12, 23)
+    assert details.region == "South India"
+    assert details.themes == ("heritage", "food", "city", "coastal")
+    assert details.coverage_level == "full"
+    assert details.best_season == "November–February"
+    assert details.ideal_days == 3
+    assert details.budget_tier == "midrange"
+    assert details.last_verified_at == date(2026, 12, 23)
     assert len(details.images) == 2
     assert details.primary_image is details.images[0]
     assert details.primary_image.attribution == (
@@ -266,6 +280,13 @@ def test_build_location_cards_picks_primary_image_and_trip_counts():
             "description": "Chennai description",
             "currency": "INR",
             "price_checked_at": "2026-12-23",
+            "region": "South India",
+            "themes": ["heritage", "coastal"],
+            "coverage_level": "full",
+            "best_season": "November–February",
+            "ideal_days": 3,
+            "budget_tier": "midrange",
+            "last_verified_at": "2026-12-23",
         },
         {
             "id": 2,
@@ -290,8 +311,19 @@ def test_build_location_cards_picks_primary_image_and_trip_counts():
     assert [card.name for card in cards] == ["Chennai", "Ooty"]
     assert cards[0].primary_image.file_title == "File:Photo_1.jpg"
     assert cards[0].public_trip_count == 3
+    assert cards[0].region == "South India"
+    assert cards[0].themes == ("heritage", "coastal")
+    assert cards[0].coverage_level == "full"
+    assert cards[0].best_season == "November–February"
+    assert cards[0].ideal_days == 3
+    assert cards[0].budget_tier == "midrange"
+    assert cards[0].last_verified_at == date(2026, 12, 23)
     assert cards[1].primary_image is None
     assert cards[1].public_trip_count == 0
+    assert cards[1].themes == ()
+    assert cards[1].coverage_level == "full"
+    assert cards[1].best_season is None
+    assert cards[1].last_verified_at is None
 
 
 def test_missing_location_details_returns_none(monkeypatch):
