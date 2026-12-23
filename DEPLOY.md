@@ -12,11 +12,11 @@ The setup below is documented and locally verified (backend/frontend tests, host
 
 | File | Purpose |
 |---|---|
-| `main.py` | FastAPI API: `/health` liveness, `/ready` database readiness, `/locations`, `/location-info/{name}` (`include_ai` optional and auth-gated), `/public-trips`, `/plan-trip`, structured `/ai/itinerary` (plus deprecated `/generate-itinerary` alias), static images, structured JSON request logs with `X-Request-ID`, security headers, and root metadata/`307` redirect. |
+| `main.py` | FastAPI API: `/health` liveness, `/ready` database readiness, `/locations`, `/catalogue/locations` (filtered/paginated), `/catalogue/facets`, `/location-info/{name}` (`include_ai` optional and auth-gated), `/public-trips`, `/plan-trip`, structured `/ai/itinerary` (plus deprecated `/generate-itinerary` alias), static images, structured JSON request logs with `X-Request-ID`, security headers, and root metadata/`307` redirect. |
 | `config.py` | Loads `.env` and validates `DATABASE_URL`, optional Gemini settings/AI limits, Supabase bearer verification settings, `PORT` and `CORS_ORIGINS`. |
 | `planner/` | Routing, budgeting, schemas, repository (including readiness `ping`), service, auth verification (`auth.py`) and grounded structured Gemini handling (`ai.py`). |
 | `frontend/` | Next.js App Router frontend (map, destination panel, planner, results, saved/shared trips, auth, themes). |
-| `frontend/src/**/*.test.{ts,tsx}`, `frontend/vitest.config.mts` | Vitest/jsdom unit and React component tests for utilities, API client, `AiItineraryGuide` and `DestinationPanel`. |
+| `frontend/src/**/*.test.{ts,tsx}`, `frontend/vitest.config.mts` | Vitest/jsdom unit and React component tests for utilities, API client, `AiItineraryGuide`, `DestinationPanel` and `DiscoveryPanel`. |
 | `frontend/tests/e2e/`, `frontend/playwright.config.ts` | Playwright guest/mobile journeys plus opt-in authenticated save/delete and grounded-guide journeys. |
 | `supabase/migrations/0001_initial_catalogue.sql` | Planning catalogue tables, constraints, indexes and read-only RLS. |
 | `supabase/migrations/0002_content_and_public_trips.sql` | Adds attributed `location_images`, `public_trips` and `public_trip_stops` with RLS. |
@@ -29,7 +29,7 @@ The setup below is documented and locally verified (backend/frontend tests, host
 | `.github/workflows/ci.yml` | CI: backend tests (+ opt-in transactional hosted DB integration), frontend typecheck/lint/Vitest/build, and optional browser e2e when Supabase repository secrets exist. |
 | `.github/workflows/deploy.yml` | Post-CI production deploy: triggers Render deploy hook and Vercel production CLI when deploy secrets exist; skips with a clear message otherwise. |
 | `.github/workflows/smoke.yml` | Scheduled (every 30 minutes) and manual `scripts/post_deploy_smoke.py` run when `SMOKE_API_URL`/`SMOKE_WEB_URL` repository variables exist. |
-| `scripts/post_deploy_smoke.py` | Stdlib smoke script: liveness/readiness, public catalogue with 6B metadata and fast info with curated lists, auth gating, safe 404, planning within budget, frontend security headers, optional signup/sign-in, AI grounded/fallback checks, save/reopen/publish/anonymous-share/RLS checks and cleanup. |
+| `scripts/post_deploy_smoke.py` | Stdlib smoke script: liveness/readiness, public catalogue with 6B metadata and 6C filters/facets pagination, fast info with curated lists, auth gating, safe 404, planning within budget, frontend security headers, optional signup/sign-in, AI grounded/fallback checks, save/reopen/publish/anonymous-share/RLS checks and cleanup. |
 | `render.yaml` | Render Blueprint for the FastAPI service (Python 3.13, free plan, `/health` check, `sync: false` secret prompts). |
 | `tests/test_postgres_integration.py` | Opt-in integration tests against hosted PostgreSQL: catalogue/repository snapshot, schema/RLS/policies/indexes/shared-view metadata, owner-only saved-trip RLS, and `0005` read-only grants/service-pattern/excursion triggers in rolled-back transactions. |
 | `.env.example` / `frontend/.env.example` | Environment variable templates; real `.env` files are gitignored. |
@@ -172,7 +172,7 @@ The stdlib script (`scripts/post_deploy_smoke.py`) never prints credentials or t
   --api-url https://<api-origin> --web-url https://<web-origin>
 ```
 
-What the guest pass verifies: API `/health`, `/ready` database check, `/locations` (including niche destination plus region metadata), public fast `/location-info/Chennai?include_ai=false` with curated hotel/activity/excursion lists, auth gating (`401 AUTH_REQUIRED`) for AI notes and `/ai/itinerary`, a multi-destination `/plan-trip` within budget with a recommended option, safe `404 CITY_NOT_FOUND`, and frontend security headers (`CSP`, `nosniff`, `DENY`, no `X-Powered-By`).
+What the guest pass verifies: API `/health`, `/ready` database check, `/locations` (including niche destination plus region metadata), `/catalogue/locations` filtered/paginated results (`region=South India&theme=heritage&page=1&page_size=5`) and `/catalogue/facets` (25+ total, regions/themes/seasons/budget tiers), public fast `/location-info/Chennai?include_ai=false` with curated hotel/activity/excursion lists, auth gating (`401 AUTH_REQUIRED`) for AI notes and `/ai/itinerary`, a multi-destination `/plan-trip` within budget with a recommended option, safe `404 CITY_NOT_FOUND`, and frontend security headers (`CSP`, `nosniff`, `DENY`, no `X-Powered-By`).
 
 Authenticated checks (planning save/reopen/publish/anonymous share/RLS/cleanup plus AI grounding) require:
 

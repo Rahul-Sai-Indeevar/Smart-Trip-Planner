@@ -4,6 +4,8 @@ import {
   ApiError,
   generateAiItinerary,
   getApiBaseUrl,
+  getCatalogueFacets,
+  getCatalogueLocations,
   getLocationInfo,
   planTrip,
 } from "@/lib/api";
@@ -83,6 +85,51 @@ describe("API client auth and error handling", () => {
       `${getApiBaseUrl()}/location-info/Chennai?include_ai=true`,
     );
     expect(new Headers(init.headers).get("Authorization")).toBe("Bearer token-abc");
+  });
+
+  it("encodes paginated catalogue discovery queries and facets", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse({
+          items: [],
+          page: 2,
+          page_size: 6,
+          total: 7,
+          total_pages: 2,
+        }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          total: 25,
+          regions: ["South India"],
+          themes: ["heritage"],
+          seasons: ["November–February"],
+          budget_tiers: ["budget", "midrange", "premium"],
+        }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const page = await getCatalogueLocations({
+      q: "coastal heritage",
+      region: "West India",
+      theme: "beach",
+      season: "November–February",
+      budget_tier: "premium",
+      max_days: 4,
+      page: 2,
+      page_size: 6,
+    });
+    const facets = await getCatalogueFacets();
+
+    expect(page.total_pages).toBe(2);
+    expect(facets.total).toBe(25);
+    expect(
+      fetchMock.mock.calls.map(([url]) => String(url)),
+    ).toEqual([
+      `${getApiBaseUrl()}/catalogue/locations?q=coastal+heritage&region=West+India&theme=beach&season=November%E2%80%93February&budget_tier=premium&max_days=4&page=2&page_size=6`,
+      `${getApiBaseUrl()}/catalogue/facets`,
+    ]);
   });
 
   it("preserves budget and AI rate-limit error metadata", async () => {

@@ -45,6 +45,11 @@ const MARQUEE_CITIES = [
   "Kanyakumari",
   "Thanjavur",
   "Coimbatore",
+  "Hampi",
+  "Karaikudi",
+  "Orchha",
+  "Bhubaneswar",
+  "Guwahati",
 ];
 
 const FEATURED_ORDER = [
@@ -119,8 +124,9 @@ function FeaturedDestinations() {
             </h2>
           </div>
           <p className="max-w-sm text-sm leading-relaxed text-muted">
-            Twenty handpicked Indian destinations with attributed photos, real
-            travel links and enough detail to plan a route — not just a wishlist.
+            Twenty-five handpicked Indian destinations with attributed photos,
+            real travel links and enough detail to plan a route — not just a
+            wishlist.
           </p>
         </div>
 
@@ -307,7 +313,7 @@ export default function LandingPage() {
                 className="mt-10 grid max-w-lg grid-cols-3 divide-x divide-line rounded-2xl border border-line bg-surface/70 backdrop-blur"
               >
                 {[
-                  { value: "20", label: "Indian destinations" },
+                  { value: "25", label: "Indian destinations" },
                   { value: "5", label: "Transport modes" },
                   { value: "1", label: "Budget you set" },
                 ].map((stat) => (

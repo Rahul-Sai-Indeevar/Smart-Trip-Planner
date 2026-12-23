@@ -14,7 +14,6 @@ import {
   LocateFixed,
   MapPinned,
   Route,
-  Search,
   Sparkles,
   Wallet,
   X,
@@ -30,6 +29,7 @@ import {
 
 import { useAuth } from "@/components/auth-provider";
 import { DestinationPanel } from "@/components/destination-panel";
+import { DiscoveryPanel } from "@/components/discovery-panel";
 import { LocationPicker } from "@/components/location-picker";
 import { ModeIcon } from "@/components/mode-icon";
 import { TripResults } from "@/components/trip-results";
@@ -153,13 +153,14 @@ export function PlannerWorkspace() {
   const sourceParamHandledRef = useRef(false);
 
   const [locations, setLocations] = useState<LocationCard[]>([]);
+  const [discoveryLocations, setDiscoveryLocations] = useState<
+    LocationCard[] | null
+  >(null);
   const [locationsLoading, setLocationsLoading] = useState(true);
   const [locationsError, setLocationsError] = useState<string | null>(null);
   const [locationsReloadToken, setLocationsReloadToken] = useState(0);
 
   const [selectedPlace, setSelectedPlace] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [searchFocused, setSearchFocused] = useState(false);
 
   const [source, setSource] = useState("");
   const [destinations, setDestinations] = useState<string[]>([]);
@@ -308,17 +309,17 @@ export function PlannerWorkspace() {
   const parsedBudget = Number(budgetInput);
   const sliderBudget = clampBudget(parsedBudget);
 
-  const searchResults = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-    if (!query) return locations.slice(0, 7);
-    return locations
-      .filter(
-        (location) =>
-          location.name.toLowerCase().includes(query) ||
-          (location.state ?? "").toLowerCase().includes(query),
-      )
-      .slice(0, 7);
-  }, [locations, searchQuery]);
+  const handleVisibleLocationsChange = useCallback(
+    (items: LocationCard[] | null) => {
+      setDiscoveryLocations(items);
+    },
+    [],
+  );
+
+  const mapLocations = useMemo(
+    () => discoveryLocations ?? locations,
+    [discoveryLocations, locations],
+  );
 
   const selectedOption = useMemo(() => {
     if (!plan) return null;
@@ -729,12 +730,6 @@ export function PlannerWorkspace() {
     } finally {
       setSaving(false);
     }
-  };
-
-  const selectSearchResult = (name: string) => {
-    openPlace(name);
-    setSearchQuery("");
-    setSearchFocused(false);
   };
 
   const selectedIsSource = Boolean(
@@ -1226,112 +1221,19 @@ export function PlannerWorkspace() {
         className="relative order-1 h-[52vh] min-h-[380px] w-full shrink-0 overflow-hidden lg:order-2 lg:h-full lg:min-h-0 lg:w-auto lg:min-w-0 lg:flex-1 lg:shrink"
       >
         <TripMap
-          locations={locations}
+          locations={mapLocations}
           selectedPlace={selectedPlace}
           onSelectPlace={openPlace}
           legs={selectedLegs}
         />
 
-        <div className="absolute left-3 top-3 z-[500] w-[min(340px,calc(100%-1.5rem))]">
-          <div
-            className="relative"
-            onBlur={(event) => {
-              if (
-                !event.currentTarget.contains(event.relatedTarget as Node | null)
-              ) {
-                setSearchFocused(false);
-              }
-            }}
-          >
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (searchResults[0]) selectSearchResult(searchResults[0].name);
-              }}
-            >
-              <Search
-                className="pointer-events-none absolute left-3.5 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-muted"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(event) => {
-                  setSearchQuery(event.target.value);
-                  setSearchFocused(true);
-                }}
-                onFocus={() => setSearchFocused(true)}
-                onKeyDown={(event) => {
-                  if (event.key === "Escape") setSearchFocused(false);
-                }}
-                placeholder="Search 20 destinations…"
-                aria-label="Search destinations on the map"
-                autoComplete="off"
-                className="field-input !bg-surface/95 !py-2.5 !pl-10 !pr-9 shadow-[0_10px_28px_-16px_rgb(var(--shadow-color)/0.45)] backdrop-blur"
-              />
-              {searchQuery ? (
-                <button
-                  type="button"
-                  aria-label="Clear destination search"
-                  onClick={() => setSearchQuery("")}
-                  className="absolute right-2.5 top-1/2 z-10 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-foreground"
-                >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              ) : null}
-            </form>
-
-            {searchFocused ? (
-              <div
-                role="listbox"
-                aria-label="Destination search results"
-                className="mt-2 overflow-hidden rounded-2xl border border-line bg-surface p-1.5 shadow-[0_24px_50px_-18px_rgb(var(--shadow-color)/0.45)]"
-              >
-                <p className="px-3 pb-1.5 pt-1 font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-muted">
-                  {searchQuery.trim() ? "Matching destinations" : "Explore destinations"}
-                </p>
-                {locationsLoading ? (
-                  <div className="px-3 py-3">
-                    <Spinner label="Loading destinations…" />
-                  </div>
-                ) : searchResults.length > 0 ? (
-                  searchResults.map((location) => (
-                    <button
-                      key={location.slug}
-                      type="button"
-                      role="option"
-                      aria-selected={selectedPlace === location.name}
-                      onMouseDown={(event) => event.preventDefault()}
-                      onClick={() => selectSearchResult(location.name)}
-                      className={cn(
-                        "flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition-colors",
-                        selectedPlace === location.name
-                          ? "bg-sage-soft"
-                          : "hover:bg-surface-2",
-                      )}
-                    >
-                      <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold">
-                          {location.name}
-                        </span>
-                        <span className="block truncate font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
-                          {location.state ?? "India"}
-                        </span>
-                      </span>
-                      <span className="shrink-0 font-mono text-[9px] uppercase tracking-[0.1em] text-sage">
-                        View
-                      </span>
-                    </button>
-                  ))
-                ) : (
-                  <p className="px-3 py-3 text-xs leading-relaxed text-muted">
-                    No destination matches “{searchQuery.trim()}”. Clear the search
-                    to browse the map.
-                  </p>
-                )}
-              </div>
-            ) : null}
-          </div>
+        <div className="absolute left-3 top-3 z-[500] w-[min(360px,calc(100%-1.5rem))]">
+          <DiscoveryPanel
+            totalLocations={locations.length}
+            selectedPlace={selectedPlace}
+            onSelectPlace={openPlace}
+            onVisibleLocationsChange={handleVisibleLocationsChange}
+          />
         </div>
 
         {legendModes.length > 0 ? (

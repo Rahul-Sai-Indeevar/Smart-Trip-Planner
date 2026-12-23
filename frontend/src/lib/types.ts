@@ -55,6 +55,35 @@ export interface LocationCard {
   last_verified_at?: string | null;
 }
 
+export type BudgetTier = "budget" | "midrange" | "premium";
+
+export interface CatalogueFacets {
+  total: number;
+  regions: string[];
+  themes: string[];
+  seasons: string[];
+  budget_tiers: string[];
+}
+
+export interface CatalogueQuery {
+  q?: string;
+  region?: string;
+  theme?: string;
+  season?: string;
+  budget_tier?: BudgetTier | "";
+  max_days?: number;
+  page?: number;
+  page_size?: number;
+}
+
+export interface CataloguePage {
+  items: LocationCard[];
+  page: number;
+  page_size: number;
+  total: number;
+  total_pages: number;
+}
+
 export interface HotelDetail {
   name: string;
   type: string | null;

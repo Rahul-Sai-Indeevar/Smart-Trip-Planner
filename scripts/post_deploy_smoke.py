@@ -144,6 +144,42 @@ def run_smoke(
         checks,
     )
 
+    status, _headers, catalogue_page = _request(
+        "GET",
+        f"{api}/catalogue/locations?region=South%20India&theme=heritage&page=1&page_size=5",
+        timeout=timeout,
+    )
+    _require(
+        status == 200
+        and isinstance(catalogue_page, dict)
+        and isinstance(catalogue_page.get("items"), list)
+        and 0 < len(catalogue_page.get("items", [])) <= 5
+        and catalogue_page.get("page") == 1
+        and catalogue_page.get("page_size") == 5
+        and isinstance(catalogue_page.get("total"), int)
+        and catalogue_page.get("total", 0) >= len(catalogue_page.get("items", []))
+        and isinstance(catalogue_page.get("total_pages"), int)
+        and all(
+            item.get("region") == "South India" and "heritage" in item.get("themes", [])
+            for item in catalogue_page.get("items", [])
+        ),
+        "catalogue_filters_pagination",
+        checks,
+    )
+
+    status, _headers, facets = _request("GET", f"{api}/catalogue/facets", timeout=timeout)
+    _require(
+        status == 200
+        and isinstance(facets, dict)
+        and facets.get("total", 0) >= 25
+        and "South India" in facets.get("regions", [])
+        and "heritage" in facets.get("themes", [])
+        and bool(facets.get("seasons"))
+        and {"budget", "midrange", "premium"} <= set(facets.get("budget_tiers", [])),
+        "catalogue_facets",
+        checks,
+    )
+
     status, _headers, details = _request(
         "GET",
         f"{api}/location-info/Chennai?include_ai=false",

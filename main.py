@@ -5,7 +5,7 @@ import re
 import time
 import uuid
 from datetime import datetime, timezone
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException, Path, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -19,6 +19,13 @@ from config import (
 )
 from planner.ai import generate_itinerary_guide, generate_location_note
 from planner.auth import AuthenticatedUser, verify_bearer_token
+from planner.catalogue import (
+    DEFAULT_CATALOGUE_PAGE_SIZE,
+    MAX_CATALOGUE_PAGE_SIZE,
+    catalogue_facets,
+    filter_location_cards,
+    paginate_location_cards,
+)
 from planner.content import PRICING_NOTE
 from planner.domain import LocationCard, LocationDetails, LocationImage, PublicTrip
 from planner.errors import (
@@ -32,6 +39,8 @@ from planner.schemas import (
     ActivityDetailOut,
     AiItineraryRequest,
     AiItineraryResponse,
+    CatalogueFacetsOut,
+    CataloguePageOut,
     HotelDetailOut,
     LocationCardOut,
     LocationImageOut,
@@ -365,10 +374,9 @@ def plan_trip(req: TripRequest):
         )
 
 
-@app.get("/locations", response_model=list[LocationCardOut])
-def list_locations():
+def _load_catalogue_cards() -> list[LocationCard]:
     try:
-        cards = get_planning_repository().list_location_cards()
+        return get_planning_repository().list_location_cards()
     except ConfigError:
         raise
     except Exception:
@@ -377,7 +385,66 @@ def list_locations():
             status_code=500,
             detail="Unable to load destinations right now.",
         )
-    return [_location_card_out(card) for card in cards]
+
+
+@app.get("/locations", response_model=list[LocationCardOut])
+def list_locations():
+    return [_location_card_out(card) for card in _load_catalogue_cards()]
+
+
+@app.get("/catalogue/locations", response_model=CataloguePageOut)
+def browse_catalogue_locations(
+    q: Annotated[
+        str | None,
+        Query(max_length=80, description="Case-insensitive search across destination fields."),
+    ] = None,
+    region: Annotated[str | None, Query(max_length=60)] = None,
+    theme: Annotated[str | None, Query(max_length=40)] = None,
+    season: Annotated[
+        str | None,
+        Query(max_length=80, description="Exact best-season value from /catalogue/facets."),
+    ] = None,
+    budget_tier: Annotated[
+        Literal["budget", "midrange", "premium"] | None,
+        Query(description="Indicative stay-and-food budget style."),
+    ] = None,
+    max_days: Annotated[
+        int | None,
+        Query(ge=1, le=60, description="Only show places suitable for this many days or fewer."),
+    ] = None,
+    page: Annotated[int, Query(ge=1, le=10_000)] = 1,
+    page_size: Annotated[
+        int,
+        Query(ge=1, le=MAX_CATALOGUE_PAGE_SIZE),
+    ] = DEFAULT_CATALOGUE_PAGE_SIZE,
+):
+    cards = _load_catalogue_cards()
+    matched = filter_location_cards(
+        cards,
+        q=q,
+        region=region,
+        theme=theme,
+        season=season,
+        budget_tier=budget_tier,
+        max_days=max_days,
+    )
+    page_items, total, total_pages = paginate_location_cards(
+        matched,
+        page=page,
+        page_size=page_size,
+    )
+    return CataloguePageOut(
+        items=[_location_card_out(card) for card in page_items],
+        page=page,
+        page_size=page_size,
+        total=total,
+        total_pages=total_pages,
+    )
+
+
+@app.get("/catalogue/facets", response_model=CatalogueFacetsOut)
+def get_catalogue_facets():
+    return CatalogueFacetsOut(**catalogue_facets(_load_catalogue_cards()))
 
 
 @app.get("/public-trips", response_model=list[PublicTripOut])

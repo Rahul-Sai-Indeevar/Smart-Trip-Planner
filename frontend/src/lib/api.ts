@@ -1,5 +1,8 @@
 import type {
   AiItineraryResponse,
+  CatalogueFacets,
+  CataloguePage,
+  CatalogueQuery,
   LocationCard,
   LocationInfo,
   PublicTrip,
@@ -116,6 +119,29 @@ async function requestJson<T>(
 
 export function getLocations(signal?: AbortSignal): Promise<LocationCard[]> {
   return requestJson<LocationCard[]>("/locations", undefined, signal);
+}
+
+export function getCatalogueLocations(
+  query: CatalogueQuery = {},
+  signal?: AbortSignal,
+): Promise<CataloguePage> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value === undefined || value === "") continue;
+    params.set(key, String(value));
+  }
+  const queryString = params.toString();
+  return requestJson<CataloguePage>(
+    `/catalogue/locations${queryString ? `?${queryString}` : ""}`,
+    undefined,
+    signal,
+  );
+}
+
+export function getCatalogueFacets(
+  signal?: AbortSignal,
+): Promise<CatalogueFacets> {
+  return requestJson<CatalogueFacets>("/catalogue/facets", undefined, signal);
 }
 
 export function getLocationInfo(

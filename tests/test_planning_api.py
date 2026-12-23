@@ -585,16 +585,94 @@ def test_public_trips_endpoint_returns_demo_itineraries(api_client):
     assert all(stop["highlights"] for stop in trips[0]["stops"])
 
 
+def test_catalogue_browsing_supports_filters_pagination_and_facets(api_client):
+    base = demo_location_card()
+    cards = [
+        base,
+        replace(
+            base,
+            name="Hampi",
+            slug="hampi",
+            state="Karnataka",
+            description="Boulder-strewn ruins and riverside trails.",
+            themes=("heritage", "nature", "adventure", "photography"),
+            best_season="October–February",
+            budget_tier="budget",
+        ),
+        replace(
+            base,
+            name="Goa",
+            slug="goa",
+            state="Goa",
+            region="West India",
+            description="A coastal state of beaches and forts.",
+            themes=("beach", "nightlife", "heritage", "food"),
+            best_season="November–February",
+            ideal_days=4,
+            budget_tier="premium",
+        ),
+    ]
+    client = api_client(cards=cards)
+
+    response = client.get(
+        "/catalogue/locations?region=South%20India&theme=heritage&page=1&page_size=1"
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert [item["name"] for item in body["items"]] == ["Chennai"]
+    assert body["page"] == 1
+    assert body["page_size"] == 1
+    assert body["total"] == 2
+    assert body["total_pages"] == 2
+
+    response = client.get("/catalogue/locations?season=October%E2%80%93February&budget_tier=budget")
+    assert response.status_code == 200
+    body = response.json()
+    assert [item["name"] for item in body["items"]] == ["Hampi"]
+    assert body["total"] == 1
+
+    response = client.get("/catalogue/locations?q=beach&max_days=3")
+    assert response.status_code == 200
+    assert response.json()["items"] == []
+    assert response.json()["total"] == 0
+
+    response = client.get("/catalogue/locations?q=beach&max_days=4")
+    assert response.status_code == 200
+    assert [item["name"] for item in response.json()["items"]] == ["Goa"]
+
+    response = client.get("/catalogue/facets")
+    assert response.status_code == 200
+    facets = response.json()
+    assert facets["total"] == 3
+    assert facets["regions"] == ["South India", "West India"]
+    assert "adventure" in facets["themes"]
+    assert facets["seasons"] == [
+        "November–February",
+        "October–February",
+    ]
+    assert facets["budget_tiers"] == ["budget", "midrange", "premium"]
+
+    assert client.get("/catalogue/locations?page=0").status_code == 422
+    assert client.get("/catalogue/locations?page_size=51").status_code == 422
+    assert client.get("/catalogue/locations?budget_tier=luxury").status_code == 422
+    assert client.get("/catalogue/locations?max_days=61").status_code == 422
+
+
 def test_catalogue_endpoints_hide_unexpected_database_errors(api_client, caplog):
     client = api_client(error=RuntimeError("database password leaked"))
 
-    with caplog.at_level(logging.ERROR):
-        response = client.get("/locations")
+    for path in (
+        "/locations",
+        "/catalogue/locations?page=1&page_size=5",
+        "/catalogue/facets",
+    ):
+        with caplog.at_level(logging.ERROR):
+            response = client.get(path)
 
-    assert response.status_code == 500
-    assert response.json()["detail"] == "Unable to load destinations right now."
-    assert "database password leaked" not in response.text
-    assert "Unexpected error while listing locations" in caplog.text
+        assert response.status_code == 500
+        assert response.json()["detail"] == "Unable to load destinations right now."
+        assert "database password leaked" not in response.text
+        assert "Unexpected error while listing locations" in caplog.text
 
 
 def test_default_frontend_payload_still_works(api_client):

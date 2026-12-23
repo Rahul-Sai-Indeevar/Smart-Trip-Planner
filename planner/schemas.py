@@ -185,6 +185,22 @@ class LocationCardOut(BaseModel):
     last_verified_at: date | None = None
 
 
+class CatalogueFacetsOut(BaseModel):
+    total: int
+    regions: list[str] = Field(default_factory=list)
+    themes: list[str] = Field(default_factory=list)
+    seasons: list[str] = Field(default_factory=list)
+    budget_tiers: list[str] = Field(default_factory=list)
+
+
+class CataloguePageOut(BaseModel):
+    items: list[LocationCardOut] = Field(default_factory=list)
+    page: int
+    page_size: int
+    total: int
+    total_pages: int
+
+
 class HotelDetailOut(BaseModel):
     name: str
     type: str | None = None
