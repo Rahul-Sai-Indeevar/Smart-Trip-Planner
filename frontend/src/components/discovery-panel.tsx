@@ -13,8 +13,8 @@ import {
 import {
   useEffect,
   useId,
+  useRef,
   useState,
-  type FocusEvent,
   type FormEvent,
 } from "react";
 
@@ -49,6 +49,7 @@ export function DiscoveryPanel({
   onVisibleLocationsChange,
 }: DiscoveryPanelProps) {
   const filtersId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
   const [region, setRegion] = useState("");
   const [theme, setTheme] = useState("");
@@ -125,6 +126,31 @@ export function DiscoveryPanel({
   }, [query, region, theme, season, budgetTier, page, reloadToken]);
 
   useEffect(() => {
+    if (!open && !filtersOpen) return;
+    const closeOnOutsidePress = (event: Event) => {
+      const target = event.target;
+      if (target instanceof Node && !rootRef.current?.contains(target)) {
+        setOpen(false);
+        setFiltersOpen(false);
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+        setFiltersOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", closeOnOutsidePress);
+    document.addEventListener("touchstart", closeOnOutsidePress, { passive: true });
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("mousedown", closeOnOutsidePress);
+      document.removeEventListener("touchstart", closeOnOutsidePress);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [open, filtersOpen]);
+
+  useEffect(() => {
     onVisibleLocationsChange(
       hasActiveFilters && result && !error ? result.items : null,
     );
@@ -151,13 +177,6 @@ export function DiscoveryPanel({
     setReloadToken((value) => value + 1);
   };
 
-  const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
-    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-      setOpen(false);
-      setFiltersOpen(false);
-    }
-  };
-
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const first = result?.items[0];
@@ -182,7 +201,7 @@ export function DiscoveryPanel({
     : 0;
 
   return (
-    <div onBlur={handleBlur}>
+    <div ref={rootRef}>
       <div className="flex items-start gap-2">
         <form onSubmit={handleSubmit} className="relative min-w-0 flex-1">
           <Search

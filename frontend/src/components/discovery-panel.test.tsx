@@ -221,6 +221,45 @@ describe("DiscoveryPanel", () => {
     expect(screen.getByLabelText("Filter by budget style")).toHaveValue("");
   });
 
+  it("stays open while paging and closes only on an outside press", async () => {
+    mockCatalogue();
+    render(
+      <DiscoveryPanel
+        totalLocations={25}
+        selectedPlace={null}
+        onSelectPlace={vi.fn()}
+        onVisibleLocationsChange={vi.fn()}
+      />,
+    );
+
+    const search = screen.getByRole("searchbox", {
+      name: "Search destinations on the map",
+    });
+    fireEvent.focus(search);
+    await screen.findByRole("option", { name: /Chennai/ });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Next destination page" }),
+    );
+    await screen.findByRole("option", { name: /Hampi/ });
+
+    expect(
+      screen.getByRole("listbox", { name: "Destination search results" }),
+    ).toBeInTheDocument();
+
+    fireEvent.mouseDown(search);
+    expect(
+      screen.getByRole("listbox", { name: "Destination search results" }),
+    ).toBeInTheDocument();
+
+    fireEvent.mouseDown(document.body);
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("listbox", { name: "Destination search results" }),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
   it("searches and shows an empty state with a way to clear all controls", async () => {
     mockCatalogue((query) => {
       if (query.q === "atlantis") {

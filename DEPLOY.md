@@ -16,7 +16,7 @@ The setup below is documented and locally verified (backend/frontend tests, host
 | `config.py` | Loads `.env` and validates `DATABASE_URL`, optional Gemini settings/AI limits, catalogue cache TTL, Supabase bearer verification settings, `PORT` and `CORS_ORIGINS`. |
 | `planner/` | Routing, budgeting, schemas, repository (including readiness `ping`), service, auth verification (`auth.py`), grounded structured Gemini handling (`ai.py`) and bounded thread-safe TTL cache (`cache.py`). |
 | `frontend/` | Next.js App Router frontend (map, destination panel, planner, results, saved/shared trips, auth, themes). |
-| `frontend/src/**/*.test.{ts,tsx}`, `frontend/vitest.config.mts` | Vitest/jsdom unit and React component tests for utilities, API client, `AiItineraryGuide`, `DestinationPanel`, `DiscoveryPanel` and `TripDetails` service-window rendering. |
+| `frontend/src/**/*.test.{ts,tsx}`, `frontend/vitest.config.mts` | Vitest/jsdom unit and React component tests for utilities, API client, `AiItineraryGuide`, `DestinationPanel`, `DiscoveryPanel`, `LocationPicker` and `TripDetails` service-window rendering. |
 | `frontend/tests/e2e/`, `frontend/playwright.config.ts` | Playwright guest/mobile journeys plus opt-in authenticated save/delete and grounded-guide journeys. |
 | `supabase/migrations/0001_initial_catalogue.sql` | Planning catalogue tables, constraints, indexes and read-only RLS. |
 | `supabase/migrations/0002_content_and_public_trips.sql` | Adds attributed `location_images`, `public_trips` and `public_trip_stops` with RLS. |

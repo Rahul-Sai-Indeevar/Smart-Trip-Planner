@@ -1,7 +1,14 @@
 "use client";
 
 import { Check, MapPin, X } from "lucide-react";
-import { useId, useMemo, useState, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 
 import type { LocationCard } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -32,6 +39,7 @@ export function LocationPicker({
   inputClassName,
 }: LocationPickerProps) {
   const listId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
 
   const excludeSet = useMemo(() => new Set(exclude), [exclude]);
@@ -55,10 +63,10 @@ export function LocationPicker({
           filtered[exactIndex],
           ...filtered.slice(0, exactIndex),
           ...filtered.slice(exactIndex + 1),
-        ].slice(0, 8);
+        ];
       }
     }
-    return filtered.slice(0, 8);
+    return filtered;
   }, [excludeSet, locations, value]);
 
   const choose = (name: string) => {
@@ -79,15 +87,29 @@ export function LocationPicker({
   const showMenu = open && !disabled;
   const hasQuery = value.trim().length > 0;
 
+  useEffect(() => {
+    if (!showMenu) return;
+    const closeOnOutsidePress = (event: Event) => {
+      const target = event.target;
+      if (target instanceof Node && !rootRef.current?.contains(target)) {
+        setOpen(false);
+      }
+    };
+    const closeOnEscape = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", closeOnOutsidePress);
+    document.addEventListener("touchstart", closeOnOutsidePress, { passive: true });
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("mousedown", closeOnOutsidePress);
+      document.removeEventListener("touchstart", closeOnOutsidePress);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [showMenu]);
+
   return (
-    <div
-      className={cn("relative", className)}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-          setOpen(false);
-        }
-      }}
-    >
+    <div ref={rootRef} className={cn("relative", className)}>
       <MapPin
         className="pointer-events-none absolute left-3.5 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-muted"
         aria-hidden="true"
@@ -132,7 +154,7 @@ export function LocationPicker({
           id={listId}
           role="listbox"
           aria-label={`${ariaLabel} suggestions`}
-          className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-2xl border border-line bg-surface p-1.5 shadow-[0_24px_50px_-18px_rgb(var(--shadow-color)/0.45)]"
+          className="scroll-slim absolute left-0 right-0 top-full z-50 mt-2 max-h-72 overflow-y-auto overscroll-contain rounded-2xl border border-line bg-surface p-1.5 shadow-[0_24px_50px_-18px_rgb(var(--shadow-color)/0.45)]"
         >
           {candidates.length > 0 ? (
             candidates.map((location) => {
