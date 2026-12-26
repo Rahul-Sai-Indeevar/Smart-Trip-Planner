@@ -124,6 +124,8 @@ export interface HotelDetail {
   booking_note: string | null;
   source_url: string | null;
   last_verified_at: string | null;
+  license_name?: string | null;
+  license_url?: string | null;
 }
 
 export interface ActivityDetail {
@@ -138,6 +140,8 @@ export interface ActivityDetail {
   booking_note: string | null;
   source_url: string | null;
   last_verified_at: string | null;
+  license_name?: string | null;
+  license_url?: string | null;
 }
 
 export interface NearbyExcursion {
@@ -151,6 +155,8 @@ export interface NearbyExcursion {
   best_season: string | null;
   source_url: string;
   last_verified_at: string | null;
+  license_name?: string | null;
+  license_url?: string | null;
 }
 
 export interface LocationInfo {
@@ -163,10 +169,14 @@ export interface LocationInfo {
   region?: string | null;
   themes?: string[];
   coverage_level?: string;
+  details_limited?: boolean;
+  coverage_note?: string | null;
   best_season?: string | null;
   ideal_days?: number | null;
   budget_tier?: string | null;
   last_verified_at?: string | null;
+  license_name?: string | null;
+  license_url?: string | null;
   images: LocationImage[];
   image_url: string | null;
   ai_pitch: string | null;

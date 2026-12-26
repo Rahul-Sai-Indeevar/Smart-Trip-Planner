@@ -153,5 +153,102 @@ describe("DestinationPanel catalogue depth", () => {
     expect(
       screen.queryByRole("link", { name: "Chennai Budget Stay reference" }),
     ).not.toBeInTheDocument();
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [
+      "standard",
+      "Standard coverage",
+      "Details limited: this destination has a standard coverage profile, so verified stay, activity and nearby-excursion details are not available yet.",
+    ],
+    [
+      "basic",
+      "Basic coverage",
+      "Details limited: this destination has only core curated destination profile fields; verified stay, activity and nearby-excursion details are not available yet.",
+    ],
+  ])(
+    "renders %s coverage as limited and keeps deep-detail payloads hidden",
+    async (coverageLevel, label, coverageNote) => {
+      mockedGetLocationInfo.mockResolvedValue({
+        ...CHENNAI_INFO,
+        coverage_level: coverageLevel,
+        details_limited: true,
+        coverage_note: coverageNote,
+        best_season: coverageLevel === "standard" ? "October–March" : null,
+        ideal_days: coverageLevel === "standard" ? 2 : null,
+        budget_tier: coverageLevel === "standard" ? "budget" : null,
+      });
+
+      render(
+        <DestinationPanel
+          placeName="Chennai"
+          onClose={vi.fn()}
+          onPlanFrom={vi.fn()}
+          onAddStop={vi.fn()}
+          isSource={false}
+          isDestination={false}
+          canAddStop
+        />,
+      );
+
+      expect(
+        await screen.findByRole("heading", { name: "Chennai" }),
+      ).toBeInTheDocument();
+      const notice = screen.getByRole("note", {
+        name: `${label}: details limited`,
+      });
+      expect(notice).toHaveTextContent(`${label} · details limited`);
+      expect(notice).toHaveTextContent(coverageNote);
+      expect(screen.getByText("A city beside the Bay of Bengal.")).toBeInTheDocument();
+      expect(screen.getByText("South India")).toBeInTheDocument();
+
+      expect(
+        screen.queryByRole("heading", { name: "Nearby escapes" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("heading", { name: "Curated things to do" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("heading", { name: "Stay styles" }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText("Chennai Budget Stay")).not.toBeInTheDocument();
+      expect(screen.queryByText("Mahabalipuram")).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("heading", { name: "Routes through Chennai" }),
+      ).toBeInTheDocument();
+    },
+  );
+
+  it("falls back to a safe limited-details note when the API omits coverage_note", async () => {
+    mockedGetLocationInfo.mockResolvedValue({
+      ...CHENNAI_INFO,
+      coverage_level: "basic",
+      details_limited: true,
+      coverage_note: null,
+      best_season: null,
+      ideal_days: null,
+      budget_tier: null,
+    });
+
+    render(
+      <DestinationPanel
+        placeName="Chennai"
+        onClose={vi.fn()}
+        onPlanFrom={vi.fn()}
+        onAddStop={vi.fn()}
+        isSource={false}
+        isDestination={false}
+        canAddStop
+      />,
+    );
+
+    const notice = await screen.findByRole("note", {
+      name: "Basic coverage: details limited",
+    });
+    expect(notice).toHaveTextContent(
+      "verified stays, activities, nearby excursions and detailed schedules are not available",
+    );
+    expect(screen.queryByText("Chennai Budget Stay")).not.toBeInTheDocument();
   });
 });

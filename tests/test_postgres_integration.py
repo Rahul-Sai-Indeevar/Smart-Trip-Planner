@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import os
 import uuid
+from datetime import date
 
 import psycopg
 import pytest
@@ -21,6 +22,7 @@ from psycopg.rows import dict_row
 
 from config import get_settings
 from planner.repository import PostgresPlanningRepository
+from scripts.ingest_catalogue import run_ingestion
 
 pytestmark = pytest.mark.skipif(
     os.getenv("RUN_DATABASE_INTEGRATION_TESTS") != "1",
@@ -152,12 +154,22 @@ def test_live_catalogue_snapshot_schema_indexes_and_policies():
     assert details is not None and details.description and details.images
     assert details.region == "South India" and "heritage" in details.themes
     assert details.best_season and details.ideal_days == 3 and details.budget_tier == "midrange"
-    assert len(details.hotels) >= 2 and all(hotel.area for hotel in details.hotels)
+    assert len(details.hotels) >= 2 and all(
+        hotel.area and hotel.license_name and hotel.license_url
+        for hotel in details.hotels
+    )
     assert len(details.activities) >= 4 and all(
-        activity.description for activity in details.activities
+        activity.description and activity.license_name and activity.license_url
+        for activity in details.activities
     )
     assert len(details.nearby_excursions) >= 2
-    assert all(excursion.source_url for excursion in details.nearby_excursions)
+    assert all(
+        excursion.source_url
+        and excursion.license_name
+        and excursion.license_url
+        for excursion in details.nearby_excursions
+    )
+    assert details.license_name and details.license_url
 
     patterns = repo.list_service_patterns()
     assert len(patterns) >= 100
@@ -166,6 +178,8 @@ def test_live_catalogue_snapshot_schema_indexes_and_policies():
         and pattern.last_verified_at is not None
         and pattern.notes
         and "Indicative planning window only" in pattern.notes
+        and pattern.license_name
+        and pattern.license_url
         for pattern in patterns
     )
     assert any(
@@ -378,6 +392,45 @@ def test_live_catalogue_snapshot_schema_indexes_and_policies():
             assert search_function is not None
             assert "search_path=" in " ".join(search_function["proconfig"] or [])
 
+            guard_signatures = (
+                "public.enforce_full_coverage_for_details()",
+                "public.guard_coverage_downgrade()",
+            )
+            for signature in guard_signatures:
+                cursor.execute(
+                    """
+                    select
+                      has_function_privilege('anon', %s, 'EXECUTE') as anon_exec,
+                      has_function_privilege('authenticated', %s, 'EXECUTE') as auth_exec
+                    """,
+                    (signature, signature),
+                )
+                guard_grants = cursor.fetchone()
+                assert not guard_grants["anon_exec"]
+                assert not guard_grants["auth_exec"]
+
+            cursor.execute(
+                """
+                select p.proname, p.proconfig
+                from pg_proc as p
+                join pg_namespace as n on n.oid = p.pronamespace
+                where n.nspname = 'public'
+                  and p.proname in (
+                    'enforce_full_coverage_for_details',
+                    'guard_coverage_downgrade'
+                  )
+                """
+            )
+            guard_functions = {row["proname"]: row for row in cursor.fetchall()}
+            assert set(guard_functions) == {
+                "enforce_full_coverage_for_details",
+                "guard_coverage_downgrade",
+            }
+            assert all(
+                "search_path=" in " ".join(row["proconfig"] or [])
+                for row in guard_functions.values()
+            )
+
 
 def test_live_saved_trips_owner_rls_and_shared_view_rollback():
     database_url = _database_url()
@@ -527,13 +580,16 @@ def test_live_catalogue_depth_rows_triggers_and_read_only_grants_rollback():
                 insert into public.service_patterns (
                     route_id, pattern_key, service_name, departures_per_day,
                     first_departure, last_departure, operating_days, notes,
-                    source_url, last_verified_at, updated_at
+                    source_url, last_verified_at, license_name, license_url,
+                    updated_at
                 )
                 values (
                     %s, 'integration-daily', 'Integration Express', 2,
                     '07:00', '19:00', array['daily'],
-                    'Rolled back integration fixture',
+                    'Indicative planning window only (integration fixture).',
                     'https://example.test/service-pattern', '2026-12-23',
+                    'CC BY-SA 4.0',
+                    'https://creativecommons.org/licenses/by-sa/4.0/',
                     '2000-01-01T00:00:00Z'
                 )
                 returning id, updated_at
@@ -559,13 +615,16 @@ def test_live_catalogue_depth_rows_triggers_and_read_only_grants_rollback():
                 insert into public.nearby_excursions (
                     hub_location_id, slug, name, description, themes,
                     distance_km, travel_time_mins, ideal_duration_hours,
-                    best_season, source_url, last_verified_at, updated_at
+                    best_season, source_url, last_verified_at,
+                    license_name, license_url, updated_at
                 )
                 values (
                     %s, 'integration-excursion', 'Integration Excursion',
                     'Rolled back integration fixture description.',
                     array['heritage'], 12.5, 45, 3.5, 'October–March',
                     'https://example.test/nearby-excursion', '2026-12-23',
+                    'CC BY-SA 4.0',
+                    'https://creativecommons.org/licenses/by-sa/4.0/',
                     '2000-01-01T00:00:00Z'
                 )
                 returning id, updated_at
@@ -603,15 +662,441 @@ def test_live_catalogue_depth_rows_triggers_and_read_only_grants_rollback():
                     cursor.execute(
                         """
                         insert into public.nearby_excursions (
-                            hub_location_id, slug, name, source_url, last_verified_at
+                            hub_location_id, slug, name, source_url,
+                            last_verified_at, license_name, license_url
                         )
                         values (
                             %s, 'anon-write', 'Anon Write',
-                            'https://example.test/anon-write', '2026-12-23'
+                            'https://example.test/anon-write', '2026-12-23',
+                            'CC BY-SA 4.0',
+                            'https://creativecommons.org/licenses/by-sa/4.0/'
                         )
                         """,
                         (hub_id,),
                     )
+    finally:
+        connection.rollback()
+        connection.close()
+
+
+def test_live_coverage_tier_guards_and_full_only_details_rollback():
+    database_url = _database_url()
+    connection = psycopg.connect(
+        database_url,
+        connect_timeout=15,
+        row_factory=dict_row,
+        prepare_threshold=None,
+    )
+    suffix = uuid.uuid4().hex[:10]
+    full_slug = f"it-tier-full-{suffix}"
+    basic_slug = f"it-tier-basic-{suffix}"
+    verified = date.today().isoformat()
+    try:
+        with connection.transaction(force_rollback=True):
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """
+                    insert into public.locations (
+                        name, slug, state, lat, lon, description, region, themes,
+                        coverage_level, best_season, ideal_days, budget_tier,
+                        source_url, license_name, license_url, last_verified_at
+                    )
+                    values (
+                        %s, %s, 'Rajasthan', 26.9, 75.8, %s, 'North India',
+                        array['heritage'], 'full', 'October–March', 2, 'midrange',
+                        %s, 'CC BY-SA 4.0',
+                        'https://creativecommons.org/licenses/by-sa/4.0/', %s
+                    )
+                    returning id
+                    """,
+                    (
+                        f"Integration Full {suffix}",
+                        full_slug,
+                        "Rolled back full coverage destination for trigger checks.",
+                        f"https://example.test/tier/{full_slug}",
+                        verified,
+                    ),
+                )
+                full_id = cursor.fetchone()["id"]
+
+                cursor.execute(
+                    """
+                    insert into public.locations (
+                        name, slug, state, lat, lon, description, region, themes,
+                        coverage_level, source_url, license_name, license_url,
+                        last_verified_at
+                    )
+                    values (
+                        %s, %s, 'Rajasthan', 27.1, 75.9, %s, null, '{}',
+                        'basic', %s, 'CC BY-SA 4.0',
+                        'https://creativecommons.org/licenses/by-sa/4.0/', %s
+                    )
+                    returning id
+                    """,
+                    (
+                        f"Integration Basic {suffix}",
+                        basic_slug,
+                        "Rolled back basic coverage destination for trigger checks.",
+                        f"https://example.test/tier/{basic_slug}",
+                        verified,
+                    ),
+                )
+                basic_id = cursor.fetchone()["id"]
+
+                cursor.execute(
+                    """
+                    insert into public.hotels (
+                        location_id, name, type, cost_per_night, area, amenities,
+                        booking_note, source_url, license_name, license_url,
+                        last_verified_at
+                    )
+                    values (
+                        %s, 'Integration Tier Stay', 'Test stay', 2500, 'Old City',
+                        array['Wi-Fi'], 'Rolled back integration hotel.',
+                        'https://example.test/tier/hotel', 'CC BY-SA 4.0',
+                        'https://creativecommons.org/licenses/by-sa/4.0/', %s
+                    )
+                    returning id
+                    """,
+                    (full_id, verified),
+                )
+                assert cursor.fetchone() is not None
+
+                with pytest.raises(psycopg.Error) as downgrade_error:
+                    with connection.transaction():
+                        cursor.execute(
+                            """
+                            update public.locations
+                            set coverage_level = 'standard'
+                            where id = %s
+                            """,
+                            (full_id,),
+                        )
+                assert downgrade_error.value.sqlstate == "23514"
+
+                deep_inserts = (
+                    (
+                        """
+                        insert into public.hotels (
+                            location_id, name, type, source_url, license_name,
+                            license_url, last_verified_at
+                        )
+                        values (
+                            %s, 'Blocked Basic Stay', 'Test stay', %s, 'CC BY-SA 4.0',
+                            'https://creativecommons.org/licenses/by-sa/4.0/', %s
+                        )
+                        """,
+                        (basic_id, "https://example.test/tier/blocked-hotel", verified),
+                    ),
+                    (
+                        """
+                        insert into public.activities (
+                            location_id, name, cost, tags, duration_hours,
+                            source_url, license_name, license_url, last_verified_at
+                        )
+                        values (
+                            %s, 'Blocked Basic Activity', 100, array['heritage'], 2,
+                            %s, 'CC BY-SA 4.0',
+                            'https://creativecommons.org/licenses/by-sa/4.0/', %s
+                        )
+                        """,
+                        (
+                            basic_id,
+                            "https://example.test/tier/blocked-activity",
+                            verified,
+                        ),
+                    ),
+                    (
+                        """
+                        insert into public.nearby_excursions (
+                            hub_location_id, slug, name, source_url, license_name,
+                            license_url, last_verified_at
+                        )
+                        values (
+                            %s, %s, 'Blocked Basic Excursion', %s, 'CC BY-SA 4.0',
+                            'https://creativecommons.org/licenses/by-sa/4.0/', %s
+                        )
+                        """,
+                        (
+                            basic_id,
+                            f"it-blocked-excursion-{suffix}",
+                            "https://example.test/tier/blocked-excursion",
+                            verified,
+                        ),
+                    ),
+                )
+                for sql, params in deep_inserts:
+                    with pytest.raises(psycopg.Error) as blocked:
+                        with connection.transaction():
+                            cursor.execute(sql, params)
+                    assert blocked.value.sqlstate == "23514"
+
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+                select count(*) as count
+                from public.locations
+                where slug = any(%s)
+                """,
+                ([full_slug, basic_slug],),
+            )
+            assert cursor.fetchone()["count"] == 0
+    finally:
+        connection.rollback()
+        connection.close()
+
+
+def test_live_chunked_ingestion_apply_is_idempotent_and_rolls_back(tmp_path):
+    database_url = _database_url()
+    verified = date.today().isoformat()
+    suffix = uuid.uuid4().hex[:8]
+    full_slug = f"it-ingest-full-{suffix}"
+    standard_slug = f"it-ingest-standard-{suffix}"
+    license_name = "CC BY-SA 4.0"
+    license_url = "https://creativecommons.org/licenses/by-sa/4.0/"
+
+    def write_jsonl(filename: str, rows: list[dict]) -> None:
+        (tmp_path / filename).write_text(
+            "\n".join(json.dumps(row, ensure_ascii=False) for row in rows) + "\n",
+            encoding="utf-8",
+        )
+
+    write_jsonl(
+        "locations.jsonl",
+        [
+            {
+                "slug": full_slug,
+                "name": f"Integration Ingest Full {suffix}",
+                "state": "Rajasthan",
+                "lat": 26.92,
+                "lon": 75.82,
+                "avg_food_cost_per_day": 900,
+                "description": (
+                    "Rolled back synthetic full coverage destination used to verify "
+                    "chunked ingestion transactions."
+                ),
+                "region": "North India",
+                "themes": ["heritage", "food"],
+                "coverage_level": "full",
+                "best_season": "October–March",
+                "ideal_days": 2,
+                "budget_tier": "midrange",
+                "nearest_hub_slug": "chennai",
+                "source_url": f"https://example.test/ingest/{full_slug}",
+                "license_name": license_name,
+                "license_url": license_url,
+                "last_verified_at": verified,
+            },
+            {
+                "slug": standard_slug,
+                "name": f"Integration Ingest Standard {suffix}",
+                "state": "Rajasthan",
+                "lat": 24.58,
+                "lon": 73.68,
+                "description": (
+                    "Rolled back synthetic standard coverage destination used to verify "
+                    "tier-safe ingestion."
+                ),
+                "region": "North India",
+                "themes": ["heritage"],
+                "coverage_level": "standard",
+                "source_url": f"https://example.test/ingest/{standard_slug}",
+                "license_name": license_name,
+                "license_url": license_url,
+                "last_verified_at": verified,
+            },
+        ],
+    )
+    write_jsonl(
+        "routes.jsonl",
+        [
+            {
+                "from_slug": full_slug,
+                "to_slug": standard_slug,
+                "mode": "BUS",
+                "cost": 450,
+                "time_mins": 300,
+                "service_notes": "Indicative rolled back integration route estimate.",
+                "source_url": f"https://example.test/ingest/route-{suffix}",
+                "license_name": license_name,
+                "license_url": license_url,
+                "last_verified_at": verified,
+            }
+        ],
+    )
+    write_jsonl(
+        "hotels.jsonl",
+        [
+            {
+                "location_slug": full_slug,
+                "name": f"Integration Ingest Stay {suffix}",
+                "type": "Test stay",
+                "cost_per_night": 2400,
+                "area": "Old City",
+                "amenities": ["Wi-Fi"],
+                "booking_note": "Rolled back integration stay.",
+                "source_url": f"https://example.test/ingest/hotel-{suffix}",
+                "license_name": license_name,
+                "license_url": license_url,
+                "last_verified_at": verified,
+            }
+        ],
+    )
+    write_jsonl(
+        "activities.jsonl",
+        [
+            {
+                "location_slug": full_slug,
+                "name": f"Integration Ingest Activity {suffix}",
+                "cost": 150,
+                "tags": ["heritage"],
+                "duration_hours": 1.5,
+                "description": "Rolled back integration activity description.",
+                "source_url": f"https://example.test/ingest/activity-{suffix}",
+                "license_name": license_name,
+                "license_url": license_url,
+                "last_verified_at": verified,
+            }
+        ],
+    )
+    write_jsonl(
+        "service_patterns.jsonl",
+        [
+            {
+                "from_slug": full_slug,
+                "to_slug": standard_slug,
+                "mode": "BUS",
+                "pattern_key": f"it-pattern-{suffix}",
+                "service_name": "Integration Ingest Indicative Bus",
+                "frequency_minutes": 60,
+                "first_departure": "06:30",
+                "last_departure": "21:00",
+                "notes": (
+                    "Indicative planning window only; rolled back integration fixture, "
+                    "not a live timetable."
+                ),
+                "source_url": f"https://example.test/ingest/pattern-{suffix}",
+                "license_name": license_name,
+                "license_url": license_url,
+                "last_verified_at": verified,
+            }
+        ],
+    )
+    write_jsonl(
+        "nearby_excursions.jsonl",
+        [
+            {
+                "hub_slug": full_slug,
+                "slug": f"it-excursion-{suffix}",
+                "name": f"Integration Ingest Excursion {suffix}",
+                "description": "Rolled back integration nearby excursion description.",
+                "themes": ["heritage"],
+                "distance_km": 15.0,
+                "travel_time_mins": 35,
+                "ideal_duration_hours": 3.0,
+                "source_url": f"https://example.test/ingest/excursion-{suffix}",
+                "license_name": license_name,
+                "license_url": license_url,
+                "last_verified_at": verified,
+            }
+        ],
+    )
+
+    connection = psycopg.connect(
+        database_url,
+        connect_timeout=15,
+        row_factory=dict_row,
+        prepare_threshold=None,
+    )
+    try:
+        with connection.transaction(force_rollback=True):
+            first = run_ingestion(
+                tmp_path,
+                chunk_size=1,
+                apply=True,
+                connection=connection,
+            )
+            assert first["ok"] is True
+            assert first["database_checked"] is True
+            assert first["dry_run"] is False
+            assert first["applied"]["chunks"] == 7
+            assert first["applied"]["rows"] == 7
+            assert first["applied"]["inserted"] == 7
+            assert first["applied"]["updated"] == 0
+            assert first["applied"]["nearest_hubs_linked"] == 1
+
+            second = run_ingestion(
+                tmp_path,
+                chunk_size=1,
+                apply=True,
+                connection=connection,
+            )
+            assert second["ok"] is True
+            assert second["applied"]["chunks"] == 7
+            assert second["applied"]["rows"] == 7
+            assert second["applied"]["inserted"] == 0
+            assert second["applied"]["updated"] == 7
+            assert second["applied"]["nearest_hubs_linked"] == 0
+
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """
+                    select slug, coverage_level, license_name, license_url,
+                           nearest_hub_id is not null as has_nearest
+                    from public.locations
+                    where slug = any(%s)
+                    order by slug
+                    """,
+                    ([full_slug, standard_slug],),
+                )
+                locations = cursor.fetchall()
+                assert len(locations) == 2
+                assert all(
+                    row["license_name"] == license_name
+                    and row["license_url"] == license_url
+                    for row in locations
+                )
+                by_slug = {row["slug"]: row for row in locations}
+                assert by_slug[standard_slug]["coverage_level"] == "standard"
+                assert by_slug[full_slug]["has_nearest"] is True
+
+                cursor.execute(
+                    """
+                    select count(*) as count
+                    from public.hotels as h
+                    join public.locations as l on l.id = h.location_id
+                    where l.slug = %s
+                    """,
+                    (full_slug,),
+                )
+                assert cursor.fetchone()["count"] == 1
+                cursor.execute(
+                    """
+                    select count(*) as count
+                    from public.service_patterns as sp
+                    join public.transport_routes as r on r.id = sp.route_id
+                    join public.locations as origin on origin.id = r.from_location_id
+                    where origin.slug = %s and sp.pattern_key = %s
+                    """,
+                    (full_slug, f"it-pattern-{suffix}"),
+                )
+                assert cursor.fetchone()["count"] == 1
+
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "select count(*) as count from public.locations where slug = any(%s)",
+                ([full_slug, standard_slug],),
+            )
+            assert cursor.fetchone()["count"] == 0
+            cursor.execute(
+                """
+                select count(*) as count
+                from public.service_patterns
+                where pattern_key = %s
+                """,
+                (f"it-pattern-{suffix}",),
+            )
+            assert cursor.fetchone()["count"] == 0
     finally:
         connection.rollback()
         connection.close()

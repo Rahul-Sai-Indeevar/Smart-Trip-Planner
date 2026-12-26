@@ -1,5 +1,7 @@
 from datetime import date, time
 
+import pytest
+
 from planner.domain import TransportMode
 from planner.repository import (
     PostgresPlanningRepository,
@@ -188,6 +190,9 @@ def test_build_location_details_maps_images_and_orders_trip_stops():
         "ideal_days": 3,
         "budget_tier": "midrange",
         "last_verified_at": "2026-12-23",
+        "source_url": "https://en.wikipedia.org/wiki/Chennai",
+        "license_name": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
     }
     image_rows = [_image_row(primary=True, order=1), _image_row(primary=False, order=2)]
     trip_rows = [
@@ -230,6 +235,8 @@ def test_build_location_details_maps_images_and_orders_trip_stops():
             "booking_note": "Demo category; confirm current amenities.",
             "source_url": "https://en.wikipedia.org/wiki/Chennai",
             "last_verified_at": "2026-12-23",
+            "license_name": "CC BY-SA 4.0",
+            "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
         },
         {"name": "", "type": "Budget", "cost_per_night": 700},
     ]
@@ -246,6 +253,8 @@ def test_build_location_details_maps_images_and_orders_trip_stops():
             "booking_note": "Check local sea warnings.",
             "source_url": "https://en.wikipedia.org/wiki/Marina_Beach",
             "last_verified_at": "2026-12-23",
+            "license_name": "CC BY-SA 4.0",
+            "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
         }
     ]
     excursion_rows = [
@@ -260,6 +269,8 @@ def test_build_location_details_maps_images_and_orders_trip_stops():
             "best_season": "November–February",
             "source_url": "https://en.wikipedia.org/wiki/Mamallapuram",
             "last_verified_at": "2026-12-23",
+            "license_name": "CC BY-SA 4.0",
+            "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
         },
         {"slug": "missing-source", "name": "Bad row", "source_url": None},
     ]
@@ -280,10 +291,13 @@ def test_build_location_details_maps_images_and_orders_trip_stops():
     assert details.region == "South India"
     assert details.themes == ("heritage", "food", "city", "coastal")
     assert details.coverage_level == "full"
+    assert details.details_limited is False
     assert details.best_season == "November–February"
     assert details.ideal_days == 3
     assert details.budget_tier == "midrange"
     assert details.last_verified_at == date(2026, 12, 23)
+    assert details.license_name == "CC BY-SA 4.0"
+    assert details.license_url == "https://creativecommons.org/licenses/by-sa/4.0"
     assert len(details.images) == 2
     assert details.primary_image is details.images[0]
     assert details.primary_image.attribution == (
@@ -303,6 +317,8 @@ def test_build_location_details_maps_images_and_orders_trip_stops():
     assert hotel.amenities == ("Wi-Fi (confirm)",)
     assert hotel.source_url == "https://en.wikipedia.org/wiki/Chennai"
     assert hotel.last_verified_at == date(2026, 12, 23)
+    assert hotel.license_name == "CC BY-SA 4.0"
+    assert hotel.license_url == "https://creativecommons.org/licenses/by-sa/4.0"
 
     assert len(details.activities) == 1
     activity = details.activities[0]
@@ -312,6 +328,8 @@ def test_build_location_details_maps_images_and_orders_trip_stops():
     assert activity.duration_hours == 1.5
     assert activity.category == "beach-walk"
     assert activity.closed_days == ()
+    assert activity.license_name == "CC BY-SA 4.0"
+    assert activity.license_url == "https://creativecommons.org/licenses/by-sa/4.0"
 
     assert len(details.nearby_excursions) == 1
     excursion = details.nearby_excursions[0]
@@ -321,6 +339,47 @@ def test_build_location_details_maps_images_and_orders_trip_stops():
     assert excursion.travel_time_mins == 90
     assert excursion.ideal_duration_hours == 6.0
     assert excursion.source_url == "https://en.wikipedia.org/wiki/Mamallapuram"
+    assert excursion.license_name == "CC BY-SA 4.0"
+    assert excursion.license_url == "https://creativecommons.org/licenses/by-sa/4.0"
+
+
+@pytest.mark.parametrize("coverage_level", ["standard", "basic", "unexpected-tier"])
+def test_build_location_details_hides_deep_details_unless_full(coverage_level):
+    location_row = {
+        "name": "Sparse City",
+        "slug": "sparse-city",
+        "state": "Rajasthan",
+        "description": "A sparse destination profile with only core curated fields.",
+        "source_url": "https://example.test/sparse-city",
+        "license_name": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "last_verified_at": "2026-12-23",
+        "currency": "INR",
+        "region": "North India",
+        "themes": ["heritage"],
+        "coverage_level": coverage_level,
+        "best_season": None,
+        "ideal_days": None,
+        "budget_tier": None,
+    }
+    details = build_location_details(
+        location_row,
+        [_image_row(primary=True, order=1)],
+        [],
+        [],
+        [{"name": "Should Not Appear", "cost_per_night": 1000}],
+        [{"name": "Should Not Appear", "cost": 0, "tags": ["heritage"]}],
+        [{"slug": "should-not-appear", "name": "Hidden", "source_url": "https://example.test/x"}],
+    )
+
+    assert details.coverage_level in {"standard", "basic"}
+    assert details.details_limited is True
+    assert details.hotels == ()
+    assert details.activities == ()
+    assert details.nearby_excursions == ()
+    assert details.description == location_row["description"]
+    assert details.images and len(details.images) == 1
+    assert details.license_name == "CC BY-SA 4.0"
 
 
 def test_build_public_trips_handles_empty_and_invalid_stops():
@@ -511,6 +570,8 @@ def test_build_service_patterns_maps_indicative_windows_and_skips_bad_rows():
             "notes": "Indicative planning window only.",
             "source_url": "https://en.wikipedia.org/wiki/Rameswaram",
             "last_verified_at": "2026-12-23",
+            "license_name": "CC BY-SA 4.0",
+            "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
         },
         {
             "from_city": "Chennai",
@@ -546,6 +607,8 @@ def test_build_service_patterns_maps_indicative_windows_and_skips_bad_rows():
     assert pattern.operating_days == ("daily",)
     assert pattern.source_url == "https://en.wikipedia.org/wiki/Rameswaram"
     assert pattern.last_verified_at == date(2026, 12, 23)
+    assert pattern.license_name == "CC BY-SA 4.0"
+    assert pattern.license_url == "https://creativecommons.org/licenses/by-sa/4.0"
 
 
 def test_missing_location_details_returns_none(monkeypatch):

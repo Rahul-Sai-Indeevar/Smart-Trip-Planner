@@ -261,6 +261,8 @@ def _enrichment_with_phase6a_samples():
             "amenities": ["Wi-Fi", "Breakfast"],
             "booking_note": "Indicative demo category; confirm current rates.",
             "source_url": "https://example.test/hyderabad-hotel-category",
+            "license_name": "CC BY-SA 4.0",
+            "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
             "last_verified_at": "2026-12-23",
         }
     ]
@@ -274,6 +276,8 @@ def _enrichment_with_phase6a_samples():
             "closed_days": ["mon"],
             "booking_note": "Carry photo ID and arrive 15 minutes early.",
             "source_url": "https://example.test/hyderabad-activity-detail",
+            "license_name": "CC BY-SA 4.0",
+            "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
             "last_verified_at": "2026-12-23",
         }
     ]
@@ -284,6 +288,8 @@ def _enrichment_with_phase6a_samples():
             "mode": mode,
             "service_notes": "Indicative route only; confirm timings before booking.",
             "source_url": "https://example.test/route-detail",
+            "license_name": "CC BY-SA 4.0",
+            "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
             "last_verified_at": "2026-12-23",
         }
     ]
@@ -300,6 +306,8 @@ def _enrichment_with_phase6a_samples():
             "operating_days": ["daily"],
             "notes": "Indicative frequency pattern; not a live timetable.",
             "source_url": "https://example.test/service-pattern",
+            "license_name": "CC BY-SA 4.0",
+            "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
             "last_verified_at": "2026-12-23",
         }
     ]
@@ -315,6 +323,8 @@ def _enrichment_with_phase6a_samples():
             "ideal_duration_hours": 6,
             "best_season": "November–February",
             "source_url": "https://en.wikipedia.org/wiki/Mamallapuram",
+            "license_name": "CC BY-SA 4.0",
+            "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
             "last_verified_at": "2026-12-23",
         }
     ]
@@ -502,6 +512,70 @@ def test_enrichment_validation_rejects_unknown_details_and_bad_provenance():
     enrichment = _enrichment_with_phase6a_samples()
     enrichment["routes"][0]["from"] = "Atlantis"
     with pytest.raises(ValueError, match="unknown city"):
+        validate_catalogue_enrichment(enrichment)
+
+
+def test_phase7c_all_base_and_enrichment_rows_include_public_licence():
+    for location in LOCATIONS:
+        assert location["license_name"] == "CC BY-SA 4.0"
+        assert location["license_url"] == "https://creativecommons.org/licenses/by-sa/4.0/"
+
+    enrichment = load_catalogue_enrichment()
+    for section in (
+        "hotels",
+        "activities",
+        "routes",
+        "service_patterns",
+        "nearby_excursions",
+    ):
+        for item in enrichment[section]:
+            assert item["license_name"] == "CC BY-SA 4.0"
+            assert item["license_url"] == "https://creativecommons.org/licenses/by-sa/4.0/"
+
+
+def test_phase7d_non_full_profiles_cannot_claim_deep_details():
+    enrichment = deepcopy(load_catalogue_enrichment())
+    profile = next(
+        item for item in enrichment["locations"] if item["slug"] == "chennai"
+    )
+    profile["coverage_level"] = "standard"
+    profile["best_season"] = None
+    profile["ideal_days"] = None
+    profile["budget_tier"] = None
+    with pytest.raises(ValueError, match="requires a full coverage destination"):
+        validate_catalogue_enrichment(enrichment)
+
+    enrichment = deepcopy(load_catalogue_enrichment())
+    profile = next(
+        item for item in enrichment["locations"] if item["slug"] == "hampi"
+    )
+    profile["coverage_level"] = "basic"
+    profile["best_season"] = None
+    profile["ideal_days"] = None
+    profile["budget_tier"] = None
+    with pytest.raises(ValueError, match="requires a full coverage"):
+        validate_catalogue_enrichment(enrichment)
+
+
+def test_phase7c_missing_or_non_public_licences_are_rejected():
+    locations = deepcopy(LOCATIONS)
+    locations[0].pop("license_name")
+    with pytest.raises(ValueError, match="missing license_name"):
+        validate_catalogue_data(locations=locations)
+
+    enrichment = _enrichment_with_phase6a_samples()
+    enrichment["hotels"][0].pop("license_name")
+    with pytest.raises(ValueError, match="needs a public license_name"):
+        validate_catalogue_enrichment(enrichment)
+
+    enrichment = _enrichment_with_phase6a_samples()
+    enrichment["activities"][0]["license_name"] = "All rights reserved"
+    with pytest.raises(ValueError, match="public licence"):
+        validate_catalogue_enrichment(enrichment)
+
+    enrichment = _enrichment_with_phase6a_samples()
+    enrichment["routes"][0]["license_url"] = "javascript:alert(1)"
+    with pytest.raises(ValueError, match="license_url has an invalid source_url"):
         validate_catalogue_enrichment(enrichment)
 
 

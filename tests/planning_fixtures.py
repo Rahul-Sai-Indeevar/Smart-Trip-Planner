@@ -255,6 +255,8 @@ def demo_location_details() -> LocationDetails:
                 booking_note="Demo budget category; confirm current amenities and taxes.",
                 source_url="https://en.wikipedia.org/wiki/Chennai",
                 last_verified_at=date(2026, 12, 23),
+                license_name="CC BY-SA 4.0",
+                license_url="https://creativecommons.org/licenses/by-sa/4.0/",
             ),
         ),
         activities=(
@@ -268,6 +270,8 @@ def demo_location_details() -> LocationDetails:
                 booking_note="Check current temple timings and dress rules.",
                 source_url="https://en.wikipedia.org/wiki/Kapaleeshwarar_Temple",
                 last_verified_at=date(2026, 12, 23),
+                license_name="CC BY-SA 4.0",
+                license_url="https://creativecommons.org/licenses/by-sa/4.0/",
             ),
         ),
         nearby_excursions=(
@@ -282,6 +286,8 @@ def demo_location_details() -> LocationDetails:
                 best_season="November–February",
                 source_url="https://en.wikipedia.org/wiki/Mamallapuram",
                 last_verified_at=date(2026, 12, 23),
+                license_name="CC BY-SA 4.0",
+                license_url="https://creativecommons.org/licenses/by-sa/4.0/",
             ),
         ),
         region="South India",
@@ -291,6 +297,8 @@ def demo_location_details() -> LocationDetails:
         ideal_days=3,
         budget_tier="midrange",
         last_verified_at=date(2026, 12, 23),
+        license_name="CC BY-SA 4.0",
+        license_url="https://creativecommons.org/licenses/by-sa/4.0/",
     )
 
 
@@ -331,6 +339,8 @@ def demo_service_pattern(**overrides) -> ServicePattern:
         "notes": "Indicative planning window only; confirm timings before booking.",
         "source_url": "https://en.wikipedia.org/wiki/Rameswaram",
         "last_verified_at": date(2026, 12, 23),
+        "license_name": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     }
     values.update(overrides)
     return ServicePattern(**values)

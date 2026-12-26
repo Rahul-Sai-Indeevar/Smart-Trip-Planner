@@ -57,6 +57,8 @@ class ServicePattern:
     notes: str | None
     source_url: str
     last_verified_at: date
+    license_name: str | None = None
+    license_url: str | None = None
 
 
 @dataclass(frozen=True)
@@ -188,6 +190,8 @@ class HotelDetail:
     booking_note: str | None = None
     source_url: str | None = None
     last_verified_at: date | None = None
+    license_name: str | None = None
+    license_url: str | None = None
 
 
 @dataclass(frozen=True)
@@ -203,6 +207,8 @@ class ActivityDetail:
     booking_note: str | None = None
     source_url: str | None = None
     last_verified_at: date | None = None
+    license_name: str | None = None
+    license_url: str | None = None
 
 
 @dataclass(frozen=True)
@@ -217,6 +223,8 @@ class NearbyExcursion:
     best_season: str | None
     source_url: str
     last_verified_at: date | None = None
+    license_name: str | None = None
+    license_url: str | None = None
 
 
 @dataclass(frozen=True)
@@ -290,6 +298,12 @@ class LocationDetails:
     hotels: tuple[HotelDetail, ...] = ()
     activities: tuple[ActivityDetail, ...] = ()
     nearby_excursions: tuple[NearbyExcursion, ...] = ()
+    license_name: str | None = None
+    license_url: str | None = None
+
+    @property
+    def details_limited(self) -> bool:
+        return self.coverage_level != "full"
 
     @property
     def primary_image(self) -> LocationImage | None:

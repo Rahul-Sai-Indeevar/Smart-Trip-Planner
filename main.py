@@ -29,6 +29,9 @@ from planner.catalogue import (
     MAX_CATALOGUE_PAGE_SIZE,
     MAX_MAP_MARKER_LIMIT,
     MAX_SUGGEST_LIMIT,
+    coverage_details_limited,
+    coverage_notice,
+    normalize_coverage_level,
     parse_bbox,
 )
 from planner.content import PRICING_NOTE
@@ -357,6 +360,8 @@ def _location_info_out(
 ) -> LocationInfoResponse:
     primary = details.primary_image
     image_url = (primary.thumb_url or primary.url) if primary else None
+    coverage_level = normalize_coverage_level(details.coverage_level)
+    details_limited = coverage_details_limited(coverage_level)
     return LocationInfoResponse(
         name=details.name,
         state=details.state,
@@ -366,11 +371,15 @@ def _location_info_out(
         price_checked_at=details.price_checked_at,
         region=details.region,
         themes=list(details.themes),
-        coverage_level=details.coverage_level,
+        coverage_level=coverage_level,
+        details_limited=details_limited,
+        coverage_note=coverage_notice(coverage_level),
         best_season=details.best_season,
         ideal_days=details.ideal_days,
         budget_tier=details.budget_tier,
         last_verified_at=details.last_verified_at,
+        license_name=details.license_name,
+        license_url=details.license_url,
         images=[_image_out(image) for image in details.images],
         image_url=image_url,
         ai_pitch=ai_pitch,
@@ -386,8 +395,10 @@ def _location_info_out(
                 booking_note=hotel.booking_note,
                 source_url=hotel.source_url,
                 last_verified_at=hotel.last_verified_at,
+                license_name=hotel.license_name,
+                license_url=hotel.license_url,
             )
-            for hotel in details.hotels
+            for hotel in (() if details_limited else details.hotels)
         ],
         activities=[
             ActivityDetailOut(
@@ -402,8 +413,10 @@ def _location_info_out(
                 booking_note=activity.booking_note,
                 source_url=activity.source_url,
                 last_verified_at=activity.last_verified_at,
+                license_name=activity.license_name,
+                license_url=activity.license_url,
             )
-            for activity in details.activities
+            for activity in (() if details_limited else details.activities)
         ],
         nearby_excursions=[
             NearbyExcursionOut(
@@ -417,8 +430,12 @@ def _location_info_out(
                 best_season=excursion.best_season,
                 source_url=excursion.source_url,
                 last_verified_at=excursion.last_verified_at,
+                license_name=excursion.license_name,
+                license_url=excursion.license_url,
             )
-            for excursion in details.nearby_excursions
+            for excursion in (
+                () if details_limited else details.nearby_excursions
+            )
         ],
         pricing_note=PRICING_NOTE,
     )
@@ -439,6 +456,8 @@ def _service_pattern_out(pattern: ServicePattern) -> ServicePatternOut:
         notes=pattern.notes,
         source_url=pattern.source_url,
         last_verified_at=pattern.last_verified_at,
+        license_name=pattern.license_name,
+        license_url=pattern.license_url,
     )
 
 

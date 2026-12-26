@@ -59,6 +59,8 @@ LOCATIONS: list[dict[str, Any]] = [
             "gateway for south India."
         ),
         "source_url": "https://en.wikipedia.org/wiki/Hyderabad",
+        "license_name": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     },
     {
         "name": "Chennai",
@@ -73,6 +75,8 @@ LOCATIONS: list[dict[str, Any]] = [
             "with trains heading south and flights or ferries to the Andamans."
         ),
         "source_url": "https://en.wikipedia.org/wiki/Chennai",
+        "license_name": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     },
     {
         "name": "Rameshwaram",
@@ -87,6 +91,8 @@ LOCATIONS: list[dict[str, Any]] = [
             "Theertham draw visitors, while the eastern shore offers quiet sunrise views."
         ),
         "source_url": "https://en.wikipedia.org/wiki/Rameswaram",
+        "license_name": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     },
     {
         "name": "Madurai",
@@ -101,6 +107,8 @@ LOCATIONS: list[dict[str, Any]] = [
             "and street food make it a rewarding stop on a Tamil Nadu circuit."
         ),
         "source_url": "https://en.wikipedia.org/wiki/Madurai",
+        "license_name": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     },
     {
         "name": "Thanjavur",
@@ -115,6 +123,8 @@ LOCATIONS: list[dict[str, Any]] = [
             "casting, classical music and its royal palace collections."
         ),
         "source_url": "https://en.wikipedia.org/wiki/Thanjavur",
+        "license_name": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     },
     {
         "name": "Kanyakumari",
@@ -129,6 +139,8 @@ LOCATIONS: list[dict[str, Any]] = [
             "Vivekananda Rock Memorial and the Thiruvalluvar Statue are the highlights."
         ),
         "source_url": "https://en.wikipedia.org/wiki/Kanyakumari",
+        "license_name": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     },
     {
         "name": "Ooty",
@@ -143,6 +155,8 @@ LOCATIONS: list[dict[str, Any]] = [
             "botanical gardens and take a boat out on Ooty Lake."
         ),
         "source_url": "https://en.wikipedia.org/wiki/Ooty",
+        "license_name": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     },
     {
         "name": "Coimbatore",
@@ -157,6 +171,8 @@ LOCATIONS: list[dict[str, Any]] = [
             "to Ooty and the Nilgiris, with temples, museums and easy rail links."
         ),
         "source_url": "https://en.wikipedia.org/wiki/Coimbatore",
+        "license_name": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     },
     {
         "name": "Puducherry",
@@ -171,6 +187,8 @@ LOCATIONS: list[dict[str, Any]] = [
             "beside temples, and Auroville's Matrimandir is a short drive away."
         ),
         "source_url": "https://en.wikipedia.org/wiki/Pondicherry",
+        "license_name": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     },
     {
         "name": "Bengaluru",
@@ -185,6 +203,8 @@ LOCATIONS: list[dict[str, Any]] = [
             "breweries, cafes and leafy parks, making it a lively southern base."
         ),
         "source_url": "https://en.wikipedia.org/wiki/Bengaluru",
+        "license_name": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     },
     {
         "name": "Mysuru",
@@ -199,6 +219,8 @@ LOCATIONS: list[dict[str, Any]] = [
             "silk shopping, Chamundeshwari Temple and easy access to nearby wildlife areas."
         ),
         "source_url": "https://en.wikipedia.org/wiki/Mysore",
+        "license_name": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     },
     {
         "name": "Kochi",
@@ -213,6 +235,8 @@ LOCATIONS: list[dict[str, Any]] = [
             "art cafes, then take a ferry or backwater cruise from the harbour."
         ),
         "source_url": "https://en.wikipedia.org/wiki/Kochi",
+        "license_name": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     },
     {
         "name": "Munnar",
@@ -227,6 +251,8 @@ LOCATIONS: list[dict[str, Any]] = [
             "National Park and the highest peaks of the Anaimalai range."
         ),
         "source_url": "https://en.wikipedia.org/wiki/Munnar",
+        "license_name": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     },
     {
         "name": "Goa",
@@ -241,6 +267,8 @@ LOCATIONS: list[dict[str, Any]] = [
             "south is quieter, and the Western Ghats offer waterfalls and wildlife."
         ),
         "source_url": "https://en.wikipedia.org/wiki/Goa",
+        "license_name": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     },
     {
         "name": "Port Blair",
@@ -255,6 +283,8 @@ LOCATIONS: list[dict[str, Any]] = [
             "then catch a ferry to the beaches and reefs of Havelock Island."
         ),
         "source_url": "https://en.wikipedia.org/wiki/Port_Blair",
+        "license_name": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     },
     {
         "name": "Havelock Island",
@@ -269,6 +299,8 @@ LOCATIONS: list[dict[str, Any]] = [
             "Elephant Beach, with a slower pace than Port Blair."
         ),
         "source_url": "https://en.wikipedia.org/wiki/Havelock_Island",
+        "license_name": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     },
     {
         "name": "Delhi",
@@ -283,6 +315,8 @@ LOCATIONS: list[dict[str, Any]] = [
             "Triangle, with India Gate, Rashtrapati Bhavan and Old Delhi's bazaars nearby."
         ),
         "source_url": "https://en.wikipedia.org/wiki/New_Delhi",
+        "license_name": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     },
     {
         "name": "Agra",
@@ -297,6 +331,8 @@ LOCATIONS: list[dict[str, Any]] = [
             "Itimad-ud-Daulah, all a short train ride from Delhi."
         ),
         "source_url": "https://en.wikipedia.org/wiki/Agra",
+        "license_name": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     },
     {
         "name": "Jaipur",
@@ -311,6 +347,8 @@ LOCATIONS: list[dict[str, Any]] = [
             "sample Rajasthani crafts and food in its bazaars."
         ),
         "source_url": "https://en.wikipedia.org/wiki/Jaipur",
+        "license_name": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     },
     {
         "name": "Mumbai",
@@ -326,6 +364,8 @@ LOCATIONS: list[dict[str, Any]] = [
             "across India."
         ),
         "source_url": "https://en.wikipedia.org/wiki/Mumbai",
+        "license_name": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     },
     {
         "name": "Hampi",
@@ -341,6 +381,8 @@ LOCATIONS: list[dict[str, Any]] = [
             "of India's great open-air archaeological landscapes."
         ),
         "source_url": "https://en.wikipedia.org/wiki/Hampi",
+        "license_name": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     },
     {
         "name": "Karaikudi",
@@ -356,6 +398,8 @@ LOCATIONS: list[dict[str, Any]] = [
             "generous home-style meals away from the coast."
         ),
         "source_url": "https://en.wikipedia.org/wiki/Karaikudi",
+        "license_name": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     },
     {
         "name": "Orchha",
@@ -371,6 +415,8 @@ LOCATIONS: list[dict[str, Any]] = [
             "Khajuraho."
         ),
         "source_url": "https://en.wikipedia.org/wiki/Orchha",
+        "license_name": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     },
     {
         "name": "Bhubaneswar",
@@ -386,6 +432,8 @@ LOCATIONS: list[dict[str, Any]] = [
             "Chilika Lake."
         ),
         "source_url": "https://en.wikipedia.org/wiki/Bhubaneswar",
+        "license_name": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     },
     {
         "name": "Guwahati",
@@ -401,6 +449,8 @@ LOCATIONS: list[dict[str, Any]] = [
             "Kaziranga and Shillong."
         ),
         "source_url": "https://en.wikipedia.org/wiki/Guwahati",
+        "license_name": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     },
 ]
 
@@ -872,6 +922,23 @@ def _validate_source_url(value: Any, label: str) -> str:
     return url
 
 
+def _validate_license_fields(entry: dict[str, Any], label: str) -> None:
+    license_name = entry.get("license_name")
+    if (
+        not isinstance(license_name, str)
+        or license_name != license_name.strip()
+        or not 2 <= len(license_name) <= 120
+    ):
+        raise ValueError(f"{label} needs a public license_name")
+    lowered = license_name.casefold()
+    if (
+        lowered in {"unknown", "none", "n/a", "proprietary"}
+        or "all rights reserved" in lowered
+    ):
+        raise ValueError(f"{label} needs a public licence, not {license_name!r}")
+    _validate_source_url(entry.get("license_url"), f"{label} license_url")
+
+
 def _parse_verified_date(value: Any, label: str) -> date:
     if not isinstance(value, str) or not DATE_RE.fullmatch(value):
         raise ValueError(f"{label} needs an ISO last_verified_at date")
@@ -1085,7 +1152,10 @@ def validate_catalogue_enrichment(
             raise ValueError(f"Duplicate hotel detail for {hotel_name} in {location_slug}")
         seen_hotel_details.add(key)
         label = f"Hotel detail {hotel_name} ({location_slug})"
+        if profiles_by_slug[location_slug].get("coverage_level", "full") != "full":
+            raise ValueError(f"{label} requires a full coverage destination profile")
         _validate_source_url(entry.get("source_url"), label)
+        _validate_license_fields(entry, label)
         _parse_verified_date(entry.get("last_verified_at"), label)
         area = entry.get("area")
         if area is not None:
@@ -1125,7 +1195,10 @@ def validate_catalogue_enrichment(
             )
         seen_activity_details.add(key)
         label = f"Activity detail {activity_name} ({location_slug})"
+        if profiles_by_slug[location_slug].get("coverage_level", "full") != "full":
+            raise ValueError(f"{label} requires a full coverage destination profile")
         _validate_source_url(entry.get("source_url"), label)
+        _validate_license_fields(entry, label)
         _parse_verified_date(entry.get("last_verified_at"), label)
         description = entry.get("description")
         if description is not None:
@@ -1189,6 +1262,7 @@ def validate_catalogue_enrichment(
         seen_route_details.add(key)
         label = f"Route detail {from_city} -> {to_city} ({mode})"
         _validate_source_url(entry.get("source_url"), label)
+        _validate_license_fields(entry, label)
         _parse_verified_date(entry.get("last_verified_at"), label)
         _require_text(entry.get("service_notes"), f"{label} service_notes", max_length=500)
 
@@ -1270,6 +1344,7 @@ def validate_catalogue_enrichment(
         if notes is not None:
             _require_text(notes, f"{label} notes", max_length=500)
         _validate_source_url(entry.get("source_url"), label)
+        _validate_license_fields(entry, label)
         _parse_verified_date(entry.get("last_verified_at"), label)
 
     seen_excursion_slugs: set[str] = set()
@@ -1326,6 +1401,7 @@ def validate_catalogue_enrichment(
         if best_season is not None:
             _require_text(best_season, f"{label} best_season", max_length=80)
         _validate_source_url(entry.get("source_url"), label)
+        _validate_license_fields(entry, label)
         _parse_verified_date(entry.get("last_verified_at"), label)
         if (
             description is None
@@ -1336,6 +1412,8 @@ def validate_catalogue_enrichment(
             and best_season is None
         ):
             raise ValueError(f"{label} needs at least one detail field")
+        if profiles_by_slug[hub_slug].get("coverage_level", "full") != "full":
+            raise ValueError(f"{label} requires a full coverage hub profile")
 
 
 def validate_catalogue_data(
@@ -1363,10 +1441,20 @@ def validate_catalogue_data(
     location_names = set(names)
 
     for location in locations:
-        required_text = ("name", "slug", "state", "description", "source_url")
+        required_text = (
+            "name",
+            "slug",
+            "state",
+            "description",
+            "source_url",
+            "license_name",
+            "license_url",
+        )
         for field in required_text:
             if not str(location.get(field, "")).strip():
                 raise ValueError(f"{location.get('name', '?')} is missing {field}")
+        _validate_source_url(location.get("source_url"), str(location["name"]))
+        _validate_license_fields(location, str(location["name"]))
         slug = str(location["slug"])
         if len(slug) > 80 or not URL_SAFE_SLUG_RE.fullmatch(slug):
             raise ValueError(f"{location['name']} has an unsafe URL slug")

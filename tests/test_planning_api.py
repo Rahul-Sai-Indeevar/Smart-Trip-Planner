@@ -583,6 +583,10 @@ def test_location_info_returns_images_description_and_public_trips(api_client, m
     assert body["ideal_days"] == 3
     assert body["budget_tier"] == "midrange"
     assert body["last_verified_at"] == "2026-12-23"
+    assert body["license_name"] == "CC BY-SA 4.0"
+    assert body["license_url"].startswith("https://creativecommons.org/")
+    assert body["details_limited"] is False
+    assert body["coverage_note"] is None
     assert body["pricing_note"] == PRICING_NOTE
     assert body["image_url"].startswith("https://thumb.wikimedia.org/")
     assert "picsum.photos" not in response.text
@@ -619,6 +623,8 @@ def test_location_info_returns_images_description_and_public_trips(api_client, m
     assert hotels[0]["cost_per_night"] == 900
     assert hotels[0]["source_url"] == "https://en.wikipedia.org/wiki/Chennai"
     assert hotels[0]["last_verified_at"] == "2026-12-23"
+    assert hotels[0]["license_name"] == "CC BY-SA 4.0"
+    assert hotels[0]["license_url"].startswith("https://creativecommons.org/")
 
     activities = body["activities"]
     assert len(activities) == 1
@@ -628,6 +634,8 @@ def test_location_info_returns_images_description_and_public_trips(api_client, m
     assert activities[0]["source_url"] == (
         "https://en.wikipedia.org/wiki/Kapaleeshwarar_Temple"
     )
+    assert activities[0]["license_name"] == "CC BY-SA 4.0"
+    assert activities[0]["license_url"].startswith("https://creativecommons.org/")
 
     excursions = body["nearby_excursions"]
     assert len(excursions) == 1
@@ -636,6 +644,48 @@ def test_location_info_returns_images_description_and_public_trips(api_client, m
     assert excursions[0]["travel_time_mins"] == 90
     assert excursions[0]["ideal_duration_hours"] == 6.0
     assert excursions[0]["source_url"] == "https://en.wikipedia.org/wiki/Mamallapuram"
+    assert excursions[0]["license_name"] == "CC BY-SA 4.0"
+    assert excursions[0]["license_url"].startswith("https://creativecommons.org/")
+
+
+@pytest.mark.parametrize(
+    ("coverage_level", "expected_label", "expected_phrase"),
+    [
+        ("standard", "standard coverage", "verified stay, activity"),
+        ("basic", "basic coverage", "core curated destination profile"),
+    ],
+)
+def test_location_info_non_full_coverage_is_limited_and_hides_deep_details(
+    api_client, coverage_level, expected_label, expected_phrase
+):
+    sparse = replace(
+        demo_location_details(),
+        name="Sparse City",
+        slug="sparse-city",
+        state="Rajasthan",
+        coverage_level=coverage_level,
+        best_season=None,
+        ideal_days=None,
+        budget_tier=None,
+    )
+    client = api_client(details=sparse)
+
+    response = client.get("/location-info/Sparse%20City?include_ai=false")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["coverage_level"] == coverage_level
+    assert body["details_limited"] is True
+    assert body["coverage_note"].startswith("Details limited:")
+    assert expected_label in body["coverage_note"]
+    assert body["description"] == sparse.description
+    assert body["license_name"] == "CC BY-SA 4.0"
+    assert body["images"]
+    assert body["public_trips"]
+    assert body["hotels"] == []
+    assert body["activities"] == []
+    assert body["nearby_excursions"] == []
+    assert expected_phrase in body["coverage_note"]
 
 
 def authenticated_test_user():

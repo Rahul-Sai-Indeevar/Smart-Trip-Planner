@@ -124,6 +124,8 @@ class ServicePatternOut(BaseModel):
     notes: str | None = None
     source_url: str
     last_verified_at: date
+    license_name: str | None = None
+    license_url: str | None = None
 
 
 class LegOut(BaseModel):
@@ -252,6 +254,8 @@ class HotelDetailOut(BaseModel):
     booking_note: str | None = None
     source_url: str | None = None
     last_verified_at: date | None = None
+    license_name: str | None = None
+    license_url: str | None = None
 
 
 class ActivityDetailOut(BaseModel):
@@ -266,6 +270,8 @@ class ActivityDetailOut(BaseModel):
     booking_note: str | None = None
     source_url: str | None = None
     last_verified_at: date | None = None
+    license_name: str | None = None
+    license_url: str | None = None
 
 
 class NearbyExcursionOut(BaseModel):
@@ -279,6 +285,8 @@ class NearbyExcursionOut(BaseModel):
     best_season: str | None = None
     source_url: str
     last_verified_at: date | None = None
+    license_name: str | None = None
+    license_url: str | None = None
 
 
 class LocationInfoResponse(BaseModel):
@@ -291,10 +299,14 @@ class LocationInfoResponse(BaseModel):
     region: str | None = None
     themes: list[str] = Field(default_factory=list)
     coverage_level: str = "full"
+    details_limited: bool = False
+    coverage_note: str | None = None
     best_season: str | None = None
     ideal_days: int | None = None
     budget_tier: str | None = None
     last_verified_at: date | None = None
+    license_name: str | None = None
+    license_url: str | None = None
     images: list[LocationImageOut] = Field(default_factory=list)
     image_url: str | None = None
     ai_pitch: str | None = None

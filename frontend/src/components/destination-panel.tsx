@@ -8,6 +8,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  CircleAlert,
   Clock,
   Compass,
   ExternalLink,
@@ -125,9 +126,23 @@ export function DestinationPanel({
   const sourceUrl = safeHttpUrl(currentImage?.source_page_url);
   const licenseUrl = safeHttpUrl(currentImage?.license_url);
   const infoSourceUrl = safeHttpUrl(info?.source_url);
-  const hotels = info?.hotels ?? [];
-  const activities = info?.activities ?? [];
-  const excursions = info?.nearby_excursions ?? [];
+  const coverageLevel = info?.coverage_level ?? "full";
+  const detailsLimited =
+    Boolean(info?.details_limited) || coverageLevel !== "full";
+  const coverageLabel =
+    coverageLevel === "standard"
+      ? "Standard coverage"
+      : coverageLevel === "basic"
+        ? "Basic coverage"
+        : "Limited coverage";
+  const coverageNote =
+    info?.coverage_note ??
+    (detailsLimited
+      ? "Details limited: verified stays, activities, nearby excursions and detailed schedules are not available for this destination yet. Confirm locally or with official sources before travelling."
+      : null);
+  const hotels = detailsLimited ? [] : info?.hotels ?? [];
+  const activities = detailsLimited ? [] : info?.activities ?? [];
+  const excursions = detailsLimited ? [] : info?.nearby_excursions ?? [];
   const themes = info?.themes ?? [];
   const budgetLabel =
     info?.budget_tier === "budget"
@@ -318,6 +333,27 @@ export function DestinationPanel({
               </a>
             ) : null}
 
+            {detailsLimited && coverageNote ? (
+              <div
+                role="note"
+                aria-label={`${coverageLabel}: details limited`}
+                className="flex items-start gap-2.5 rounded-2xl border border-gold/25 bg-gold-soft/50 p-3.5"
+              >
+                <CircleAlert
+                  className="mt-0.5 h-4 w-4 shrink-0 text-gold"
+                  aria-hidden="true"
+                />
+                <div>
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-foreground">
+                    {coverageLabel} · details limited
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-muted">
+                    {coverageNote}
+                  </p>
+                </div>
+              </div>
+            ) : null}
+
             {info.region ||
             info.best_season ||
             info.ideal_days ||
@@ -440,8 +476,8 @@ export function DestinationPanel({
                     <>
                       <p className="text-xs leading-relaxed text-muted">
                         Sign in to generate an optional AI note from the stored
-                        description. Guests can still read every detail and plan
-                        a trip without an account.
+                        description. Guests can still read the available details
+                        and plan a trip without an account.
                       </p>
                       {auth.configured ? (
                         <Link

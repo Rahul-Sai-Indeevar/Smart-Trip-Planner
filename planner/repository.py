@@ -15,6 +15,7 @@ from planner.catalogue import (
     DEFAULT_MAP_MARKER_LIMIT,
     DEFAULT_SUGGEST_LIMIT,
     build_prefix_tsquery,
+    normalize_coverage_level,
 )
 from planner.domain import (
     Activity,
@@ -251,6 +252,8 @@ def build_service_patterns(
                 notes=_as_optional_str(row.get("notes")),
                 source_url=source_url,
                 last_verified_at=verified,
+                license_name=_as_optional_str(row.get("license_name")),
+                license_url=_as_optional_str(row.get("license_url")),
             )
         )
     return patterns
@@ -269,6 +272,8 @@ def _hotel_detail_from_row(row: Mapping[str, Any]) -> HotelDetail | None:
         booking_note=_as_optional_str(row.get("booking_note")),
         source_url=_as_optional_str(row.get("source_url")),
         last_verified_at=_as_date(row.get("last_verified_at")),
+        license_name=_as_optional_str(row.get("license_name")),
+        license_url=_as_optional_str(row.get("license_url")),
     )
 
 
@@ -288,6 +293,8 @@ def _activity_detail_from_row(row: Mapping[str, Any]) -> ActivityDetail | None:
         booking_note=_as_optional_str(row.get("booking_note")),
         source_url=_as_optional_str(row.get("source_url")),
         last_verified_at=_as_date(row.get("last_verified_at")),
+        license_name=_as_optional_str(row.get("license_name")),
+        license_url=_as_optional_str(row.get("license_url")),
     )
 
 
@@ -308,6 +315,8 @@ def _excursion_from_row(row: Mapping[str, Any]) -> NearbyExcursion | None:
         best_season=_as_optional_str(row.get("best_season")),
         source_url=source_url,
         last_verified_at=_as_date(row.get("last_verified_at")),
+        license_name=_as_optional_str(row.get("license_name")),
+        license_url=_as_optional_str(row.get("license_url")),
     )
 
 
@@ -320,20 +329,36 @@ def build_location_details(
     activity_rows: Iterable[Mapping[str, Any]] = (),
     excursion_rows: Iterable[Mapping[str, Any]] = (),
 ) -> LocationDetails:
-    hotels = tuple(
-        detail
-        for row in hotel_rows
-        if (detail := _hotel_detail_from_row(row)) is not None
+    coverage_level = normalize_coverage_level(
+        _as_optional_str(location_row.get("coverage_level"))
     )
-    activities = tuple(
-        detail
-        for row in activity_rows
-        if (detail := _activity_detail_from_row(row)) is not None
+    allow_deep_details = coverage_level == "full"
+    hotels = (
+        tuple(
+            detail
+            for row in hotel_rows
+            if (detail := _hotel_detail_from_row(row)) is not None
+        )
+        if allow_deep_details
+        else ()
     )
-    nearby_excursions = tuple(
-        excursion
-        for row in excursion_rows
-        if (excursion := _excursion_from_row(row)) is not None
+    activities = (
+        tuple(
+            detail
+            for row in activity_rows
+            if (detail := _activity_detail_from_row(row)) is not None
+        )
+        if allow_deep_details
+        else ()
+    )
+    nearby_excursions = (
+        tuple(
+            excursion
+            for row in excursion_rows
+            if (excursion := _excursion_from_row(row)) is not None
+        )
+        if allow_deep_details
+        else ()
     )
     return LocationDetails(
         name=str(location_row["name"]),
@@ -349,7 +374,7 @@ def build_location_details(
         public_trips=tuple(build_public_trips(trip_rows, stop_rows)),
         region=_as_optional_str(location_row.get("region")),
         themes=_as_tags(location_row.get("themes")),
-        coverage_level=_as_optional_str(location_row.get("coverage_level")) or "full",
+        coverage_level=coverage_level,
         best_season=_as_optional_str(location_row.get("best_season")),
         ideal_days=_as_int(location_row.get("ideal_days")),
         budget_tier=_as_optional_str(location_row.get("budget_tier")),
@@ -357,6 +382,8 @@ def build_location_details(
         hotels=hotels,
         activities=activities,
         nearby_excursions=nearby_excursions,
+        license_name=_as_optional_str(location_row.get("license_name")),
+        license_url=_as_optional_str(location_row.get("license_url")),
     )
 
 
@@ -873,8 +900,8 @@ class PostgresPlanningRepository:
                 """
                 select id, name, slug, state, region, themes, coverage_level,
                        best_season, ideal_days, budget_tier, last_verified_at,
-                       lat, lon, description, source_url, currency,
-                       price_checked_at
+                       lat, lon, description, source_url, license_name,
+                       license_url, currency, price_checked_at
                 from public.locations
                 where lower(name) = lower(%s)
                 limit 1
@@ -920,10 +947,19 @@ class PostgresPlanningRepository:
                     """,
                     (trip_ids,),
                 ).fetchall()
+            if normalize_coverage_level(
+                _as_optional_str(location_row.get("coverage_level"))
+            ) != "full":
+                return build_location_details(
+                    location_row,
+                    image_rows,
+                    trip_rows,
+                    stop_rows,
+                )
             hotel_rows = connection.execute(
                 """
                 select name, type, cost_per_night, area, amenities, booking_note,
-                       source_url, last_verified_at
+                       source_url, last_verified_at, license_name, license_url
                 from public.hotels
                 where location_id = %s
                 order by cost_per_night nulls last, id
@@ -934,7 +970,7 @@ class PostgresPlanningRepository:
                 """
                 select name, cost, tags, duration_hours, description, category,
                        opening_hours, closed_days, booking_note, source_url,
-                       last_verified_at
+                       last_verified_at, license_name, license_url
                 from public.activities
                 where location_id = %s
                 order by id
@@ -945,7 +981,7 @@ class PostgresPlanningRepository:
                 """
                 select slug, name, description, themes, distance_km,
                        travel_time_mins, ideal_duration_hours, best_season,
-                       source_url, last_verified_at
+                       source_url, last_verified_at, license_name, license_url
                 from public.nearby_excursions
                 where hub_location_id = %s
                 order by distance_km nulls last, id
@@ -1003,7 +1039,8 @@ class PostgresPlanningRepository:
                        r.mode, sp.pattern_key, sp.service_name,
                        sp.frequency_minutes, sp.departures_per_day,
                        sp.first_departure, sp.last_departure, sp.operating_days,
-                       sp.notes, sp.source_url, sp.last_verified_at
+                       sp.notes, sp.source_url, sp.last_verified_at,
+                       sp.license_name, sp.license_url
                 from public.service_patterns as sp
                 join public.transport_routes as r on r.id = sp.route_id
                 join public.locations as origin on origin.id = r.from_location_id

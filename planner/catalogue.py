@@ -169,3 +169,37 @@ def paginate_location_cards(
     total_pages = math.ceil(total / page_size) if total else 0
     start = (page - 1) * page_size
     return items[start : start + page_size], total, total_pages
+
+
+COVERAGE_LEVELS = ("full", "standard", "basic")
+COVERAGE_NOTICES = {
+    "standard": (
+        "Details limited: standard coverage includes the curated destination "
+        "profile, but verified stay, activity and nearby-excursion details are "
+        "not claimed. Confirm schedules, prices and availability with official "
+        "sources before travelling."
+    ),
+    "basic": (
+        "Details limited: basic coverage includes only the core curated "
+        "destination profile. Verified stays, activities, nearby excursions and "
+        "detailed schedules are not yet available; confirm locally or with "
+        "official sources before travelling."
+    ),
+}
+
+
+def normalize_coverage_level(value: str | None) -> str:
+    """Return a supported coverage tier; unknown non-empty values fail safe."""
+    if value is None or not str(value).strip():
+        return "full"
+    cleaned = str(value).strip().lower()
+    return cleaned if cleaned in COVERAGE_LEVELS else "basic"
+
+
+def coverage_details_limited(value: str | None) -> bool:
+    return normalize_coverage_level(value) != "full"
+
+
+def coverage_notice(value: str | None) -> str | None:
+    """Return the public limited-details notice for non-full tiers."""
+    return COVERAGE_NOTICES.get(normalize_coverage_level(value))
