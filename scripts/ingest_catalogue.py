@@ -1873,6 +1873,7 @@ def run_ingestion(
                 connect_timeout=15,
                 prepare_threshold=None,
                 row_factory=dict_row,
+                autocommit=True,
             )
         except psycopg.Error as exc:
             raise IngestError(_safe_database_error(exc)) from None

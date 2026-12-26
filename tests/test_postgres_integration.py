@@ -4,7 +4,8 @@ Enable with:
 
     RUN_DATABASE_INTEGRATION_TESTS=1 python -m pytest tests/test_postgres_integration.py
 
-All writes happen inside a transaction that is explicitly rolled back; the
+All transactional writes are explicitly rolled back except the ingestion CLI
+commit check, which deletes its temporary row in a finally block. The
 catalogue checks are read-only. Normal unit-test runs skip this module so CI
 without database secrets still passes.
 """
@@ -90,7 +91,7 @@ def test_live_catalogue_snapshot_schema_indexes_and_policies():
     repo = PostgresPlanningRepository(database_url)
 
     data = repo.load_snapshot()
-    assert len(data.locations) >= 25
+    assert len(data.locations) >= 83
     assert sum(len(location.hotels) for location in data.locations.values()) >= 50
     assert sum(len(location.activities) for location in data.locations.values()) >= 100
     assert sum(len(edges) for edges in data.adjacency.values()) >= 276
@@ -122,7 +123,8 @@ def test_live_catalogue_snapshot_schema_indexes_and_policies():
 
     suggestions = repo.list_catalogue_suggestions(q="ch", limit=5)
     assert 0 < len(suggestions) <= 5
-    assert suggestions[0].name == "Chennai"
+    assert suggestions[0].name == "Chandigarh"
+    assert {"Chandigarh", "Chennai"} <= {item.name for item in suggestions}
     assert all(item.source_url for item in suggestions)
     blank_suggestions = repo.list_catalogue_suggestions(q=None, limit=3)
     assert [item.name.casefold() for item in blank_suggestions] == sorted(
@@ -170,6 +172,22 @@ def test_live_catalogue_snapshot_schema_indexes_and_policies():
         for excursion in details.nearby_excursions
     )
     assert details.license_name and details.license_url
+
+    amritsar = repo.get_location_details("Amritsar")
+    assert amritsar is not None
+    assert amritsar.coverage_level == "standard"
+    assert amritsar.details_limited is True
+    assert amritsar.description and amritsar.source_url and amritsar.last_verified_at
+    assert amritsar.license_name == "CC BY-SA 4.0"
+    assert amritsar.license_url == "https://creativecommons.org/licenses/by-sa/4.0/"
+    assert amritsar.hotels == ()
+    assert amritsar.activities == ()
+    assert amritsar.nearby_excursions == ()
+    amritsar_items, amritsar_total = repo.browse_catalogue_locations(
+        q="Amritsar", page=1, page_size=5
+    )
+    assert amritsar_total >= 1
+    assert any(item.name == "Amritsar" for item in amritsar_items)
 
     patterns = repo.list_service_patterns()
     assert len(patterns) >= 100
@@ -1100,3 +1118,86 @@ def test_live_chunked_ingestion_apply_is_idempotent_and_rolls_back(tmp_path):
     finally:
         connection.rollback()
         connection.close()
+
+
+def test_live_ingestion_cli_connection_commits_and_cleans_up(tmp_path):
+    database_url = _database_url()
+    verified = date.today().isoformat()
+    suffix = uuid.uuid4().hex[:8]
+    slug = f"it-cli-commit-{suffix}"
+    row = {
+        "slug": slug,
+        "name": f"Integration CLI Commit {suffix}",
+        "state": "Rajasthan",
+        "lat": 26.92,
+        "lon": 75.82,
+        "description": (
+            "Temporary standard coverage destination verifying that the ingestion "
+            "CLI commits validated chunks on its own connection."
+        ),
+        "region": "North India",
+        "themes": ["heritage"],
+        "coverage_level": "standard",
+        "source_url": f"https://example.test/ingest/{slug}",
+        "license_name": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "last_verified_at": verified,
+    }
+    (tmp_path / "locations.jsonl").write_text(
+        json.dumps(row, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    try:
+        report = run_ingestion(
+            tmp_path / "locations.jsonl",
+            kind="locations",
+            chunk_size=10,
+            apply=True,
+            database_url=database_url,
+        )
+        assert report["ok"] is True
+        assert report["dry_run"] is False
+        assert report["applied"]["inserted"] == 1
+        assert report["applied"]["chunks"] == 1
+
+        with psycopg.connect(
+            database_url,
+            connect_timeout=15,
+            row_factory=dict_row,
+            prepare_threshold=None,
+        ) as observer:
+            with observer.cursor() as cursor:
+                cursor.execute(
+                    """
+                    select coverage_level, license_name, license_url
+                    from public.locations
+                    where slug = %s
+                    """,
+                    (slug,),
+                )
+                persisted = cursor.fetchone()
+                assert persisted == {
+                    "coverage_level": "standard",
+                    "license_name": "CC BY-SA 4.0",
+                    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                }
+    finally:
+        with psycopg.connect(
+            database_url,
+            connect_timeout=15,
+            prepare_threshold=None,
+            autocommit=True,
+        ) as cleanup:
+            cleanup.execute("delete from public.locations where slug = %s", (slug,))
+        with psycopg.connect(
+            database_url,
+            connect_timeout=15,
+            row_factory=dict_row,
+            prepare_threshold=None,
+        ) as check:
+            with check.cursor() as cursor:
+                cursor.execute(
+                    "select count(*) as count from public.locations where slug = %s",
+                    (slug,),
+                )
+                assert cursor.fetchone()["count"] == 0
