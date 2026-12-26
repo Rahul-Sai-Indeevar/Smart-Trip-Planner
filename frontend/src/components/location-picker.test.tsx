@@ -1,27 +1,35 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LocationPicker } from "@/components/location-picker";
-import type { LocationCard } from "@/lib/types";
+import { getCatalogueSuggestions } from "@/lib/api";
+import type { LocationSummary } from "@/lib/types";
 
-function card(name: string, index: number): LocationCard {
+vi.mock("@/lib/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api")>();
+  return {
+    ...actual,
+    getCatalogueSuggestions: vi.fn(),
+  };
+});
+
+const mockedSuggestions = vi.mocked(getCatalogueSuggestions);
+
+function summary(name: string, index: number): LocationSummary {
   return {
     name,
     slug: name.toLowerCase(),
     state: `State ${index + 1}`,
     lat: 20 + index,
     lon: 75 + index,
-    description: `${name} description`,
-    currency: "INR",
-    price_checked_at: "2026-12-23",
-    primary_image: null,
-    public_trip_count: 0,
     region: "South India",
     themes: ["heritage"],
     coverage_level: "full",
     best_season: "November–February",
     ideal_days: 3,
     budget_tier: "midrange",
+    source_url: "https://example.test/destination",
     last_verified_at: "2026-12-23",
   };
 }
@@ -41,13 +49,38 @@ const CITIES = [
   "Kolkata",
 ];
 
+const SUMMARIES = CITIES.map(summary);
+
+function ControlledPicker({
+  exclude = [],
+  initialValue = "",
+}: {
+  exclude?: string[];
+  initialValue?: string;
+}) {
+  const [value, setValue] = useState(initialValue);
+  return (
+    <LocationPicker
+      value={value}
+      onChange={setValue}
+      exclude={exclude}
+      placeholder="Search from the catalogue…"
+      ariaLabel="Destination"
+    />
+  );
+}
+
+beforeEach(() => {
+  mockedSuggestions.mockReset();
+  mockedSuggestions.mockResolvedValue(SUMMARIES);
+});
+
 describe("LocationPicker", () => {
-  it("shows every catalogue match in a scrollable suggestions list", () => {
+  it("shows every matched suggestion in a scrollable list", async () => {
     const onChange = vi.fn();
     const onSelect = vi.fn();
     render(
       <LocationPicker
-        locations={CITIES.map(card)}
         value=""
         onChange={onChange}
         onSelect={onSelect}
@@ -60,7 +93,11 @@ describe("LocationPicker", () => {
       screen.getByRole("combobox", { name: "Starting city" }),
     );
 
-    expect(screen.getAllByRole("option")).toHaveLength(CITIES.length);
+    expect(await screen.findAllByRole("option")).toHaveLength(CITIES.length);
+    expect(mockedSuggestions).toHaveBeenCalledWith("", {
+      limit: 25,
+      signal: expect.any(AbortSignal),
+    });
     const listbox = screen.getByRole("listbox", {
       name: "Starting city suggestions",
     });
@@ -75,10 +112,9 @@ describe("LocationPicker", () => {
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   });
 
-  it("stays open while interacting inside and closes on an outside press or Escape", () => {
+  it("stays open while interacting inside and closes on an outside press or Escape", async () => {
     render(
       <LocationPicker
-        locations={CITIES.map(card)}
         value=""
         onChange={vi.fn()}
         placeholder="Search from the catalogue…"
@@ -88,7 +124,7 @@ describe("LocationPicker", () => {
 
     const input = screen.getByRole("combobox", { name: "Starting city" });
     fireEvent.focus(input);
-    const listbox = screen.getByRole("listbox", {
+    const listbox = await screen.findByRole("listbox", {
       name: "Starting city suggestions",
     });
 
@@ -99,8 +135,40 @@ describe("LocationPicker", () => {
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
 
     fireEvent.focus(input);
-    expect(screen.getByRole("listbox")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("listbox", {
+        name: "Starting city suggestions",
+      }),
+    ).toBeInTheDocument();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+
+  it("debounces server suggestions, excludes selected cities and shows retry guidance", async () => {
+    render(<ControlledPicker exclude={["Chennai"]} />);
+
+    const input = screen.getByRole("combobox", { name: "Destination" });
+    fireEvent.change(input, { target: { value: "  ch " } });
+
+    await waitFor(() =>
+      expect(mockedSuggestions).toHaveBeenLastCalledWith("ch", {
+        limit: 25,
+        signal: expect.any(AbortSignal),
+      }),
+    );
+    expect(
+      await screen.findByRole("option", { name: /Kolkata/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("option", { name: /Chennai/ }),
+    ).not.toBeInTheDocument();
+
+    mockedSuggestions.mockRejectedValueOnce(new Error("offline"));
+    fireEvent.change(input, { target: { value: "mu" } });
+    expect(
+      await screen.findByText(
+        "City suggestions couldn’t load. Keep typing or reopen the list to retry.",
+      ),
+    ).toBeInTheDocument();
   });
 });

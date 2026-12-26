@@ -39,6 +39,42 @@ DEFAULT_REQUEST = {
     "return_to_source": True,
 }
 
+SUMMARY_KEYS = {
+    "name",
+    "slug",
+    "state",
+    "lat",
+    "lon",
+    "region",
+    "themes",
+    "coverage_level",
+    "best_season",
+    "ideal_days",
+    "budget_tier",
+    "source_url",
+    "last_verified_at",
+}
+HEAVY_LOCATION_KEYS = {
+    "description",
+    "primary_image",
+    "currency",
+    "price_checked_at",
+    "hotels",
+    "activities",
+}
+
+
+def _is_lightweight_summary(item: Any) -> bool:
+    return (
+        isinstance(item, dict)
+        and SUMMARY_KEYS <= set(item)
+        and not (HEAVY_LOCATION_KEYS & set(item))
+        and bool(item.get("slug"))
+        and isinstance(item.get("themes"), list)
+        and str(item.get("source_url") or "").startswith("https://")
+        and bool(item.get("last_verified_at"))
+    )
+
 
 class SmokeFailure(RuntimeError):
     pass
@@ -144,7 +180,7 @@ def run_smoke(
         checks,
     )
 
-    status, _headers, catalogue_page = _request(
+    status, catalogue_headers, catalogue_page = _request(
         "GET",
         f"{api}/catalogue/locations?region=South%20India&theme=heritage&page=1&page_size=5",
         timeout=timeout,
@@ -160,9 +196,12 @@ def run_smoke(
         and catalogue_page.get("total", 0) >= len(catalogue_page.get("items", []))
         and isinstance(catalogue_page.get("total_pages"), int)
         and all(
-            item.get("region") == "South India" and "heritage" in item.get("themes", [])
+            _is_lightweight_summary(item)
+            and item.get("region") == "South India"
+            and "heritage" in item.get("themes", [])
             for item in catalogue_page.get("items", [])
-        ),
+        )
+        and "public, max-age=" in catalogue_headers.get("cache-control", ""),
         "catalogue_filters_pagination",
         checks,
     )
@@ -180,6 +219,63 @@ def run_smoke(
         and {"budget", "midrange", "premium"} <= set(facets.get("budget_tiers", []))
         and "public, max-age=" in facets_headers.get("cache-control", ""),
         "catalogue_facets",
+        checks,
+    )
+
+    status, suggest_headers, suggestions = _request(
+        "GET", f"{api}/catalogue/suggest?q=ch&limit=5", timeout=timeout
+    )
+    _require(
+        status == 200
+        and isinstance(suggestions, list)
+        and 0 < len(suggestions) <= 5
+        and any(item.get("name") == "Chennai" for item in suggestions)
+        and all(_is_lightweight_summary(item) for item in suggestions)
+        and "public, max-age=" in suggest_headers.get("cache-control", ""),
+        "catalogue_suggestions",
+        checks,
+    )
+
+    status, map_headers, map_page = _request(
+        "GET",
+        f"{api}/catalogue/map?bbox=72.5,8,80.5,16&limit=10",
+        timeout=timeout,
+    )
+    map_items = map_page.get("items", []) if isinstance(map_page, dict) else []
+    map_total = map_page.get("total", 0) if isinstance(map_page, dict) else 0
+    _require(
+        status == 200
+        and isinstance(map_page, dict)
+        and isinstance(map_items, list)
+        and 0 < len(map_items) <= 10
+        and isinstance(map_total, int)
+        and map_total >= len(map_items)
+        and map_page.get("limit") == 10
+        and map_page.get("truncated") is (map_total > len(map_items))
+        and all(
+            _is_lightweight_summary(item)
+            and isinstance(item.get("lat"), (int, float))
+            and isinstance(item.get("lon"), (int, float))
+            and 8 <= item["lat"] <= 16
+            and 72.5 <= item["lon"] <= 80.5
+            for item in map_items
+        )
+        and "public, max-age=" in map_headers.get("cache-control", ""),
+        "catalogue_map_viewport",
+        checks,
+    )
+
+    status, nearest_headers, nearest = _request(
+        "GET",
+        f"{api}/catalogue/nearest?lat=13.0827&lon=80.2707",
+        timeout=timeout,
+    )
+    _require(
+        status == 200
+        and _is_lightweight_summary(nearest)
+        and nearest.get("name") == "Chennai"
+        and nearest_headers.get("cache-control") == "private, no-store",
+        "catalogue_nearest_private",
         checks,
     )
 

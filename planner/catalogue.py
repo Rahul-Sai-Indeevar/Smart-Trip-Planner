@@ -3,12 +3,17 @@
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Iterable
 
 from planner.domain import LocationCard
 
 DEFAULT_CATALOGUE_PAGE_SIZE = 12
 MAX_CATALOGUE_PAGE_SIZE = 50
+DEFAULT_SUGGEST_LIMIT = 12
+MAX_SUGGEST_LIMIT = 25
+DEFAULT_MAP_MARKER_LIMIT = 250
+MAX_MAP_MARKER_LIMIT = 500
 BUDGET_TIER_ORDER = ("budget", "midrange", "premium")
 
 
@@ -18,6 +23,45 @@ def _normalized(value: str | None) -> str:
 
 def _normalized_token(value: str | None) -> str:
     return _normalized(value).replace(" ", "-")
+
+
+def build_prefix_tsquery(query: str | None) -> str | None:
+    """Build a safe prefix-matching tsquery from user search text.
+
+    Every whitespace-separated term is reduced to alphanumeric/Unicode word
+    tokens; punctuation cannot inject tsquery operators. All words must match
+    as prefixes so ``temple`` finds ``temples`` while keeping the GIN index
+    usable. Returns ``None`` when the query has no searchable words.
+    """
+    words: list[str] = []
+    for term in _normalized(query).split():
+        for word in re.findall(r"[^\W_]+", term, flags=re.UNICODE):
+            token = word.casefold()
+            if token and token not in words:
+                words.append(token)
+    if not words:
+        return None
+    return " & ".join(f"{word}:*" for word in words)
+
+
+def parse_bbox(raw: str | None) -> tuple[float, float, float, float]:
+    """Parse ``min_lon,min_lat,max_lon,max_lat`` and validate WGS84 bounds."""
+    if raw is None or not raw.strip():
+        raise ValueError("bbox must be min_lon,min_lat,max_lon,max_lat")
+    parts = [part.strip() for part in raw.split(",")]
+    if len(parts) != 4:
+        raise ValueError("bbox must be min_lon,min_lat,max_lon,max_lat")
+    try:
+        min_lon, min_lat, max_lon, max_lat = (float(part) for part in parts)
+    except ValueError as exc:
+        raise ValueError("bbox coordinates must be numbers") from exc
+    if not all(math.isfinite(value) for value in (min_lon, min_lat, max_lon, max_lat)):
+        raise ValueError("bbox coordinates must be finite")
+    if not (-180.0 <= min_lon < max_lon <= 180.0):
+        raise ValueError("bbox longitude must satisfy -180 <= min_lon < max_lon <= 180")
+    if not (-90.0 <= min_lat < max_lat <= 90.0):
+        raise ValueError("bbox latitude must satisfy -90 <= min_lat < max_lat <= 90")
+    return min_lon, min_lat, max_lon, max_lat
 
 
 def _search_haystack(card: LocationCard) -> str:

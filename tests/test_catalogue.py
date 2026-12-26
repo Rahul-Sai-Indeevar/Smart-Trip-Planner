@@ -1,9 +1,13 @@
 from dataclasses import replace
 
+import pytest
+
 from planner.catalogue import (
+    build_prefix_tsquery,
     catalogue_facets,
     filter_location_cards,
     paginate_location_cards,
+    parse_bbox,
 )
 from tests.planning_fixtures import demo_location_card
 
@@ -134,3 +138,38 @@ def test_paginate_location_cards_reports_totals_and_bounds():
     assert total == 4 and pages == 2
     assert beyond == []
     assert (empty_items, empty_total, empty_pages) == ([], 0, 0)
+
+
+def test_prefix_tsquery_sanitizes_terms_for_safe_prefix_search():
+    assert build_prefix_tsquery("  Coastal   Goa ") == "coastal:* & goa:*"
+    assert (
+        build_prefix_tsquery("hill-station & temple!")
+        == "hill:* & station:* & temple:*"
+    )
+    assert build_prefix_tsquery("goa GOA") == "goa:*"
+    assert build_prefix_tsquery("   ") is None
+    assert build_prefix_tsquery("!!! & | :*") is None
+    assert build_prefix_tsquery(None) is None
+
+
+def test_parse_bbox_validates_wgs84_order_and_finite_numbers():
+    assert parse_bbox(" 73, 14, 77.5, 17.5 ") == (73.0, 14.0, 77.5, 17.5)
+
+    for raw in (
+        None,
+        "",
+        "73,14,77",
+        "73,14,77,17,99",
+        "a,14,77,17",
+        "73,14,77,17,extra",
+        "77,14,73,17",
+        "73,17,77,14",
+        "-181,14,77,17",
+        "73,-91,77,17",
+        "73,14,181,17",
+        "73,14,77,91",
+        "nan,14,77,17",
+        "73,inf,77,17",
+    ):
+        with pytest.raises(ValueError):
+            parse_bbox(raw)

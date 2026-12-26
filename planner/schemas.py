@@ -202,6 +202,24 @@ class LocationCardOut(BaseModel):
     last_verified_at: date | None = None
 
 
+class LocationSummaryOut(BaseModel):
+    """Compact list/map/suggestion item; details load lazily per destination."""
+
+    name: str
+    slug: UrlSafeSlug
+    state: str | None = None
+    lat: float | None = None
+    lon: float | None = None
+    region: str | None = None
+    themes: list[str] = Field(default_factory=list)
+    coverage_level: str = "full"
+    best_season: str | None = None
+    ideal_days: int | None = None
+    budget_tier: str | None = None
+    source_url: str | None = None
+    last_verified_at: date | None = None
+
+
 class CatalogueFacetsOut(BaseModel):
     total: int
     regions: list[str] = Field(default_factory=list)
@@ -211,11 +229,18 @@ class CatalogueFacetsOut(BaseModel):
 
 
 class CataloguePageOut(BaseModel):
-    items: list[LocationCardOut] = Field(default_factory=list)
+    items: list[LocationSummaryOut] = Field(default_factory=list)
     page: int
     page_size: int
     total: int
     total_pages: int
+
+
+class CatalogueMapOut(BaseModel):
+    items: list[LocationSummaryOut] = Field(default_factory=list)
+    total: int
+    limit: int
+    truncated: bool
 
 
 class HotelDetailOut(BaseModel):

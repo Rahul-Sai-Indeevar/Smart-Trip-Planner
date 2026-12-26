@@ -24,7 +24,7 @@ import type {
   BudgetTier,
   CatalogueFacets,
   CataloguePage,
-  LocationCard,
+  LocationSummary,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -38,8 +38,9 @@ const BUDGET_LABELS: Record<BudgetTier, string> = {
 interface DiscoveryPanelProps {
   totalLocations: number;
   selectedPlace: string | null;
-  onSelectPlace: (name: string) => void;
-  onVisibleLocationsChange: (items: LocationCard[] | null) => void;
+  onSelectPlace: (location: LocationSummary) => void;
+  onVisibleLocationsChange: (items: LocationSummary[] | null) => void;
+  onCatalogueTotalChange?: (total: number) => void;
 }
 
 export function DiscoveryPanel({
@@ -47,6 +48,7 @@ export function DiscoveryPanel({
   selectedPlace,
   onSelectPlace,
   onVisibleLocationsChange,
+  onCatalogueTotalChange,
 }: DiscoveryPanelProps) {
   const filtersId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -77,13 +79,14 @@ export function DiscoveryPanel({
         if (controller.signal.aborted) return;
         setFacets(data);
         setFacetsError(false);
+        onCatalogueTotalChange?.(data.total);
       })
       .catch((reason: unknown) => {
         if (reason instanceof DOMException && reason.name === "AbortError") return;
         if (!controller.signal.aborted) setFacetsError(true);
       });
     return () => controller.abort();
-  }, [reloadToken]);
+  }, [reloadToken, onCatalogueTotalChange]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -181,14 +184,14 @@ export function DiscoveryPanel({
     event.preventDefault();
     const first = result?.items[0];
     if (first) {
-      onSelectPlace(first.name);
+      onSelectPlace(first);
       setOpen(false);
       setFiltersOpen(false);
     }
   };
 
-  const choosePlace = (name: string) => {
-    onSelectPlace(name);
+  const choosePlace = (location: LocationSummary) => {
+    onSelectPlace(location);
     setOpen(false);
     setFiltersOpen(false);
   };
@@ -465,7 +468,7 @@ export function DiscoveryPanel({
                     role="option"
                     aria-selected={selectedPlace === location.name}
                     onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => choosePlace(location.name)}
+                    onClick={() => choosePlace(location)}
                     className={cn(
                       "flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition-colors",
                       selectedPlace === location.name

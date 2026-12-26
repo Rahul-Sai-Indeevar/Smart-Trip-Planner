@@ -3,8 +3,10 @@ from datetime import date, time
 from planner.domain import TransportMode
 from planner.repository import (
     PostgresPlanningRepository,
+    build_catalogue_facets_from_rows,
     build_location_cards,
     build_location_details,
+    build_location_summaries,
     build_planning_data,
     build_public_trips,
     build_service_patterns,
@@ -403,6 +405,94 @@ def test_build_location_cards_picks_primary_image_and_trip_counts():
     assert cards[1].coverage_level == "full"
     assert cards[1].best_season is None
     assert cards[1].last_verified_at is None
+
+
+def test_build_location_summaries_maps_lightweight_rows_and_skips_blank_names():
+    rows = [
+        {
+            "name": "Chennai",
+            "slug": "chennai",
+            "state": "Tamil Nadu",
+            "lat": "13.083",
+            "lon": 80.270,
+            "region": "South India",
+            "themes": ["heritage", "", None, "coastal"],
+            "coverage_level": "full",
+            "best_season": "November–February",
+            "ideal_days": "3",
+            "budget_tier": "midrange",
+            "source_url": "https://en.wikipedia.org/wiki/Chennai",
+            "last_verified_at": "2026-12-23",
+        },
+        {
+            "name": "Basic Stop",
+            "slug": "basic-stop",
+            "lat": None,
+            "lon": None,
+            "themes": None,
+            "coverage_level": None,
+        },
+        {"name": "", "slug": "blank"},
+    ]
+
+    summaries = build_location_summaries(rows)
+
+    assert [summary.name for summary in summaries] == ["Chennai", "Basic Stop"]
+    chennai = summaries[0]
+    assert chennai.slug == "chennai"
+    assert chennai.lat == 13.083
+    assert chennai.lon == 80.270
+    assert chennai.region == "South India"
+    assert chennai.themes == ("heritage", "coastal")
+    assert chennai.coverage_level == "full"
+    assert chennai.best_season == "November–February"
+    assert chennai.ideal_days == 3
+    assert chennai.budget_tier == "midrange"
+    assert chennai.source_url == "https://en.wikipedia.org/wiki/Chennai"
+    assert chennai.last_verified_at == date(2026, 12, 23)
+    basic = summaries[1]
+    assert basic.coverage_level == "full"
+    assert basic.themes == ()
+    assert basic.lat is None and basic.lon is None
+
+
+def test_build_catalogue_facets_from_aggregate_rows_is_stable():
+    facets = build_catalogue_facets_from_rows(
+        [
+            {"kind": "total", "value": "4"},
+            {"kind": "region", "value": "West India"},
+            {"kind": "region", "value": " South India "},
+            {"kind": "region", "value": "Northeast India"},
+            {"kind": "region", "value": ""},
+            {"kind": "theme", "value": "heritage"},
+            {"kind": "theme", "value": "beach"},
+            {"kind": "theme", "value": "Heritage"},
+            {"kind": "season", "value": "October–February"},
+            {"kind": "season", "value": "November–February"},
+            {"kind": "budget", "value": "premium"},
+            {"kind": "budget", "value": "budget"},
+            {"kind": "budget", "value": "midrange"},
+            {"kind": "budget", "value": "custom"},
+            {"kind": "ignored", "value": "value"},
+            {"kind": "theme", "value": None},
+        ]
+    )
+
+    assert facets["total"] == 4
+    assert facets["regions"] == ["Northeast India", "South India", "West India"]
+    assert facets["themes"] == ["beach", "Heritage", "heritage"]
+    assert facets["seasons"] == ["November–February", "October–February"]
+    assert facets["budget_tiers"] == ["budget", "midrange", "premium", "custom"]
+
+
+def test_build_catalogue_facets_handles_empty_rows():
+    assert build_catalogue_facets_from_rows([]) == {
+        "total": 0,
+        "regions": [],
+        "themes": [],
+        "seasons": [],
+        "budget_tiers": [],
+    }
 
 
 def test_build_service_patterns_maps_indicative_windows_and_skips_bad_rows():

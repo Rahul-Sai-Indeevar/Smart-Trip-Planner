@@ -4,17 +4,18 @@ import { Check, MapPin, X } from "lucide-react";
 import {
   useEffect,
   useId,
-  useMemo,
   useRef,
   useState,
   type KeyboardEvent,
 } from "react";
 
-import type { LocationCard } from "@/lib/types";
+import { getCatalogueSuggestions } from "@/lib/api";
+import type { LocationSummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
+const MAX_SUGGESTION_REQUEST = 25;
+
 interface LocationPickerProps {
-  locations: LocationCard[];
   value: string;
   onChange: (value: string) => void;
   onSelect?: (name: string) => void;
@@ -27,7 +28,6 @@ interface LocationPickerProps {
 }
 
 export function LocationPicker({
-  locations,
   value,
   onChange,
   onSelect,
@@ -41,33 +41,56 @@ export function LocationPicker({
   const listId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
+  const [suggestions, setSuggestions] = useState<LocationSummary[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const excludeSet = useMemo(() => new Set(exclude), [exclude]);
+  const showMenu = open && !disabled;
+  const hasQuery = value.trim().length > 0;
+  const excludeKey = exclude.join("\u0000");
+  const excludedNames = new Set(excludeKey ? excludeKey.split("\u0000") : []);
+  const candidates = suggestions.filter(
+    (location) => !excludedNames.has(location.name),
+  );
 
-  const candidates = useMemo(() => {
-    const query = value.trim().toLowerCase();
-    const filtered = locations.filter((location) => {
-      if (excludeSet.has(location.name)) return false;
-      if (!query) return true;
-      return (
-        location.name.toLowerCase().includes(query) ||
-        (location.state ?? "").toLowerCase().includes(query)
-      );
-    });
-    if (query) {
-      const exactIndex = filtered.findIndex(
-        (location) => location.name.toLowerCase() === query,
-      );
-      if (exactIndex > 0) {
-        return [
-          filtered[exactIndex],
-          ...filtered.slice(0, exactIndex),
-          ...filtered.slice(exactIndex + 1),
-        ];
-      }
-    }
-    return filtered;
-  }, [excludeSet, locations, value]);
+  useEffect(() => {
+    if (!showMenu) return;
+    const controller = new AbortController();
+    const trimmed = value.trim();
+    const timer = window.setTimeout(() => {
+      const requestedLimit = MAX_SUGGESTION_REQUEST;
+      setLoading(true);
+      setError(null);
+      getCatalogueSuggestions(trimmed, {
+        limit: requestedLimit,
+        signal: controller.signal,
+      })
+        .then((items) => {
+          if (controller.signal.aborted) return;
+          setSuggestions(items);
+          setError(null);
+        })
+        .catch((reason: unknown) => {
+          if (
+            controller.signal.aborted ||
+            (reason instanceof DOMException && reason.name === "AbortError")
+          ) {
+            return;
+          }
+          setSuggestions([]);
+          setError(
+            "City suggestions couldn’t load. Keep typing or reopen the list to retry.",
+          );
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setLoading(false);
+        });
+    }, trimmed ? 160 : 0);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [showMenu, value, excludeKey]);
 
   const choose = (name: string) => {
     onChange(name);
@@ -76,16 +99,13 @@ export function LocationPicker({
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter" && open && candidates.length > 0) {
+    if (event.key === "Enter" && showMenu && candidates.length > 0) {
       event.preventDefault();
       choose(candidates[0].name);
     } else if (event.key === "Escape") {
       setOpen(false);
     }
   };
-
-  const showMenu = open && !disabled;
-  const hasQuery = value.trim().length > 0;
 
   useEffect(() => {
     if (!showMenu) return;
@@ -156,7 +176,21 @@ export function LocationPicker({
           aria-label={`${ariaLabel} suggestions`}
           className="scroll-slim absolute left-0 right-0 top-full z-50 mt-2 max-h-72 overflow-y-auto overscroll-contain rounded-2xl border border-line bg-surface p-1.5 shadow-[0_24px_50px_-18px_rgb(var(--shadow-color)/0.45)]"
         >
-          {candidates.length > 0 ? (
+          {loading ? (
+            <p
+              role="status"
+              className="px-3 py-3 text-xs leading-relaxed text-muted"
+            >
+              Searching the catalogue…
+            </p>
+          ) : error ? (
+            <p
+              role="alert"
+              className="px-3 py-3 text-xs leading-relaxed text-danger"
+            >
+              {error}
+            </p>
+          ) : candidates.length > 0 ? (
             candidates.map((location) => {
               const selected = location.name === value;
               return (

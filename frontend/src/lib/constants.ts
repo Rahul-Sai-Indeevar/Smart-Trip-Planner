@@ -1,4 +1,11 @@
-import type { TransportMode } from "@/lib/types";
+import type { MapBounds, TransportMode } from "@/lib/types";
+
+export const INDIA_MAP_BOUNDS: MapBounds = {
+  min_lat: 5.5,
+  max_lat: 37.5,
+  min_lon: 67.5,
+  max_lon: 98.5,
+};
 
 export interface ModeMeta {
   value: TransportMode;

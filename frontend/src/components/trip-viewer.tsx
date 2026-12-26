@@ -9,15 +9,22 @@ import {
   MapPin,
   Wallet,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { AiItineraryGuide } from "@/components/ai-itinerary-guide";
 import { ModeIcon } from "@/components/mode-icon";
 import { TripDetails } from "@/components/trip-details";
 import { Spinner } from "@/components/ui";
-import { getLocations } from "@/lib/api";
-import { MODE_META } from "@/lib/constants";
-import type { Leg, LocationCard, TransportMode, TripPlanResponse, TripRequest } from "@/lib/types";
+import { getCatalogueMapLocations } from "@/lib/api";
+import { INDIA_MAP_BOUNDS, MODE_META } from "@/lib/constants";
+import type {
+  Leg,
+  LocationSummary,
+  MapBounds,
+  TransportMode,
+  TripPlanResponse,
+  TripRequest,
+} from "@/lib/types";
 import { formatDuration, formatINR, pluralize } from "@/lib/utils";
 
 const TripMap = dynamic(
@@ -55,18 +62,35 @@ export function TripViewer({
   const [selectedOptionId, setSelectedOptionId] = useState(
     defaultOption?.id ?? "",
   );
-  const [locations, setLocations] = useState<LocationCard[]>([]);
+  const [locations, setLocations] = useState<LocationSummary[]>([]);
+  const [mapBounds, setMapBounds] = useState<MapBounds>(INDIA_MAP_BOUNDS);
 
   useEffect(() => {
     const controller = new AbortController();
-    getLocations(controller.signal)
-      .then((data) => {
-        if (!controller.signal.aborted) setLocations(data);
-      })
-      .catch(() => {
-        // Route lines still render from the stored leg coordinates.
-      });
-    return () => controller.abort();
+    const timer = window.setTimeout(() => {
+      getCatalogueMapLocations(mapBounds, { signal: controller.signal })
+        .then((page) => {
+          if (!controller.signal.aborted) setLocations(page.items);
+        })
+        .catch(() => {
+          // Route lines still render from the stored leg coordinates.
+        });
+    }, 180);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [mapBounds]);
+
+  const handleViewportChange = useCallback((bounds: MapBounds) => {
+    setMapBounds((previous) =>
+      previous.min_lat === bounds.min_lat &&
+      previous.max_lat === bounds.max_lat &&
+      previous.min_lon === bounds.min_lon &&
+      previous.max_lon === bounds.max_lon
+        ? previous
+        : bounds,
+    );
   }, []);
 
   const selectedOption = useMemo(
@@ -274,7 +298,11 @@ export function TripViewer({
           </div>
         </div>
         <div className="h-[340px] sm:h-[420px]">
-          <TripMap locations={locations} legs={selectedLegs} />
+          <TripMap
+            locations={locations}
+            onViewportChange={handleViewportChange}
+            legs={selectedLegs}
+          />
         </div>
       </div>
 

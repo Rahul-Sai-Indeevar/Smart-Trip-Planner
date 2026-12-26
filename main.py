@@ -1,5 +1,6 @@
 import json
 import logging
+import math
 import os
 import re
 import time
@@ -23,16 +24,19 @@ from planner.auth import AuthenticatedUser, verify_bearer_token
 from planner.cache import TTLCache
 from planner.catalogue import (
     DEFAULT_CATALOGUE_PAGE_SIZE,
+    DEFAULT_MAP_MARKER_LIMIT,
+    DEFAULT_SUGGEST_LIMIT,
     MAX_CATALOGUE_PAGE_SIZE,
-    catalogue_facets,
-    filter_location_cards,
-    paginate_location_cards,
+    MAX_MAP_MARKER_LIMIT,
+    MAX_SUGGEST_LIMIT,
+    parse_bbox,
 )
 from planner.content import PRICING_NOTE
 from planner.domain import (
     LocationCard,
     LocationDetails,
     LocationImage,
+    LocationSummary,
     PublicTrip,
     ServicePattern,
 )
@@ -48,11 +52,13 @@ from planner.schemas import (
     AiItineraryRequest,
     AiItineraryResponse,
     CatalogueFacetsOut,
+    CatalogueMapOut,
     CataloguePageOut,
     HotelDetailOut,
     LocationCardOut,
     LocationImageOut,
     LocationInfoResponse,
+    LocationSummaryOut,
     NearbyExcursionOut,
     PublicTripOut,
     PublicTripStopOut,
@@ -188,6 +194,9 @@ async def add_security_headers(request: Request, call_next):
     path = request.url.path
     if not (path.startswith("/docs") or path.startswith("/redoc")):
         response.headers.setdefault("Content-Security-Policy", API_CSP)
+    if path.rstrip("/") == "/catalogue/nearest":
+        # Geolocation-derived lookup; never cache publicly, even on 4xx/5xx.
+        response.headers["Cache-Control"] = "private, no-store"
     return response
 
 
@@ -320,6 +329,24 @@ def _location_card_out(card: LocationCard) -> LocationCardOut:
         ideal_days=card.ideal_days,
         budget_tier=card.budget_tier,
         last_verified_at=card.last_verified_at,
+    )
+
+
+def _location_summary_out(location: LocationSummary) -> LocationSummaryOut:
+    return LocationSummaryOut(
+        name=location.name,
+        slug=location.slug,
+        state=location.state,
+        lat=location.lat,
+        lon=location.lon,
+        region=location.region,
+        themes=list(location.themes),
+        coverage_level=location.coverage_level,
+        best_season=location.best_season,
+        ideal_days=location.ideal_days,
+        budget_tier=location.budget_tier,
+        source_url=location.source_url,
+        last_verified_at=location.last_verified_at,
     )
 
 
@@ -546,6 +573,20 @@ def _load_catalogue_cards(ttl_seconds: int | None = None) -> list[LocationCard]:
     return list(cards)
 
 
+def _catalogue_query(loader):
+    """Run one repository catalogue read with safe errors and config passthrough."""
+    try:
+        return loader(get_planning_repository())
+    except ConfigError:
+        raise
+    except Exception:
+        logger.exception("Unexpected error while listing locations")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to load destinations right now.",
+        )
+
+
 @app.get("/locations", response_model=list[LocationCardOut])
 def list_locations(response: Response):
     ttl = _catalogue_cache_ttl()
@@ -582,24 +623,22 @@ def browse_catalogue_locations(
     ] = DEFAULT_CATALOGUE_PAGE_SIZE,
 ):
     ttl = _catalogue_cache_ttl()
-    cards = _load_catalogue_cards(ttl)
-    matched = filter_location_cards(
-        cards,
-        q=q,
-        region=region,
-        theme=theme,
-        season=season,
-        budget_tier=budget_tier,
-        max_days=max_days,
+    items, total = _catalogue_query(
+        lambda repository: repository.browse_catalogue_locations(
+            q=q,
+            region=region,
+            theme=theme,
+            season=season,
+            budget_tier=budget_tier,
+            max_days=max_days,
+            page=page,
+            page_size=page_size,
+        )
     )
-    page_items, total, total_pages = paginate_location_cards(
-        matched,
-        page=page,
-        page_size=page_size,
-    )
+    total_pages = math.ceil(total / page_size) if total else 0
     _apply_public_cache_headers(response, ttl)
     return CataloguePageOut(
-        items=[_location_card_out(card) for card in page_items],
+        items=[_location_summary_out(item) for item in items],
         page=page,
         page_size=page_size,
         total=total,
@@ -607,12 +646,106 @@ def browse_catalogue_locations(
     )
 
 
+@app.get("/catalogue/suggest", response_model=list[LocationSummaryOut])
+def suggest_catalogue_locations(
+    response: Response,
+    q: Annotated[
+        str | None,
+        Query(max_length=80, description="Partial city or region text for autocomplete."),
+    ] = None,
+    limit: Annotated[
+        int,
+        Query(ge=1, le=MAX_SUGGEST_LIMIT),
+    ] = DEFAULT_SUGGEST_LIMIT,
+):
+    ttl = _catalogue_cache_ttl()
+    items = _catalogue_query(
+        lambda repository: repository.list_catalogue_suggestions(q=q, limit=limit)
+    )
+    _apply_public_cache_headers(response, ttl)
+    return [_location_summary_out(item) for item in items]
+
+
+@app.get("/catalogue/map", response_model=CatalogueMapOut)
+def list_catalogue_map_markers(
+    response: Response,
+    bbox: Annotated[
+        str,
+        Query(
+            min_length=7,
+            max_length=120,
+            description="Viewport bounds as min_lon,min_lat,max_lon,max_lat.",
+        ),
+    ],
+    limit: Annotated[
+        int,
+        Query(ge=1, le=MAX_MAP_MARKER_LIMIT),
+    ] = DEFAULT_MAP_MARKER_LIMIT,
+):
+    ttl = _catalogue_cache_ttl()
+    try:
+        min_lon, min_lat, max_lon, max_lat = parse_bbox(bbox)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    items, total = _catalogue_query(
+        lambda repository: repository.list_catalogue_map_markers(
+            min_lat=min_lat,
+            max_lat=max_lat,
+            min_lon=min_lon,
+            max_lon=max_lon,
+            limit=limit,
+        )
+    )
+    _apply_public_cache_headers(response, ttl)
+    return CatalogueMapOut(
+        items=[_location_summary_out(item) for item in items],
+        total=total,
+        limit=limit,
+        truncated=total > len(items),
+    )
+
+
+@app.get("/catalogue/nearest", response_model=LocationSummaryOut)
+def nearest_catalogue_location(
+    response: Response,
+    lat: Annotated[float, Query(ge=-90, le=90)],
+    lon: Annotated[float, Query(ge=-180, le=180)],
+):
+    # Derived from browser geolocation: never place in shared/public caches,
+    # including when the nearest lookup fails.
+    private_headers = {"Cache-Control": "private, no-store"}
+    response.headers["Cache-Control"] = "private, no-store"
+    try:
+        location = _catalogue_query(
+            lambda repository: repository.nearest_catalogue_location(lat=lat, lon=lon)
+        )
+    except HTTPException as exc:
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail=exc.detail,
+            headers=private_headers,
+        ) from exc
+    if location is None:
+        raise HTTPException(
+            status_code=404,
+            detail="No catalogue destination has coordinates yet.",
+            headers=private_headers,
+        )
+    return _location_summary_out(location)
+
+
 @app.get("/catalogue/facets", response_model=CatalogueFacetsOut)
 def get_catalogue_facets(response: Response):
     ttl = _catalogue_cache_ttl()
-    cards = _load_catalogue_cards(ttl)
+
+    def loader():
+        return _catalogue_query(
+            lambda repository: repository.get_catalogue_facets()
+        )
+
+    facets = _catalogue_cache.get_or_load("catalogue:facets", loader, ttl)
     _apply_public_cache_headers(response, ttl)
-    return CatalogueFacetsOut(**catalogue_facets(cards))
+    return CatalogueFacetsOut(**facets)
 
 
 @app.get("/service-patterns", response_model=list[ServicePatternOut])

@@ -55,6 +55,30 @@ export interface LocationCard {
   last_verified_at?: string | null;
 }
 
+/** Lightweight list/map/suggestion item; panel details load separately. */
+export interface LocationSummary {
+  name: string;
+  slug: string;
+  state: string | null;
+  lat: number | null;
+  lon: number | null;
+  region: string | null;
+  themes: string[];
+  coverage_level: string;
+  best_season: string | null;
+  ideal_days: number | null;
+  budget_tier: string | null;
+  source_url: string | null;
+  last_verified_at: string | null;
+}
+
+export interface MapBounds {
+  min_lat: number;
+  max_lat: number;
+  min_lon: number;
+  max_lon: number;
+}
+
 export type BudgetTier = "budget" | "midrange" | "premium";
 
 export interface CatalogueFacets {
@@ -77,11 +101,18 @@ export interface CatalogueQuery {
 }
 
 export interface CataloguePage {
-  items: LocationCard[];
+  items: LocationSummary[];
   page: number;
   page_size: number;
   total: number;
   total_pages: number;
+}
+
+export interface CatalogueMapPage {
+  items: LocationSummary[];
+  total: number;
+  limit: number;
+  truncated: boolean;
 }
 
 export interface HotelDetail {

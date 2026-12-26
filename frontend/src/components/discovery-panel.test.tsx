@@ -7,7 +7,7 @@ import type {
   CatalogueFacets,
   CataloguePage,
   CatalogueQuery,
-  LocationCard,
+  LocationSummary,
 } from "@/lib/types";
 
 vi.mock("@/lib/api", async (importOriginal) => {
@@ -30,36 +30,35 @@ const FACETS: CatalogueFacets = {
   budget_tiers: ["budget", "midrange", "premium"],
 };
 
-function card(name: string, overrides: Partial<LocationCard> = {}): LocationCard {
+function summary(
+  name: string,
+  overrides: Partial<LocationSummary> = {},
+): LocationSummary {
   return {
     name,
     slug: name.toLowerCase().replaceAll(" ", "-"),
     state: name === "Goa" ? "Goa" : "Tamil Nadu",
     lat: 13.08,
     lon: 80.27,
-    description: `${name} description`,
-    currency: "INR",
-    price_checked_at: "2026-12-23",
-    primary_image: null,
-    public_trip_count: 0,
     region: name === "Goa" ? "West India" : "South India",
     themes: name === "Hampi" ? ["heritage", "nature"] : ["heritage", "food"],
     coverage_level: "full",
     best_season: "November–February",
     ideal_days: 3,
     budget_tier: name === "Hampi" ? "budget" : "midrange",
+    source_url: "https://example.test/destination",
     last_verified_at: "2026-12-23",
     ...overrides,
   };
 }
 
-const CHENNAI = card("Chennai");
-const HAMPI = card("Hampi", {
+const CHENNAI = summary("Chennai");
+const HAMPI = summary("Hampi", {
   state: "Karnataka",
   best_season: "October–February",
   budget_tier: "budget",
 });
-const GOA = card("Goa", {
+const GOA = summary("Goa", {
   best_season: "November–February",
   budget_tier: "premium",
 });
@@ -98,6 +97,7 @@ describe("DiscoveryPanel", () => {
     mockCatalogue();
     const onSelectPlace = vi.fn();
     const onVisibleLocationsChange = vi.fn();
+    const onCatalogueTotalChange = vi.fn();
 
     render(
       <DiscoveryPanel
@@ -105,6 +105,7 @@ describe("DiscoveryPanel", () => {
         selectedPlace={null}
         onSelectPlace={onSelectPlace}
         onVisibleLocationsChange={onVisibleLocationsChange}
+        onCatalogueTotalChange={onCatalogueTotalChange}
       />,
     );
 
@@ -119,6 +120,7 @@ describe("DiscoveryPanel", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("option", { name: /Goa/ })).toBeInTheDocument();
     expect(screen.getByText("1–6 of 7")).toBeInTheDocument();
+    expect(onCatalogueTotalChange).toHaveBeenCalledWith(25);
     await waitFor(() =>
       expect(onVisibleLocationsChange).toHaveBeenCalledWith(null),
     );
@@ -137,7 +139,7 @@ describe("DiscoveryPanel", () => {
     expect(onVisibleLocationsChange).toHaveBeenLastCalledWith(null);
 
     fireEvent.click(screen.getByRole("option", { name: /Hampi/ }));
-    expect(onSelectPlace).toHaveBeenCalledWith("Hampi");
+    expect(onSelectPlace).toHaveBeenCalledWith(HAMPI);
   });
 
   it("sends region, theme, season and budget filters and exports matching page markers", async () => {

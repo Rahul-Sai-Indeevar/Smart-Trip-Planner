@@ -6,24 +6,56 @@ import { useEffect, useMemo } from "react";
 import { MapContainer, Polyline, TileLayer, Tooltip, useMap } from "react-leaflet";
 
 import { MODE_META } from "@/lib/constants";
-import type { Leg, LocationCard } from "@/lib/types";
+import type { Leg, LocationSummary, MapBounds } from "@/lib/types";
 import { escapeHtml, formatDuration, formatINR } from "@/lib/utils";
 
 interface TripMapProps {
-  locations: LocationCard[];
+  locations: LocationSummary[];
   selectedPlace?: string | null;
-  onSelectPlace?: (name: string) => void;
+  onSelectPlace?: (location: LocationSummary) => void;
+  onViewportChange?: (bounds: MapBounds, zoom: number) => void;
   legs?: Leg[];
 }
 
 const INDIA_CENTER: [number, number] = [21.8, 79.4];
+
+function ViewportReporter({
+  onViewportChange,
+}: {
+  onViewportChange?: (bounds: MapBounds, zoom: number) => void;
+}) {
+  const map = useMap();
+
+  useEffect(() => {
+    if (!onViewportChange) return;
+    const report = () => {
+      const bounds = map.getBounds();
+      onViewportChange(
+        {
+          min_lat: bounds.getSouth(),
+          max_lat: bounds.getNorth(),
+          min_lon: bounds.getWest(),
+          max_lon: bounds.getEast(),
+        },
+        map.getZoom(),
+      );
+    };
+    report();
+    map.on("moveend", report);
+    return () => {
+      map.off("moveend", report);
+    };
+  }, [map, onViewportChange]);
+
+  return null;
+}
 
 function MapController({
   locations,
   selectedPlace,
   legs,
 }: {
-  locations: LocationCard[];
+  locations: LocationSummary[];
   selectedPlace?: string | null;
   legs?: Leg[];
 }) {
@@ -65,9 +97,9 @@ function LocationMarkers({
   selectedPlace,
   onSelectPlace,
 }: {
-  locations: LocationCard[];
+  locations: LocationSummary[];
   selectedPlace?: string | null;
-  onSelectPlace?: (name: string) => void;
+  onSelectPlace?: (location: LocationSummary) => void;
 }) {
   const map = useMap();
 
@@ -105,7 +137,7 @@ function LocationMarkers({
         alt: `${location.name}, ${location.state ?? "India"}`,
         keyboard: true,
       });
-      marker.on("click", () => onSelectPlace?.(location.name));
+      marker.on("click", () => onSelectPlace?.(location));
       markers.push(marker);
     }
     cluster.addLayers(markers);
@@ -122,6 +154,7 @@ export function TripMap({
   locations,
   selectedPlace,
   onSelectPlace,
+  onViewportChange,
   legs = [],
 }: TripMapProps) {
   const validLegs = useMemo(
@@ -192,6 +225,7 @@ export function TripMap({
         selectedPlace={selectedPlace}
         legs={validLegs}
       />
+      <ViewportReporter onViewportChange={onViewportChange} />
     </MapContainer>
   );
 }

@@ -13,15 +13,15 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { AuthForm } from "@/components/auth-form";
 import { useAuth } from "@/components/auth-provider";
 import { RouteConstellation } from "@/components/route-constellation";
 import { SiteHeader } from "@/components/site-header";
 import { Eyebrow } from "@/components/ui";
-import { getLocations } from "@/lib/api";
-import type { LocationCard } from "@/lib/types";
+import { getLocationInfo } from "@/lib/api";
+import type { LocationImage } from "@/lib/types";
 import { safeHttpUrl } from "@/lib/utils";
 
 const MARQUEE_CITIES = [
@@ -85,14 +85,43 @@ const STEPS = [
   },
 ];
 
+interface FeaturedCard {
+  name: string;
+  state: string | null;
+  description: string;
+  image: LocationImage | null;
+  publicTripCount: number;
+}
+
 function FeaturedDestinations() {
-  const [locations, setLocations] = useState<LocationCard[]>([]);
+  const [locations, setLocations] = useState<FeaturedCard[]>([]);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
-    getLocations(controller.signal)
-      .then((data) => setLocations(data))
+    Promise.allSettled(
+      FEATURED_ORDER.map((name) =>
+        getLocationInfo(name, { includeAi: false }, controller.signal),
+      ),
+    )
+      .then((results) => {
+        if (controller.signal.aborted) return;
+        const loaded = results.flatMap((result) =>
+          result.status === "fulfilled"
+            ? [
+                {
+                  name: result.value.name,
+                  state: result.value.state,
+                  description: result.value.description,
+                  image: result.value.images[0] ?? null,
+                  publicTripCount: result.value.public_trips.length,
+                },
+              ]
+            : [],
+        );
+        if (loaded.length === 0) setFailed(true);
+        setLocations(loaded);
+      })
       .catch((error: unknown) => {
         if (error instanceof DOMException && error.name === "AbortError") return;
         setFailed(true);
@@ -100,16 +129,7 @@ function FeaturedDestinations() {
     return () => controller.abort();
   }, []);
 
-  const featured = useMemo(() => {
-    const byName = new Map(locations.map((location) => [location.name, location]));
-    const ordered = FEATURED_ORDER.map((name) => byName.get(name)).filter(
-      (location): location is LocationCard => Boolean(location),
-    );
-    const remainder = locations.filter(
-      (location) => !FEATURED_ORDER.includes(location.name),
-    );
-    return [...ordered, ...remainder].slice(0, 6);
-  }, [locations]);
+  const featured = locations;
 
   if (failed) return null;
 
@@ -124,7 +144,7 @@ function FeaturedDestinations() {
             </h2>
           </div>
           <p className="max-w-sm text-sm leading-relaxed text-muted">
-            Twenty-five handpicked Indian destinations with attributed photos,
+            Handpicked Indian destinations with attributed photos,
             real travel links and enough detail to plan a route — not just a
             wishlist.
           </p>
@@ -139,11 +159,11 @@ function FeaturedDestinations() {
                 />
               ))
             : featured.map((location, index) => {
-                const image = location.primary_image;
+                const image = location.image;
                 const src = safeHttpUrl(image?.thumb_url) ?? safeHttpUrl(image?.url);
                 return (
                   <motion.article
-                    key={location.slug}
+                    key={location.name}
                     initial={{ opacity: 0, y: 18 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true, margin: "-60px" }}
@@ -164,10 +184,10 @@ function FeaturedDestinations() {
                     <div className="absolute inset-0 bg-gradient-to-t from-[#07110d]/90 via-[#07110d]/35 to-transparent" />
 
                     <div className="absolute left-4 top-4 flex items-center gap-2">
-                      {location.public_trip_count > 0 ? (
+                      {location.publicTripCount > 0 ? (
                         <span className="rounded-full border border-white/20 bg-black/35 px-2.5 py-1 font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-white/90 backdrop-blur">
-                          {location.public_trip_count} demo route
-                          {location.public_trip_count === 1 ? "" : "s"}
+                          {location.publicTripCount} demo route
+                          {location.publicTripCount === 1 ? "" : "s"}
                         </span>
                       ) : null}
                     </div>

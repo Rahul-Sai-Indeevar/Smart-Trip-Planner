@@ -34,9 +34,16 @@ import { LocationPicker } from "@/components/location-picker";
 import { ModeIcon } from "@/components/mode-icon";
 import { TripResults } from "@/components/trip-results";
 import { Button, Eyebrow, Spinner } from "@/components/ui";
-import { ApiError, getLocations, planTrip } from "@/lib/api";
+import {
+  ApiError,
+  getCatalogueMapLocations,
+  getCatalogueSuggestions,
+  getNearestCatalogueLocation,
+  planTrip,
+} from "@/lib/api";
 import {
   DEFAULT_BUDGET,
+  INDIA_MAP_BOUNDS,
   MAX_BUDGET,
   MAX_DAYS,
   MAX_DESTINATIONS,
@@ -50,7 +57,8 @@ import { downloadTripJson } from "@/lib/export";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 import type {
   Leg,
-  LocationCard,
+  LocationSummary,
+  MapBounds,
   TransportMode,
   TripPlanResponse,
   TripRequest,
@@ -58,7 +66,6 @@ import type {
 import {
   buildTripTitle,
   cn,
-  findNearestLocation,
   formatINR,
   haversineKm,
 } from "@/lib/utils";
@@ -152,15 +159,21 @@ export function PlannerWorkspace() {
   const restoredPendingRef = useRef(false);
   const sourceParamHandledRef = useRef(false);
 
-  const [locations, setLocations] = useState<LocationCard[]>([]);
+  const [catalogueTotal, setCatalogueTotal] = useState(0);
   const [discoveryLocations, setDiscoveryLocations] = useState<
-    LocationCard[] | null
+    LocationSummary[] | null
   >(null);
-  const [locationsLoading, setLocationsLoading] = useState(true);
-  const [locationsError, setLocationsError] = useState<string | null>(null);
-  const [locationsReloadToken, setLocationsReloadToken] = useState(0);
+  const [mapBounds, setMapBounds] = useState<MapBounds>(INDIA_MAP_BOUNDS);
+  const [mapLocations, setMapLocations] = useState<LocationSummary[]>([]);
+  const [mapTotal, setMapTotal] = useState(0);
+  const [mapTruncated, setMapTruncated] = useState(false);
+  const [mapLoading, setMapLoading] = useState(true);
+  const [mapError, setMapError] = useState<string | null>(null);
+  const [mapReloadToken, setMapReloadToken] = useState(0);
 
   const [selectedPlace, setSelectedPlace] = useState<string | null>(null);
+  const [selectedLocation, setSelectedLocation] =
+    useState<LocationSummary | null>(null);
 
   const [source, setSource] = useState("");
   const [destinations, setDestinations] = useState<string[]>([]);
@@ -189,24 +202,38 @@ export function PlannerWorkspace() {
 
   useEffect(() => {
     const controller = new AbortController();
-    getLocations(controller.signal)
-      .then((data) => {
-        if (controller.signal.aborted) return;
-        setLocations(data);
-      })
-      .catch((reason: unknown) => {
-        if (reason instanceof DOMException && reason.name === "AbortError") return;
-        setLocationsError(
-          reason instanceof Error
-            ? reason.message
-            : "Unable to load destinations right now.",
-        );
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLocationsLoading(false);
-      });
-    return () => controller.abort();
-  }, [locationsReloadToken]);
+    const timer = window.setTimeout(() => {
+      setMapLoading(true);
+      getCatalogueMapLocations(mapBounds, { signal: controller.signal })
+        .then((page) => {
+          if (controller.signal.aborted) return;
+          setMapLocations(page.items);
+          setMapTotal(page.total);
+          setMapTruncated(page.truncated);
+          setMapError(null);
+        })
+        .catch((reason: unknown) => {
+          if (
+            controller.signal.aborted ||
+            (reason instanceof DOMException && reason.name === "AbortError")
+          ) {
+            return;
+          }
+          setMapError(
+            reason instanceof Error
+              ? reason.message
+              : "Unable to load map destinations right now.",
+          );
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setMapLoading(false);
+        });
+    }, 180);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [mapBounds, mapReloadToken]);
 
   useEffect(() => {
     return () => {
@@ -288,38 +315,68 @@ export function PlannerWorkspace() {
   }, [resumeSave, auth.loading, auth.configured, auth.user, router]);
 
   useEffect(() => {
-    if (sourceParamHandledRef.current || locations.length === 0) return;
-    const requested = searchParams.get("source");
+    if (sourceParamHandledRef.current) return;
+    const requested = searchParams.get("source")?.trim();
     if (!requested) return;
-    const match = locations.find(
-      (location) => location.name.toLowerCase() === requested.toLowerCase(),
-    );
-    if (!match) return;
-    sourceParamHandledRef.current = true;
-    const timer = window.setTimeout(() => {
-      setSource(match.name);
-      setDestinations((previous) =>
-        previous.filter((destination) => destination !== match.name),
-      );
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, [locations, searchParams]);
+    const controller = new AbortController();
+    getCatalogueSuggestions(requested, {
+      limit: 5,
+      signal: controller.signal,
+    })
+      .then((items) => {
+        if (controller.signal.aborted || sourceParamHandledRef.current) return;
+        const match = items.find(
+          (location) =>
+            location.name.toLowerCase() === requested.toLowerCase(),
+        );
+        if (!match) return;
+        sourceParamHandledRef.current = true;
+        setSource(match.name);
+        setDestinations((previous) =>
+          previous.filter(
+            (destination) =>
+              destination.toLowerCase() !== match.name.toLowerCase(),
+          ),
+        );
+      })
+      .catch(() => {
+        // A missing catalogue/network response leaves the manual picker usable.
+      });
+    return () => controller.abort();
+  }, [searchParams]);
 
   const parsedDays = Number.parseInt(daysInput, 10);
   const parsedBudget = Number(budgetInput);
   const sliderBudget = clampBudget(parsedBudget);
 
   const handleVisibleLocationsChange = useCallback(
-    (items: LocationCard[] | null) => {
+    (items: LocationSummary[] | null) => {
       setDiscoveryLocations(items);
     },
     [],
   );
 
-  const mapLocations = useMemo(
-    () => discoveryLocations ?? locations,
-    [discoveryLocations, locations],
-  );
+  const handleViewportChange = useCallback((bounds: MapBounds) => {
+    setMapBounds((previous) =>
+      previous.min_lat === bounds.min_lat &&
+      previous.max_lat === bounds.max_lat &&
+      previous.min_lon === bounds.min_lon &&
+      previous.max_lon === bounds.max_lon
+        ? previous
+        : bounds,
+    );
+  }, []);
+
+  const mapLocationsWithSelected = useMemo(() => {
+    const base = discoveryLocations ?? mapLocations;
+    if (
+      !selectedLocation ||
+      base.some((location) => location.name === selectedLocation.name)
+    ) {
+      return base;
+    }
+    return [...base, selectedLocation];
+  }, [discoveryLocations, mapLocations, selectedLocation]);
 
   const selectedOption = useMemo(() => {
     if (!plan) return null;
@@ -362,12 +419,14 @@ export function PlannerWorkspace() {
     : null;
   const isPlanStale = Boolean(plan && plannedRequest && currentFormKey !== plannedFormKey);
 
-  const openPlace = useCallback((name: string) => {
-    setSelectedPlace(name);
+  const openPlace = useCallback((location: LocationSummary) => {
+    setSelectedPlace(location.name);
+    setSelectedLocation(location);
   }, []);
 
   const closePlace = useCallback(() => {
     setSelectedPlace(null);
+    setSelectedLocation(null);
   }, []);
 
   const handlePlanFrom = useCallback((name: string) => {
@@ -376,6 +435,7 @@ export function PlannerWorkspace() {
       previous.filter((destination) => destination !== name),
     );
     setSelectedPlace(null);
+    setSelectedLocation(null);
     setPlanError(null);
     if (
       typeof window !== "undefined" &&
@@ -402,12 +462,13 @@ export function PlannerWorkspace() {
 
   const handleSourceChange = (value: string) => {
     setSource(value);
-    const exactMatch = locations.find((location) => location.name === value);
-    if (exactMatch) {
-      setDestinations((previous) =>
-        previous.filter((destination) => destination !== exactMatch.name),
-      );
-    }
+    const normalized = value.trim().toLowerCase();
+    if (!normalized) return;
+    setDestinations((previous) =>
+      previous.filter(
+        (destination) => destination.toLowerCase() !== normalized,
+      ),
+    );
   };
 
   const handleAddDestination = (name: string) => {
@@ -420,13 +481,6 @@ export function PlannerWorkspace() {
   };
 
   const handleUseLocation = () => {
-    if (locations.length === 0) {
-      setGeoStatus({
-        tone: "error",
-        text: "The destination catalogue is still loading. Pick a starting city manually.",
-      });
-      return;
-    }
     if (typeof navigator === "undefined" || !navigator.geolocation) {
       setGeoStatus({
         tone: "error",
@@ -438,35 +492,45 @@ export function PlannerWorkspace() {
     setGeoStatus(null);
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        setGeoBusy(false);
-        const nearest = findNearestLocation(
-          locations,
-          position.coords.latitude,
-          position.coords.longitude,
-        );
-        if (!nearest || nearest.lat === null || nearest.lon === null) {
-          setGeoStatus({
-            tone: "error",
-            text: "We couldn’t match your location to a catalogue city. Pick a starting city manually.",
+        const { latitude, longitude } = position.coords;
+        getNearestCatalogueLocation(latitude, longitude)
+          .then((nearest) => {
+            if (nearest.lat === null || nearest.lon === null) {
+              setGeoStatus({
+                tone: "error",
+                text: "We couldn’t match your location to a catalogue city. Pick a starting city manually.",
+              });
+              return;
+            }
+            setSource(nearest.name);
+            setDestinations((previous) =>
+              previous.filter(
+                (destination) =>
+                  destination.toLowerCase() !== nearest.name.toLowerCase(),
+              ),
+            );
+            const distance = haversineKm(
+              latitude,
+              longitude,
+              nearest.lat,
+              nearest.lon,
+            );
+            setGeoStatus({
+              tone: "success",
+              text: `Closest catalogue hub: ${nearest.name}${
+                distance >= 1 ? ` (about ${Math.round(distance)} km away)` : ""
+              }.`,
+            });
+          })
+          .catch(() => {
+            setGeoStatus({
+              tone: "error",
+              text: "We couldn’t check catalogue hubs near you. Pick a starting city manually.",
+            });
+          })
+          .finally(() => {
+            setGeoBusy(false);
           });
-          return;
-        }
-        setSource(nearest.name);
-        setDestinations((previous) =>
-          previous.filter((destination) => destination !== nearest.name),
-        );
-        const distance = haversineKm(
-          position.coords.latitude,
-          position.coords.longitude,
-          nearest.lat,
-          nearest.lon,
-        );
-        setGeoStatus({
-          tone: "success",
-          text: `Closest catalogue hub: ${nearest.name}${
-            distance >= 1 ? ` (about ${Math.round(distance)} km away)` : ""
-          }.`,
-        });
       },
       (error) => {
         setGeoBusy(false);
@@ -500,6 +564,7 @@ export function PlannerWorkspace() {
     setReturnToSource(true);
     setStopDraft("");
     setSelectedPlace(null);
+    setSelectedLocation(null);
     setPlanError(null);
     setGeoStatus(null);
     setPlan(null);
@@ -513,33 +578,21 @@ export function PlannerWorkspace() {
     if (planning) return;
     setPlanError(null);
 
-    if (locationsError && locations.length === 0) {
-      setPlanError({
-        message:
-          "The destination catalogue isn’t loaded yet. Retry loading it before planning.",
-      });
-      return;
-    }
-    const matchedSource = locations.find(
-      (location) =>
-        location.name.toLowerCase() === source.trim().toLowerCase(),
-    );
-    if (!source.trim()) {
+    const sourceInput = source.trim();
+    if (!sourceInput) {
       setPlanError({ message: "Choose a starting city first." });
-      return;
-    }
-    if (!matchedSource) {
-      setPlanError({
-        message:
-          "Pick a starting city from the suggestions so we can match it to the catalogue.",
-      });
       return;
     }
     if (destinations.length === 0) {
       setPlanError({ message: "Add at least one destination to plan a route." });
       return;
     }
-    if (destinations.includes(matchedSource.name)) {
+    if (
+      destinations.some(
+        (destination) =>
+          destination.trim().toLowerCase() === sourceInput.toLowerCase(),
+      )
+    ) {
       setPlanError({
         message:
           "Your starting city can’t also be a destination. Remove it from your stops or pick another start.",
@@ -576,22 +629,41 @@ export function PlannerWorkspace() {
       setBudgetInput(String(budgetOverride));
     }
 
-    const request: TripRequest = {
-      source: matchedSource.name,
-      destinations,
-      days: parsedDays,
-      budget,
-      preference,
-      travel_modes: modes,
-      return_to_source: returnToSource,
-    };
-    setSource(matchedSource.name);
-
     planAbortRef.current?.abort();
     const controller = new AbortController();
     planAbortRef.current = controller;
     setPlanning(true);
     try {
+      // Resolve the typed starting city via the lightweight suggestion API so
+      // planning stays server-backed without loading the whole catalogue.
+      const suggestions = await getCatalogueSuggestions(sourceInput, {
+        limit: 10,
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) return;
+      const matchedSource = suggestions.find(
+        (location) =>
+          location.name.toLowerCase() === sourceInput.toLowerCase(),
+      );
+      if (!matchedSource) {
+        setPlanError({
+          message:
+            "Pick a starting city from the suggestions so we can match it to the catalogue.",
+        });
+        return;
+      }
+
+      const request: TripRequest = {
+        source: matchedSource.name,
+        destinations,
+        days: parsedDays,
+        budget,
+        preference,
+        travel_modes: modes,
+        return_to_source: returnToSource,
+      };
+      setSource(matchedSource.name);
+
       const result = await planTrip(request, controller.signal);
       if (controller.signal.aborted) return;
       setPlan(result);
@@ -740,10 +812,10 @@ export function PlannerWorkspace() {
     selectedPlace && destinations.includes(selectedPlace),
   );
 
-  const retryLocations = () => {
-    setLocationsLoading(true);
-    setLocationsError(null);
-    setLocationsReloadToken((token) => token + 1);
+  const retryMap = () => {
+    setMapError(null);
+    setMapLoading(true);
+    setMapReloadToken((token) => token + 1);
   };
 
   return (
@@ -792,28 +864,6 @@ export function PlannerWorkspace() {
           </div>
         </div>
 
-        {locationsError ? (
-          <div
-            role="alert"
-            className="mt-4 flex items-start gap-2.5 rounded-2xl border border-danger/25 bg-danger-soft p-3.5 text-xs text-danger"
-          >
-            <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <div>
-              <p className="font-semibold">Destinations couldn’t load.</p>
-              <p className="mt-1 leading-relaxed">{locationsError}</p>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                className="mt-2"
-                onClick={retryLocations}
-              >
-                Retry catalogue
-              </Button>
-            </div>
-          </div>
-        ) : null}
-
         <form onSubmit={handleFormSubmit} className="mt-5 space-y-6" noValidate>
           <div className="space-y-4">
             <div>
@@ -824,7 +874,7 @@ export function PlannerWorkspace() {
                 <button
                   type="button"
                   onClick={handleUseLocation}
-                  disabled={geoBusy || locationsLoading}
+                  disabled={geoBusy}
                   className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-sage underline-offset-4 hover:underline disabled:opacity-50"
                 >
                   {geoBusy ? (
@@ -836,7 +886,6 @@ export function PlannerWorkspace() {
                 </button>
               </div>
               <LocationPicker
-                locations={locations}
                 value={source}
                 onChange={handleSourceChange}
                 placeholder="Search from the catalogue…"
@@ -901,7 +950,6 @@ export function PlannerWorkspace() {
               )}
 
               <LocationPicker
-                locations={locations}
                 value={stopDraft}
                 onChange={setStopDraft}
                 onSelect={(name) => {
@@ -1221,18 +1269,20 @@ export function PlannerWorkspace() {
         className="relative order-1 h-[52vh] min-h-[380px] w-full shrink-0 overflow-hidden lg:order-2 lg:h-full lg:min-h-0 lg:w-auto lg:min-w-0 lg:flex-1 lg:shrink"
       >
         <TripMap
-          locations={mapLocations}
+          locations={mapLocationsWithSelected}
           selectedPlace={selectedPlace}
           onSelectPlace={openPlace}
+          onViewportChange={handleViewportChange}
           legs={selectedLegs}
         />
 
         <div className="absolute left-3 top-3 z-[500] w-[min(360px,calc(100%-1.5rem))]">
           <DiscoveryPanel
-            totalLocations={locations.length}
+            totalLocations={catalogueTotal}
             selectedPlace={selectedPlace}
             onSelectPlace={openPlace}
             onVisibleLocationsChange={handleVisibleLocationsChange}
+            onCatalogueTotalChange={setCatalogueTotal}
           />
         </div>
 
@@ -1271,24 +1321,38 @@ export function PlannerWorkspace() {
           </div>
         )}
 
-        {locationsError && locations.length === 0 ? (
-          <div className="absolute inset-0 z-[600] flex items-center justify-center bg-background/65 p-4 backdrop-blur-sm">
-            <div className="max-w-sm rounded-3xl border border-line bg-surface p-5 text-center shadow-xl">
-              <CircleAlert className="mx-auto h-7 w-7 text-danger" aria-hidden="true" />
-              <p className="mt-2 font-display text-2xl font-semibold tracking-tight">
-                The map needs its destinations.
-              </p>
-              <p className="mt-1.5 text-xs leading-relaxed text-muted">
-                {locationsError}
-              </p>
-              <Button
-                type="button"
-                className="mt-4"
-                onClick={retryLocations}
-              >
-                Retry
-              </Button>
-            </div>
+        {mapError ? (
+          <div
+            role="alert"
+            className="absolute bottom-3 right-3 z-[460] w-[min(300px,calc(100%-1.5rem))] rounded-2xl border border-danger/25 bg-surface/95 p-3 text-xs text-danger shadow-lg backdrop-blur"
+          >
+            <p className="flex items-center gap-1.5 font-semibold">
+              <CircleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              Map markers couldn’t load.
+            </p>
+            <p className="mt-1 leading-relaxed text-muted">{mapError}</p>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              className="mt-2"
+              loading={mapLoading}
+              onClick={retryMap}
+            >
+              Retry map
+            </Button>
+          </div>
+        ) : mapLoading ? (
+          <div
+            role="status"
+            className="pointer-events-none absolute bottom-3 right-3 z-[450] rounded-full border border-line bg-surface/90 px-3 py-1.5 text-[11px] font-semibold text-muted shadow-sm backdrop-blur"
+          >
+            Updating map destinations…
+          </div>
+        ) : mapTruncated && !discoveryLocations ? (
+          <div className="pointer-events-none absolute bottom-3 right-3 z-[450] max-w-[260px] rounded-full border border-line bg-surface/90 px-3 py-1.5 text-[11px] leading-snug text-muted shadow-sm backdrop-blur">
+            {mapLocations.length} of {mapTotal} destinations in view. Zoom in to
+            see more.
           </div>
         ) : null}
 

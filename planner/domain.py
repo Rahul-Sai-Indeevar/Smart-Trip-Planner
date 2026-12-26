@@ -241,6 +241,25 @@ class LocationCard:
 
 
 @dataclass(frozen=True)
+class LocationSummary:
+    """Lightweight catalogue/map item without detail-panel payloads."""
+
+    name: str
+    slug: str
+    state: str | None
+    lat: float | None
+    lon: float | None
+    region: str | None = None
+    themes: tuple[str, ...] = ()
+    coverage_level: str = "full"
+    best_season: str | None = None
+    ideal_days: int | None = None
+    budget_tier: str | None = None
+    source_url: str | None = None
+    last_verified_at: date | None = None
+
+
+@dataclass(frozen=True)
 class LocationContext:
     name: str
     state: str | None

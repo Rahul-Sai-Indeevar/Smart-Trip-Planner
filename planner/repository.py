@@ -11,6 +11,11 @@ from typing import Any
 import psycopg
 from psycopg.rows import dict_row
 
+from planner.catalogue import (
+    DEFAULT_MAP_MARKER_LIMIT,
+    DEFAULT_SUGGEST_LIMIT,
+    build_prefix_tsquery,
+)
 from planner.domain import (
     Activity,
     ActivityDetail,
@@ -21,6 +26,7 @@ from planner.domain import (
     LocationContext,
     LocationDetails,
     LocationImage,
+    LocationSummary,
     NearbyExcursion,
     PlanningData,
     PublicTrip,
@@ -29,6 +35,17 @@ from planner.domain import (
     TravelEdge,
     TransportMode,
 )
+
+_SUMMARY_COLUMNS = """
+    name, slug, state, lat, lon, region, themes, coverage_level,
+    best_season, ideal_days, budget_tier, source_url, last_verified_at
+"""
+_SEARCH_VECTOR_SQL = """
+    public.location_search_vector(
+        name, slug, state, region, description, best_season, budget_tier, themes
+    )
+"""
+_BUDGET_TIER_ORDER = ("budget", "midrange", "premium")
 
 
 logger = logging.getLogger(__name__)
@@ -103,6 +120,14 @@ def _as_time(value: Any) -> time | None:
         except ValueError:
             return None
     return None
+
+
+def _normalized_filter(value: str | None) -> str:
+    return " ".join((value or "").casefold().split())
+
+
+def _normalized_token_filter(value: str | None) -> str:
+    return _normalized_filter(value).replace(" ", "-")
 
 
 def _image_from_row(row: Mapping[str, Any]) -> LocationImage:
@@ -335,6 +360,76 @@ def build_location_details(
     )
 
 
+def _location_summary_from_row(row: Mapping[str, Any]) -> LocationSummary:
+    return LocationSummary(
+        name=str(row["name"]),
+        slug=str(row.get("slug") or ""),
+        state=_as_optional_str(row.get("state")),
+        lat=_as_float(row.get("lat")),
+        lon=_as_float(row.get("lon")),
+        region=_as_optional_str(row.get("region")),
+        themes=_as_tags(row.get("themes")),
+        coverage_level=_as_optional_str(row.get("coverage_level")) or "full",
+        best_season=_as_optional_str(row.get("best_season")),
+        ideal_days=_as_int(row.get("ideal_days")),
+        budget_tier=_as_optional_str(row.get("budget_tier")),
+        source_url=_as_optional_str(row.get("source_url")),
+        last_verified_at=_as_date(row.get("last_verified_at")),
+    )
+
+
+def build_location_summaries(
+    rows: Iterable[Mapping[str, Any]],
+) -> list[LocationSummary]:
+    """Map lightweight catalogue rows without loading child/detail tables."""
+    summaries: list[LocationSummary] = []
+    for row in rows:
+        if not row.get("name"):
+            continue
+        summaries.append(_location_summary_from_row(row))
+    return summaries
+
+
+def build_catalogue_facets_from_rows(
+    rows: Iterable[Mapping[str, Any]],
+) -> dict[str, object]:
+    """Build stable facet options from aggregate ``kind``/``value`` rows."""
+    total = 0
+    grouped: dict[str, set[str]] = {
+        "region": set(),
+        "theme": set(),
+        "season": set(),
+        "budget": set(),
+    }
+    for row in rows:
+        kind = _as_optional_str(row.get("kind"))
+        value = _as_optional_str(row.get("value"))
+        if kind == "total":
+            total = _as_int(value) or 0
+        elif kind in grouped and value is not None:
+            grouped[kind].add(value)
+
+    def stable_sorted(values: set[str]) -> list[str]:
+        return sorted(values, key=lambda value: (value.casefold(), value))
+
+    budget_tiers = sorted(
+        grouped["budget"],
+        key=lambda value: (
+            _BUDGET_TIER_ORDER.index(value)
+            if value in _BUDGET_TIER_ORDER
+            else len(_BUDGET_TIER_ORDER),
+            value,
+        ),
+    )
+    return {
+        "total": total,
+        "regions": stable_sorted(grouped["region"]),
+        "themes": stable_sorted(grouped["theme"]),
+        "seasons": stable_sorted(grouped["season"]),
+        "budget_tiers": budget_tiers,
+    }
+
+
 def build_location_cards(
     location_rows: Iterable[Mapping[str, Any]],
     image_rows: Iterable[Mapping[str, Any]],
@@ -536,6 +631,208 @@ class PostgresPlanningRepository:
             ).fetchall()
 
         return build_planning_data(locations, hotels, activities, routes)
+
+    def browse_catalogue_locations(
+        self,
+        *,
+        q: str | None = None,
+        region: str | None = None,
+        theme: str | None = None,
+        season: str | None = None,
+        budget_tier: str | None = None,
+        max_days: int | None = None,
+        page: int = 1,
+        page_size: int = 12,
+    ) -> tuple[list[LocationSummary], int]:
+        """Run server-side discovery filtering and ordered pagination."""
+        conditions: list[str] = ["true"]
+        params: list[Any] = []
+
+        if q is not None and q.strip():
+            tsquery = build_prefix_tsquery(q)
+            if tsquery is None:
+                return [], 0
+            conditions.append(
+                f"{_SEARCH_VECTOR_SQL} @@ to_tsquery('simple'::regconfig, %s)"
+            )
+            params.append(tsquery)
+
+        region_key = _normalized_filter(region)
+        if region_key:
+            conditions.append("lower(region) = %s")
+            params.append(region_key)
+        theme_key = _normalized_token_filter(theme)
+        if theme_key:
+            conditions.append("themes @> ARRAY[%s]::text[]")
+            params.append(theme_key)
+        season_key = _normalized_filter(season)
+        if season_key:
+            conditions.append("lower(best_season) = %s")
+            params.append(season_key)
+        budget_key = _normalized_filter(budget_tier)
+        if budget_key:
+            conditions.append("lower(budget_tier) = %s")
+            params.append(budget_key)
+        if max_days is not None:
+            conditions.append("ideal_days is not null and ideal_days <= %s")
+            params.append(max_days)
+
+        where_sql = " and ".join(conditions)
+        offset = (page - 1) * page_size
+        with self._connect() as connection:
+            count_row = connection.execute(
+                f"select count(*)::int as total from public.locations where {where_sql}",
+                params,
+            ).fetchone()
+            total = int(count_row["total"]) if count_row else 0
+            if offset >= total:
+                return [], total
+            rows = connection.execute(
+                f"""
+                select {_SUMMARY_COLUMNS}
+                from public.locations
+                where {where_sql}
+                order by lower(name), id
+                limit %s offset %s
+                """,
+                [*params, page_size, offset],
+            ).fetchall()
+        return build_location_summaries(rows), total
+
+    def list_catalogue_suggestions(
+        self,
+        *,
+        q: str | None = None,
+        limit: int = DEFAULT_SUGGEST_LIMIT,
+    ) -> list[LocationSummary]:
+        """Return ranked top-N lightweight city suggestions from PostgreSQL."""
+        normalized = _normalized_filter(q)
+        conditions = ["true"]
+        params: list[Any] = []
+        order_sql = "order by lower(name), id"
+        order_params: list[Any] = []
+        if q is not None and q.strip():
+            tsquery = build_prefix_tsquery(q)
+            if tsquery is None:
+                return []
+            conditions.append(
+                f"{_SEARCH_VECTOR_SQL} @@ to_tsquery('simple'::regconfig, %s)"
+            )
+            params.append(tsquery)
+            order_sql = (
+                "order by (lower(name) = %s) desc, "
+                "(left(lower(name), char_length(%s)) = %s) desc, "
+                "lower(name), id"
+            )
+            order_params = [normalized, normalized, normalized]
+        where_sql = " and ".join(conditions)
+        with self._connect() as connection:
+            rows = connection.execute(
+                f"""
+                select {_SUMMARY_COLUMNS}
+                from public.locations
+                where {where_sql}
+                {order_sql}
+                limit %s
+                """,
+                [*params, *order_params, limit],
+            ).fetchall()
+        return build_location_summaries(rows)
+
+    def list_catalogue_map_markers(
+        self,
+        *,
+        min_lat: float,
+        max_lat: float,
+        min_lon: float,
+        max_lon: float,
+        limit: int = DEFAULT_MAP_MARKER_LIMIT,
+    ) -> tuple[list[LocationSummary], int]:
+        """Return bounded viewport markers; fuller coverage ranks first."""
+        where_sql = """
+            lat is not null and lon is not null
+            and lat between %s and %s
+            and lon between %s and %s
+        """
+        params = [min_lat, max_lat, min_lon, max_lon]
+        with self._connect() as connection:
+            count_row = connection.execute(
+                f"select count(*)::int as total from public.locations where {where_sql}",
+                params,
+            ).fetchone()
+            total = int(count_row["total"]) if count_row else 0
+            if total == 0:
+                return [], 0
+            rows = connection.execute(
+                f"""
+                select {_SUMMARY_COLUMNS}
+                from public.locations
+                where {where_sql}
+                order by
+                    case coverage_level
+                        when 'full' then 0
+                        when 'standard' then 1
+                        else 2
+                    end,
+                    lower(name),
+                    id
+                limit %s
+                """,
+                [*params, limit],
+            ).fetchall()
+        return build_location_summaries(rows), total
+
+    def nearest_catalogue_location(
+        self,
+        *,
+        lat: float,
+        lon: float,
+    ) -> LocationSummary | None:
+        """Find the nearest catalogued coordinate with an equirectangular score."""
+        with self._connect() as connection:
+            row = connection.execute(
+                f"""
+                select {_SUMMARY_COLUMNS}
+                from public.locations
+                where lat is not null and lon is not null
+                order by
+                    power(lat - %s, 2)
+                        + power((lon - %s) * cos(radians(%s)), 2),
+                    lower(name),
+                    id
+                limit 1
+                """,
+                [lat, lon, lat],
+            ).fetchone()
+        return _location_summary_from_row(row) if row else None
+
+    def get_catalogue_facets(self) -> dict[str, object]:
+        """Aggregate discovery facet choices in PostgreSQL in one round trip."""
+        with self._connect() as connection:
+            rows = connection.execute(
+                """
+                select 'total' as kind, count(*)::text as value
+                from public.locations
+                union all
+                select distinct 'region' as kind, btrim(region) as value
+                from public.locations
+                where region is not null and btrim(region) <> ''
+                union all
+                select distinct 'theme' as kind, btrim(t.theme) as value
+                from public.locations as l
+                cross join lateral unnest(l.themes) as t(theme)
+                where btrim(t.theme) <> ''
+                union all
+                select distinct 'season' as kind, btrim(best_season) as value
+                from public.locations
+                where best_season is not null and btrim(best_season) <> ''
+                union all
+                select distinct 'budget' as kind, lower(btrim(budget_tier)) as value
+                from public.locations
+                where budget_tier is not null and btrim(budget_tier) <> ''
+                """
+            ).fetchall()
+        return build_catalogue_facets_from_rows(rows)
 
     def list_location_cards(self) -> list[LocationCard]:
         with self._connect() as connection:

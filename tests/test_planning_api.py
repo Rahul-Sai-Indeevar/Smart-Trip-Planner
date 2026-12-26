@@ -9,7 +9,12 @@ import main
 from config import CatalogueSettings
 from planner.ai import genai as ai_genai
 from planner.auth import AuthenticatedUser
-from planner.domain import PlanningData
+from planner.catalogue import (
+    catalogue_facets,
+    filter_location_cards,
+    paginate_location_cards,
+)
+from planner.domain import LocationSummary, PlanningData
 from planner.content import PRICING_NOTE
 from planner.schemas import TransportMode, TripRequest
 from tests.planning_fixtures import (
@@ -19,6 +24,24 @@ from tests.planning_fixtures import (
     demo_public_trip,
     demo_service_pattern,
 )
+
+
+def _summary_from_card(card) -> LocationSummary:
+    return LocationSummary(
+        name=card.name,
+        slug=card.slug,
+        state=card.state,
+        lat=card.lat,
+        lon=card.lon,
+        region=card.region,
+        themes=card.themes,
+        coverage_level=card.coverage_level,
+        best_season=card.best_season,
+        ideal_days=card.ideal_days,
+        budget_tier=card.budget_tier,
+        source_url=getattr(card, "source_url", None),
+        last_verified_at=card.last_verified_at,
+    )
 
 
 class FakeRepository:
@@ -43,13 +66,23 @@ class FakeRepository:
         self.patterns = [] if patterns is None else patterns
         self.patterns_error = patterns_error
         self.last_service_query = None
+        self.last_catalogue_query = None
         self.calls = {
             "load_snapshot": 0,
             "get_location_details": 0,
             "list_location_cards": 0,
             "list_public_trips": 0,
             "list_service_patterns": 0,
+            "browse_catalogue_locations": 0,
+            "list_catalogue_suggestions": 0,
+            "list_catalogue_map_markers": 0,
+            "nearest_catalogue_location": 0,
+            "get_catalogue_facets": 0,
         }
+
+    def _raise_error(self):
+        if self.error is not None:
+            raise self.error
 
     def load_snapshot(self):
         self.calls["load_snapshot"] += 1
@@ -68,9 +101,126 @@ class FakeRepository:
 
     def list_location_cards(self):
         self.calls["list_location_cards"] += 1
-        if self.error is not None:
-            raise self.error
+        self._raise_error()
         return self.cards
+
+    def browse_catalogue_locations(
+        self,
+        *,
+        q=None,
+        region=None,
+        theme=None,
+        season=None,
+        budget_tier=None,
+        max_days=None,
+        page=1,
+        page_size=12,
+    ):
+        self.calls["browse_catalogue_locations"] += 1
+        self.last_catalogue_query = {
+            "q": q,
+            "region": region,
+            "theme": theme,
+            "season": season,
+            "budget_tier": budget_tier,
+            "max_days": max_days,
+            "page": page,
+            "page_size": page_size,
+        }
+        self._raise_error()
+        matched = filter_location_cards(
+            self.cards,
+            q=q,
+            region=region,
+            theme=theme,
+            season=season,
+            budget_tier=budget_tier,
+            max_days=max_days,
+        )
+        page_items, total, _total_pages = paginate_location_cards(
+            matched,
+            page=page,
+            page_size=page_size,
+        )
+        return [_summary_from_card(card) for card in page_items], total
+
+    def list_catalogue_suggestions(self, *, q=None, limit=12):
+        self.calls["list_catalogue_suggestions"] += 1
+        self.last_catalogue_query = {"q": q, "limit": limit}
+        self._raise_error()
+        matched = filter_location_cards(self.cards, q=q)
+        if q:
+            normalized = " ".join(q.casefold().split())
+            matched.sort(
+                key=lambda card: (
+                    0 if card.name.casefold() == normalized else 1,
+                    0 if card.name.casefold().startswith(normalized) else 1,
+                    card.name.casefold(),
+                )
+            )
+        else:
+            matched.sort(key=lambda card: card.name.casefold())
+        return [_summary_from_card(card) for card in matched[:limit]]
+
+    def list_catalogue_map_markers(
+        self,
+        *,
+        min_lat,
+        max_lat,
+        min_lon,
+        max_lon,
+        limit=250,
+    ):
+        self.calls["list_catalogue_map_markers"] += 1
+        self.last_catalogue_query = {
+            "min_lat": min_lat,
+            "max_lat": max_lat,
+            "min_lon": min_lon,
+            "max_lon": max_lon,
+            "limit": limit,
+        }
+        self._raise_error()
+        matched = [
+            card
+            for card in self.cards
+            if card.lat is not None
+            and card.lon is not None
+            and min_lat <= card.lat <= max_lat
+            and min_lon <= card.lon <= max_lon
+        ]
+        coverage_order = {"full": 0, "standard": 1, "basic": 2}
+        matched.sort(
+            key=lambda card: (
+                coverage_order.get(card.coverage_level, 3),
+                card.name.casefold(),
+            )
+        )
+        return [_summary_from_card(card) for card in matched[:limit]], len(matched)
+
+    def nearest_catalogue_location(self, *, lat, lon):
+        self.calls["nearest_catalogue_location"] += 1
+        self.last_catalogue_query = {"lat": lat, "lon": lon}
+        self._raise_error()
+        candidates = [
+            card
+            for card in self.cards
+            if card.lat is not None and card.lon is not None
+        ]
+        if not candidates:
+            return None
+        nearest = min(
+            candidates,
+            key=lambda card: (
+                (card.lat - lat) ** 2 + (card.lon - lon) ** 2,
+                card.name.casefold(),
+            ),
+        )
+        return _summary_from_card(nearest)
+
+    def get_catalogue_facets(self):
+        self.calls["get_catalogue_facets"] += 1
+        self._raise_error()
+        return catalogue_facets(self.cards)
 
     def list_public_trips(self):
         self.calls["list_public_trips"] += 1
@@ -833,12 +983,124 @@ def test_catalogue_browsing_supports_filters_pagination_and_facets(api_client):
     assert client.get("/catalogue/locations?max_days=61").status_code == 422
 
 
+def test_catalogue_suggest_map_nearest_and_lightweight_payloads(api_client):
+    base = demo_location_card()
+    cards = [
+        base,
+        replace(
+            base,
+            name="Hampi",
+            slug="hampi",
+            state="Karnataka",
+            lat=15.335,
+            lon=76.46,
+            description="Boulder-strewn ruins and riverside trails.",
+            themes=("heritage", "nature"),
+            best_season="October–February",
+            budget_tier="budget",
+        ),
+        replace(
+            base,
+            name="Goa",
+            slug="goa",
+            state="Goa",
+            lat=15.299,
+            lon=74.124,
+            region="West India",
+            description="A coastal state of beaches and forts.",
+            themes=("beach", "heritage"),
+            budget_tier="premium",
+        ),
+    ]
+    client = api_client(cards=cards)
+
+    response = client.get("/catalogue/locations?q=beach&page=1&page_size=5")
+    assert response.status_code == 200
+    body = response.json()
+    assert [item["name"] for item in body["items"]] == ["Goa"]
+    item = body["items"][0]
+    assert "description" not in item
+    assert "primary_image" not in item
+    assert "hotels" not in item
+    assert "activities" not in item
+    assert item["slug"] == "goa"
+    assert "source_url" in item
+    assert "last_verified_at" in item
+    assert client.fake_repository.last_catalogue_query["q"] == "beach"
+
+    response = client.get("/catalogue/suggest?q=ham&limit=5")
+    assert response.status_code == 200
+    assert [item["name"] for item in response.json()] == ["Hampi"]
+    assert response.headers["Cache-Control"] == (
+        "public, max-age=300, stale-while-revalidate=60"
+    )
+    assert client.fake_repository.last_catalogue_query == {"q": "ham", "limit": 5}
+
+    response = client.get(
+        "/catalogue/map?bbox=73,14,77,17&limit=10"
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["total"] == 2
+    assert body["limit"] == 10
+    assert body["truncated"] is False
+    assert [item["name"] for item in body["items"]] == ["Goa", "Hampi"]
+    assert response.headers["Cache-Control"] == (
+        "public, max-age=300, stale-while-revalidate=60"
+    )
+    assert client.fake_repository.last_catalogue_query == {
+        "min_lat": 14.0,
+        "max_lat": 17.0,
+        "min_lon": 73.0,
+        "max_lon": 77.0,
+        "limit": 10,
+    }
+
+    response = client.get("/catalogue/map?bbox=73,14,77,17&limit=1")
+    assert response.status_code == 200
+    assert response.json()["truncated"] is True
+    assert len(response.json()["items"]) == 1
+
+    response = client.get("/catalogue/nearest?lat=15.31&lon=76.45")
+    assert response.status_code == 200
+    assert response.json()["name"] == "Hampi"
+    assert response.headers["Cache-Control"] == "private, no-store"
+
+    assert client.get("/catalogue/suggest?limit=26").status_code == 422
+    assert client.get(f"/catalogue/suggest?q={'a' * 81}").status_code == 422
+    assert client.get("/catalogue/map?bbox=73,17,77,14").status_code == 422
+    assert client.get("/catalogue/map?bbox=73,14,77,17&limit=501").status_code == 422
+    for invalid_nearest in (
+        "/catalogue/nearest?lat=91&lon=76",
+        "/catalogue/nearest?lat=15&lon=181",
+        "/catalogue/nearest?lat=nan&lon=76",
+    ):
+        invalid = client.get(invalid_nearest)
+        assert invalid.status_code == 422
+        assert invalid.headers["Cache-Control"] == "private, no-store"
+
+
+def test_catalogue_suggest_and_nearest_handle_empty_catalogue(api_client):
+    client = api_client(cards=[])
+
+    suggestions = client.get("/catalogue/suggest?q=ch")
+    nearest = client.get("/catalogue/nearest?lat=13.08&lon=80.27")
+
+    assert suggestions.status_code == 200
+    assert suggestions.json() == []
+    assert nearest.status_code == 404
+    assert nearest.headers["Cache-Control"] == "private, no-store"
+
+
 def test_catalogue_endpoints_hide_unexpected_database_errors(api_client, caplog):
     client = api_client(error=RuntimeError("database password leaked"))
 
     for path in (
         "/locations",
         "/catalogue/locations?page=1&page_size=5",
+        "/catalogue/suggest?q=ch",
+        "/catalogue/map?bbox=73,14,77,17",
+        "/catalogue/nearest?lat=15&lon=76",
         "/catalogue/facets",
     ):
         with caplog.at_level(logging.ERROR):
@@ -848,6 +1110,8 @@ def test_catalogue_endpoints_hide_unexpected_database_errors(api_client, caplog)
         assert response.json()["detail"] == "Unable to load destinations right now."
         assert "database password leaked" not in response.text
         assert "Unexpected error while listing locations" in caplog.text
+        if path.startswith("/catalogue/nearest"):
+            assert response.headers["Cache-Control"] == "private, no-store"
 
 
 def test_default_frontend_payload_still_works(api_client):
@@ -874,7 +1138,7 @@ def test_default_frontend_payload_still_works(api_client):
             assert "adventure" in activity["tags"]
 
 
-def test_public_catalogue_reads_share_ttl_cache_and_cache_control(api_client):
+def test_public_catalogue_reads_use_cache_headers_and_cache_facets(api_client):
     client = api_client(cards=[demo_location_card()])
 
     locations = client.get("/locations")
@@ -882,15 +1146,18 @@ def test_public_catalogue_reads_share_ttl_cache_and_cache_control(api_client):
         "/catalogue/locations?region=South%20India&page=1&page_size=5"
     )
     facets = client.get("/catalogue/facets")
+    repeated_facets = client.get("/catalogue/facets")
 
     assert locations.status_code == 200
     assert catalogue.status_code == 200
     assert facets.status_code == 200
-    for response in (locations, catalogue, facets):
+    for response in (locations, catalogue, facets, repeated_facets):
         assert response.headers["Cache-Control"] == (
             "public, max-age=300, stale-while-revalidate=60"
         )
     assert client.fake_repository.calls["list_location_cards"] == 1
+    assert client.fake_repository.calls["browse_catalogue_locations"] == 1
+    assert client.fake_repository.calls["get_catalogue_facets"] == 1
 
 
 def test_service_pattern_and_planning_reads_reuse_ttl_cache(api_client):

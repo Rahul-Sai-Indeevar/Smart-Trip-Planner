@@ -1,10 +1,13 @@
 import type {
   AiItineraryResponse,
   CatalogueFacets,
+  CatalogueMapPage,
   CataloguePage,
   CatalogueQuery,
   LocationCard,
   LocationInfo,
+  LocationSummary,
+  MapBounds,
   PublicTrip,
   TripPlanResponse,
   TripRequest,
@@ -142,6 +145,62 @@ export function getCatalogueFacets(
   signal?: AbortSignal,
 ): Promise<CatalogueFacets> {
   return requestJson<CatalogueFacets>("/catalogue/facets", undefined, signal);
+}
+
+export function getCatalogueSuggestions(
+  query: string,
+  options: { limit?: number; signal?: AbortSignal } = {},
+): Promise<LocationSummary[]> {
+  const params = new URLSearchParams();
+  const trimmed = query.trim();
+  if (trimmed) params.set("q", trimmed);
+  if (options.limit !== undefined) params.set("limit", String(options.limit));
+  const queryString = params.toString();
+  return requestJson<LocationSummary[]>(
+    `/catalogue/suggest${queryString ? `?${queryString}` : ""}`,
+    undefined,
+    options.signal,
+  );
+}
+
+export function getCatalogueMapLocations(
+  bounds: MapBounds,
+  options: { limit?: number; signal?: AbortSignal } = {},
+): Promise<CatalogueMapPage> {
+  const params = new URLSearchParams();
+  params.set(
+    "bbox",
+    [
+      bounds.min_lon,
+      bounds.min_lat,
+      bounds.max_lon,
+      bounds.max_lat,
+    ]
+      .map((value) => value.toFixed(4))
+      .join(","),
+  );
+  if (options.limit !== undefined) params.set("limit", String(options.limit));
+  return requestJson<CatalogueMapPage>(
+    `/catalogue/map?${params.toString()}`,
+    undefined,
+    options.signal,
+  );
+}
+
+export function getNearestCatalogueLocation(
+  lat: number,
+  lon: number,
+  signal?: AbortSignal,
+): Promise<LocationSummary> {
+  const params = new URLSearchParams({
+    lat: lat.toFixed(5),
+    lon: lon.toFixed(5),
+  });
+  return requestJson<LocationSummary>(
+    `/catalogue/nearest?${params.toString()}`,
+    undefined,
+    signal,
+  );
 }
 
 export function getLocationInfo(

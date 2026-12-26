@@ -104,6 +104,50 @@ def test_live_catalogue_snapshot_schema_indexes_and_policies():
         and card.last_verified_at is not None
         for card in cards
     )
+    page_items, page_total = repo.browse_catalogue_locations(
+        q="Chennai", page=1, page_size=5
+    )
+    assert page_total >= 1 and 0 < len(page_items) <= 5
+    chennai_summary = next((item for item in page_items if item.name == "Chennai"), None)
+    assert chennai_summary is not None
+    assert chennai_summary.source_url and chennai_summary.source_url.startswith("https://")
+    assert chennai_summary.last_verified_at is not None
+    assert chennai_summary.themes and chennai_summary.region == "South India"
+    search_items, _ = repo.browse_catalogue_locations(
+        q="temple", page=1, page_size=50
+    )
+    assert 0 < len(search_items) <= 50
+
+    suggestions = repo.list_catalogue_suggestions(q="ch", limit=5)
+    assert 0 < len(suggestions) <= 5
+    assert suggestions[0].name == "Chennai"
+    assert all(item.source_url for item in suggestions)
+    blank_suggestions = repo.list_catalogue_suggestions(q=None, limit=3)
+    assert [item.name.casefold() for item in blank_suggestions] == sorted(
+        item.name.casefold() for item in blank_suggestions
+    )
+
+    facets = repo.get_catalogue_facets()
+    assert facets["total"] >= 25
+    assert "South India" in facets["regions"]
+    assert "heritage" in facets["themes"]
+    assert facets["seasons"]
+    assert {"budget", "midrange", "premium"} <= set(facets["budget_tiers"])
+
+    map_items, map_total = repo.list_catalogue_map_markers(
+        min_lat=8.0, max_lat=14.5, min_lon=76.0, max_lon=81.0, limit=2
+    )
+    assert map_total >= len(map_items) == 2
+    assert all(
+        item.lat is not None
+        and item.lon is not None
+        and 8.0 <= item.lat <= 14.5
+        and 76.0 <= item.lon <= 81.0
+        for item in map_items
+    )
+    nearest = repo.nearest_catalogue_location(lat=13.0827, lon=80.2707)
+    assert nearest is not None and nearest.name == "Chennai"
+
     details = repo.get_location_details("Chennai")
     assert details is not None and details.description and details.images
     assert details.region == "South India" and "heritage" in details.themes
@@ -218,6 +262,13 @@ def test_live_catalogue_snapshot_schema_indexes_and_policies():
                 "saved_trips_user_created_idx",
                 "service_patterns_route_pattern_unique",
                 "nearby_excursions_hub_slug_unique",
+                "locations_search_vector_idx",
+                "locations_region_lower_idx",
+                "locations_budget_tier_lower_idx",
+                "locations_best_season_lower_idx",
+                "locations_ideal_days_idx",
+                "locations_themes_gin_idx",
+                "locations_coordinates_idx",
             } <= indexes
             assert not {
                 "transport_routes_from_idx",
@@ -296,6 +347,36 @@ def test_live_catalogue_snapshot_schema_indexes_and_policies():
                 function_grants = cursor.fetchone()
                 assert not function_grants["anon_exec"]
                 assert not function_grants["auth_exec"]
+
+            search_signature = (
+                "public.location_search_vector("
+                "text,text,text,text,text,text,text,text[])"
+            )
+            cursor.execute(
+                """
+                select
+                  has_function_privilege('anon', %s, 'EXECUTE') as anon_exec,
+                  has_function_privilege('authenticated', %s, 'EXECUTE') as auth_exec,
+                  has_function_privilege('service_role', %s, 'EXECUTE') as service_exec
+                """,
+                (search_signature, search_signature, search_signature),
+            )
+            search_grants = cursor.fetchone()
+            assert not search_grants["anon_exec"]
+            assert not search_grants["auth_exec"]
+            assert search_grants["service_exec"]
+            cursor.execute(
+                """
+                select p.proconfig
+                from pg_proc as p
+                join pg_namespace as n on n.oid = p.pronamespace
+                where n.nspname = 'public'
+                  and p.proname = 'location_search_vector'
+                """
+            )
+            search_function = cursor.fetchone()
+            assert search_function is not None
+            assert "search_path=" in " ".join(search_function["proconfig"] or [])
 
 
 def test_live_saved_trips_owner_rls_and_shared_view_rollback():
