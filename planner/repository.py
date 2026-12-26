@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import math
 from collections.abc import Iterable, Mapping
@@ -26,6 +27,7 @@ from planner.domain import (
     LocationCard,
     LocationContext,
     LocationDetails,
+    LocationHighlight,
     LocationImage,
     LocationSummary,
     NearbyExcursion,
@@ -147,6 +149,36 @@ def _image_from_row(row: Mapping[str, Any]) -> LocationImage:
         is_primary=bool(row.get("is_primary")),
         sort_order=_as_int(row.get("sort_order")) or 0,
     )
+
+
+def _highlights_from_value(value: Any) -> tuple[LocationHighlight, ...]:
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            return ()
+    if not isinstance(value, (list, tuple)):
+        return ()
+    highlights: list[LocationHighlight] = []
+    for item in value:
+        if not isinstance(item, Mapping):
+            continue
+        name = _as_optional_str(item.get("name"))
+        description = _as_optional_str(item.get("description"))
+        source_url = _as_optional_str(item.get("source_url"))
+        if name is None or description is None or source_url is None:
+            continue
+        highlights.append(
+            LocationHighlight(
+                name=name,
+                description=description,
+                category=_as_optional_str(item.get("category")),
+                source_url=source_url,
+            )
+        )
+        if len(highlights) == 6:
+            break
+    return tuple(highlights)
 
 
 def build_public_trips(
@@ -374,6 +406,7 @@ def build_location_details(
         public_trips=tuple(build_public_trips(trip_rows, stop_rows)),
         region=_as_optional_str(location_row.get("region")),
         themes=_as_tags(location_row.get("themes")),
+        highlights=_highlights_from_value(location_row.get("highlights")),
         coverage_level=coverage_level,
         best_season=_as_optional_str(location_row.get("best_season")),
         ideal_days=_as_int(location_row.get("ideal_days")),
@@ -898,10 +931,10 @@ class PostgresPlanningRepository:
         with self._connect() as connection:
             location_row = connection.execute(
                 """
-                select id, name, slug, state, region, themes, coverage_level,
-                       best_season, ideal_days, budget_tier, last_verified_at,
-                       lat, lon, description, source_url, license_name,
-                       license_url, currency, price_checked_at
+                select id, name, slug, state, region, themes, highlights,
+                       coverage_level, best_season, ideal_days, budget_tier,
+                       last_verified_at, lat, lon, description, source_url,
+                       license_name, license_url, currency, price_checked_at
                 from public.locations
                 where lower(name) = lower(%s)
                 limit 1

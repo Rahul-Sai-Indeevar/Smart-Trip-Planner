@@ -185,6 +185,20 @@ def test_build_location_details_maps_images_and_orders_trip_stops():
         "price_checked_at": "2026-12-23",
         "region": "South India",
         "themes": ["heritage", "food", "city", "coastal"],
+        "highlights": [
+            {
+                "name": "Kapaleeshwarar Temple",
+                "category": "heritage",
+                "description": "A Dravidian temple in Mylapore.",
+                "source_url": "https://en.wikipedia.org/wiki/Kapaleeshwarar_Temple",
+            },
+            {
+                "name": "Missing source highlight",
+                "category": "heritage",
+                "description": "This malformed row should be skipped.",
+                "source_url": None,
+            },
+        ],
         "coverage_level": "full",
         "best_season": "November–February",
         "ideal_days": 3,
@@ -290,6 +304,12 @@ def test_build_location_details_maps_images_and_orders_trip_stops():
     assert details.price_checked_at == date(2026, 12, 23)
     assert details.region == "South India"
     assert details.themes == ("heritage", "food", "city", "coastal")
+    assert len(details.highlights) == 1
+    assert details.highlights[0].name == "Kapaleeshwarar Temple"
+    assert details.highlights[0].category == "heritage"
+    assert details.highlights[0].source_url == (
+        "https://en.wikipedia.org/wiki/Kapaleeshwarar_Temple"
+    )
     assert details.coverage_level == "full"
     assert details.details_limited is False
     assert details.best_season == "November–February"
@@ -357,6 +377,14 @@ def test_build_location_details_hides_deep_details_unless_full(coverage_level):
         "currency": "INR",
         "region": "North India",
         "themes": ["heritage"],
+        "highlights": [
+            {
+                "name": "Sparse Fort",
+                "category": "heritage",
+                "description": "A curated highlight that remains visible for sparse profiles.",
+                "source_url": "https://example.test/sparse-city/fort",
+            }
+        ],
         "coverage_level": coverage_level,
         "best_season": None,
         "ideal_days": None,
@@ -379,6 +407,8 @@ def test_build_location_details_hides_deep_details_unless_full(coverage_level):
     assert details.nearby_excursions == ()
     assert details.description == location_row["description"]
     assert details.images and len(details.images) == 1
+    assert len(details.highlights) == 1
+    assert details.highlights[0].name == "Sparse Fort"
     assert details.license_name == "CC BY-SA 4.0"
 
 

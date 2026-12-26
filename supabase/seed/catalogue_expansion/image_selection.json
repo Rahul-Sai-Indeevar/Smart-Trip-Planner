@@ -1,0 +1,698 @@
+{
+  "Amritsar": [
+    {
+      "file_title": "File:The_Golden_Temple_of_Amrithsar_7.jpg",
+      "alt_text": "View of Golden Temple in Amritsar",
+      "caption": "Golden Temple"
+    },
+    {
+      "file_title": "File:Jallianwala_Bagh,_Amritsar_01.jpg",
+      "alt_text": "View of Jallianwala Bagh in Amritsar",
+      "caption": "Jallianwala Bagh"
+    }
+  ],
+  "Chandigarh": [
+    {
+      "file_title": "File:Chandigarh_Rock_Garden_4.jpg",
+      "alt_text": "View of Rock Garden of Chandigarh in Chandigarh",
+      "caption": "Rock Garden of Chandigarh"
+    },
+    {
+      "file_title": "File:Sukhna_Lake_Chandigarh_India.jpg",
+      "alt_text": "View of Sukhna Lake in Chandigarh",
+      "caption": "Sukhna Lake"
+    }
+  ],
+  "Shimla": [
+    {
+      "file_title": "File:Jakhoo_temple.jpg",
+      "alt_text": "View of Jakhu Temple in Shimla",
+      "caption": "Jakhu Temple"
+    },
+    {
+      "file_title": "File:The_Ridge_Shimla_5.jpg",
+      "alt_text": "The Ridge, Shimla in Shimla",
+      "caption": "The Ridge, Shimla"
+    }
+  ],
+  "Manali": [
+    {
+      "file_title": "File:Solang_Valley_,Manali,_Himachal_Pardes,_India.JPG",
+      "alt_text": "View of Solang Valley in Manali",
+      "caption": "Solang Valley"
+    },
+    {
+      "file_title": "File:Snow_capped_Mountains_near_Rohtang_Pass,_Kullu-Manali.jpg",
+      "alt_text": "View of Rohtang Pass in Manali",
+      "caption": "Rohtang Pass"
+    }
+  ],
+  "Dharamshala": [
+    {
+      "file_title": "File:McLeod_Ganj_Dharamkot_Dharmsala_Himachal_Pradesh_India_April_2014.jpg",
+      "alt_text": "View of McLeod Ganj in Dharamshala",
+      "caption": "McLeod Ganj"
+    },
+    {
+      "file_title": "File:Triund_(22356802630).jpg",
+      "alt_text": "View of Triund in Dharamshala",
+      "caption": "Triund"
+    }
+  ],
+  "Srinagar": [
+    {
+      "file_title": "File:Dal_Lake_Hazratbal_Srinagar.jpg",
+      "alt_text": "View of Dal Lake in Srinagar",
+      "caption": "Dal Lake"
+    },
+    {
+      "file_title": "File:Nishat_Bagh.JPG",
+      "alt_text": "View of Nishat Bagh in Srinagar",
+      "caption": "Nishat Bagh"
+    }
+  ],
+  "Leh": [
+    {
+      "file_title": "File:Leh_Palace_2011.jpg",
+      "alt_text": "View of Leh Palace in Leh",
+      "caption": "Leh Palace"
+    },
+    {
+      "file_title": "File:ISS054-E-7809_-_View_of_Earth_(cropped).jpg",
+      "alt_text": "View of Pangong Tso in Leh",
+      "caption": "Pangong Tso"
+    }
+  ],
+  "Rishikesh": [
+    {
+      "file_title": "File:Rishikesh-Lakshman_Jhula_by_Kaustubh_Nayyar.jpg",
+      "alt_text": "View of Lakshman Jhula in Rishikesh",
+      "caption": "Lakshman Jhula"
+    },
+    {
+      "file_title": "File:Triveni_Ghat_Krishna_Arjun_Rath.jpg",
+      "alt_text": "View of Triveni Ghat in Rishikesh",
+      "caption": "Triveni Ghat"
+    }
+  ],
+  "Haridwar": [
+    {
+      "file_title": "File:Evening_view_of_Har-ki-Pauri,_Haridwar.jpg",
+      "alt_text": "View of Har Ki Pauri in Haridwar",
+      "caption": "Har Ki Pauri"
+    },
+    {
+      "file_title": "File:Mansa_Devi_Temple,_Haridwar.JPG",
+      "alt_text": "View of Mansa Devi Temple in Haridwar",
+      "caption": "Mansa Devi Temple"
+    }
+  ],
+  "Dehradun": [
+    {
+      "file_title": "File:Robber's_cave_or_Gucchu_pani,_Dehradun.jpg",
+      "alt_text": "View of Robber's Cave, India in Dehradun",
+      "caption": "Robber's Cave, India"
+    },
+    {
+      "file_title": "File:Forest_Research_Institute_campus,_Dehradun,_India.jpg",
+      "alt_text": "View of Forest Research Institute in Dehradun",
+      "caption": "Forest Research Institute"
+    }
+  ],
+  "Nainital": [
+    {
+      "file_title": "File:The_Boat_and_The_Lake.jpg",
+      "alt_text": "View of Nainital Lake in Nainital",
+      "caption": "Nainital Lake"
+    },
+    {
+      "file_title": "File:Nainital_metro.jpg",
+      "alt_text": "Nainital town and lakeside promenade in Nainital",
+      "caption": "Nainital town and lakeside promenade"
+    }
+  ],
+  "Lucknow": [
+    {
+      "file_title": "File:Rumi_Darwaza_-_DSC2797-01.jpg",
+      "alt_text": "View of Rumi Darwaza in Lucknow",
+      "caption": "Rumi Darwaza"
+    },
+    {
+      "file_title": "File:Office_-_The_Residency_-_Lucknow_-_India.jpg",
+      "alt_text": "The Residency, Lucknow in Lucknow",
+      "caption": "The Residency, Lucknow"
+    }
+  ],
+  "Varanasi": [
+    {
+      "file_title": "File:Kashi_Vishwanath.jpg",
+      "alt_text": "View of Kashi Vishwanath Temple in Varanasi",
+      "caption": "Kashi Vishwanath Temple"
+    },
+    {
+      "file_title": "File:Dasaswamedh_ghat-varanasi_india-andres_larin.jpg",
+      "alt_text": "View of Dashashwamedh Ghat in Varanasi",
+      "caption": "Dashashwamedh Ghat"
+    }
+  ],
+  "Ayodhya": [
+    {
+      "file_title": "File:Ayodhya_celebrates_the_birth_of_Rama_and_his_brothers.jpg",
+      "alt_text": "View of Ram Janmabhoomi in Ayodhya",
+      "caption": "Ram Janmabhoomi"
+    },
+    {
+      "file_title": "File:Hanuman_Garhi_Temple,_a_major_religious_site_in_Ayodhya_utter_pradesh.jpg",
+      "alt_text": "View of Hanuman Garhi Temple in Ayodhya",
+      "caption": "Hanuman Garhi Temple"
+    }
+  ],
+  "Jodhpur": [
+    {
+      "file_title": "File:Mehrangarh_Fort_sanhita.jpg",
+      "alt_text": "View of Mehrangarh in Jodhpur",
+      "caption": "Mehrangarh"
+    },
+    {
+      "file_title": "File:Jaswant_Thada_Dawn.jpg",
+      "alt_text": "View of Jaswant Thada in Jodhpur",
+      "caption": "Jaswant Thada"
+    }
+  ],
+  "Udaipur": [
+    {
+      "file_title": "File:Udaipur_City_Palace.jpg",
+      "alt_text": "View of City Palace, Udaipur in Udaipur",
+      "caption": "City Palace, Udaipur"
+    },
+    {
+      "file_title": "File:Udaipur_Lake_India.JPG",
+      "alt_text": "View of Lake Pichola in Udaipur",
+      "caption": "Lake Pichola"
+    }
+  ],
+  "Jaisalmer": [
+    {
+      "file_title": "File:Jaisalmer_forteresse.jpg",
+      "alt_text": "View of Jaisalmer Fort in Jaisalmer",
+      "caption": "Jaisalmer Fort"
+    },
+    {
+      "file_title": "File:Main_entrance_of_Gadisar_Lake.jpg",
+      "alt_text": "View of Gadisar Lake in Jaisalmer",
+      "caption": "Gadisar Lake"
+    }
+  ],
+  "Pushkar": [
+    {
+      "file_title": "File:Evening_lights_by_the_Pushkar_Lake,_Pushkar.jpg",
+      "alt_text": "View of Pushkar Lake in Pushkar",
+      "caption": "Pushkar Lake"
+    },
+    {
+      "file_title": "File:Brahma_Temple,_Pushkar.jpg",
+      "alt_text": "View of Brahma Temple, Pushkar in Pushkar",
+      "caption": "Brahma Temple, Pushkar"
+    }
+  ],
+  "Ahmedabad": [
+    {
+      "file_title": "File:GANDHI_ASHRAM_03.jpg",
+      "alt_text": "View of Sabarmati Ashram in Ahmedabad",
+      "caption": "Sabarmati Ashram"
+    },
+    {
+      "file_title": "File:Adalaj_ki_Vav_Gujarat_240A1370_72.jpg",
+      "alt_text": "View of Adalaj Stepwell in Ahmedabad",
+      "caption": "Adalaj Stepwell"
+    }
+  ],
+  "Surat": [
+    {
+      "file_title": "File:Surat_Fort_(15345082318).jpg",
+      "alt_text": "View of Surat Castle in Surat",
+      "caption": "Surat Castle"
+    },
+    {
+      "file_title": "File:Dumasbeach1.jpg",
+      "alt_text": "View of Dumas Beach in Surat",
+      "caption": "Dumas Beach"
+    }
+  ],
+  "Vadodara": [
+    {
+      "file_title": "File:Lakshmi_Vilas_Palace,_Vadodara.jpg",
+      "alt_text": "View of Lakshmi Vilas Palace in Vadodara",
+      "caption": "Lakshmi Vilas Palace"
+    },
+    {
+      "file_title": "File:Jain_Temple,_Pavagadh_(cropped).jpg",
+      "alt_text": "View of Champaner-Pavagadh Archaeological Park in Vadodara",
+      "caption": "Champaner-Pavagadh Archaeological Park"
+    }
+  ],
+  "Pune": [
+    {
+      "file_title": "File:Front_view_of_Shaniwar_Wada_illuminated.jpg",
+      "alt_text": "View of Shaniwar Wada in Pune",
+      "caption": "Shaniwar Wada"
+    },
+    {
+      "file_title": "File:Sinhagad.jpg",
+      "alt_text": "View of Sinhagad in Pune",
+      "caption": "Sinhagad"
+    }
+  ],
+  "Nashik": [
+    {
+      "file_title": "File:Trimbakeshwar_Temple-Nashik-Maharashtra-1.jpg",
+      "alt_text": "View of Trimbakeshwar Temple in Nashik",
+      "caption": "Trimbakeshwar Temple"
+    },
+    {
+      "file_title": "File:Nasik_cave_17.jpg",
+      "alt_text": "View of Nasik Caves in Nashik",
+      "caption": "Nasik Caves"
+    }
+  ],
+  "Shirdi": [
+    {
+      "file_title": "File:Shirdi_Sai_Baba_3.jpg",
+      "alt_text": "Portrait of Sai Baba of Shirdi",
+      "caption": "Sai Baba of Shirdi"
+    },
+    {
+      "file_title": "File:Sai_baba_samadhi_mandir_.jpg",
+      "alt_text": "Kalash atop the Sai Baba Samadhi Mandir in Shirdi",
+      "caption": "Sai Baba Samadhi Mandir"
+    }
+  ],
+  "Mahabaleshwar": [
+    {
+      "file_title": "File:MAHABALESWAR_LANDSCAPE.jpg",
+      "alt_text": "View of Mahabaleshwar in Mahabaleshwar",
+      "caption": "Mahabaleshwar"
+    },
+    {
+      "file_title": "File:Boats_On_Venna_Lake.jpg",
+      "alt_text": "View of Venna Lake in Mahabaleshwar",
+      "caption": "Venna Lake"
+    }
+  ],
+  "Kolhapur": [
+    {
+      "file_title": "File:Mahalaxmi_Temple,_Kolhapur.jpg",
+      "alt_text": "View of Mahalakshmi Temple, Kolhapur in Kolhapur",
+      "caption": "Mahalakshmi Temple, Kolhapur"
+    },
+    {
+      "file_title": "File:Teen_darwaza_panhala.jpg",
+      "alt_text": "View of Panhala Fort in Kolhapur",
+      "caption": "Panhala Fort"
+    }
+  ],
+  "Dwarka": [
+    {
+      "file_title": "File:Dwarakadheesh_Temple,_2014.jpg",
+      "alt_text": "View of Dwarkadhish Temple in Dwarka",
+      "caption": "Dwarkadhish Temple"
+    },
+    {
+      "file_title": "File:Nageshwar.JPG",
+      "alt_text": "View of Nageshwar Jyotirlinga in Dwarka",
+      "caption": "Nageshwar Jyotirlinga"
+    }
+  ],
+  "Aurangabad": [
+    {
+      "file_title": "File:Bibi_ka_Maqbara,_Aurangabad,_Maharashtra_03.jpg",
+      "alt_text": "View of Bibi Ka Maqbara in Aurangabad",
+      "caption": "Bibi Ka Maqbara"
+    },
+    {
+      "file_title": "File:Ajanta_(63).jpg",
+      "alt_text": "View of Ajanta Caves in Aurangabad",
+      "caption": "Ajanta Caves"
+    }
+  ],
+  "Bhopal": [
+    {
+      "file_title": "File:East_Gateway_-_Stupa_1_-_Sanchi_Hill_2013-02-21_4398.JPG",
+      "alt_text": "View of Sanchi Stupa in Bhopal",
+      "caption": "Sanchi Stupa"
+    },
+    {
+      "file_title": "File:Upper_Lake,_Bhopal,_M.P.jpg",
+      "alt_text": "View of Bhojtal in Bhopal",
+      "caption": "Bhojtal"
+    }
+  ],
+  "Indore": [
+    {
+      "file_title": "File:Indore_Rajwada01.jpg",
+      "alt_text": "View of Rajwada in Indore",
+      "caption": "Rajwada"
+    },
+    {
+      "file_title": "File:Lalbagh_palace,_Indore.jpg",
+      "alt_text": "View of Lalbagh Palace in Indore",
+      "caption": "Lalbagh Palace"
+    }
+  ],
+  "Ujjain": [
+    {
+      "file_title": "File:Mahakaleshwar_Temple,_Ujjain.jpg",
+      "alt_text": "View of Mahakaleshwar Jyotirlinga in Ujjain",
+      "caption": "Mahakaleshwar Jyotirlinga"
+    },
+    {
+      "file_title": "File:Kal_Bhairav_temple_Ujjain.jpg",
+      "alt_text": "View of Kal Bhairav Temple, Ujjain in Ujjain",
+      "caption": "Kal Bhairav Temple, Ujjain"
+    }
+  ],
+  "Gwalior": [
+    {
+      "file_title": "File:Gwalior_Fort_front.jpg",
+      "alt_text": "View of Gwalior Fort in Gwalior",
+      "caption": "Gwalior Fort"
+    },
+    {
+      "file_title": "File:Jai_Vilas_Palace_(_Scindia_Palace).jpg",
+      "alt_text": "View of Jai Vilas Mahal in Gwalior",
+      "caption": "Jai Vilas Mahal"
+    }
+  ],
+  "Khajuraho": [
+    {
+      "file_title": "File:Khajuraho.KandariyaMahadeva.jpg",
+      "alt_text": "View of Kandariya Mahadeva Temple in Khajuraho",
+      "caption": "Kandariya Mahadeva Temple"
+    },
+    {
+      "file_title": "File:Khajuraho-Lakshmana_temple.JPG",
+      "alt_text": "View of Lakshmana Temple, Khajuraho in Khajuraho",
+      "caption": "Lakshmana Temple, Khajuraho"
+    }
+  ],
+  "Nagpur": [
+    {
+      "file_title": "File:Dheekshabhoomi_in_Nagpur.jpg",
+      "alt_text": "View of Deekshabhoomi in Nagpur",
+      "caption": "Deekshabhoomi"
+    },
+    {
+      "file_title": "File:Sitabuldi_fort_gate.JPG",
+      "alt_text": "View of Sitabuldi Fort in Nagpur",
+      "caption": "Sitabuldi Fort"
+    }
+  ],
+  "Raipur": [
+    {
+      "file_title": "File:Mahamaya_Mandir,Raipur.JPG",
+      "alt_text": "View of Mahamaya Temple, Raipur in Raipur",
+      "caption": "Mahamaya Temple, Raipur"
+    },
+    {
+      "file_title": "File:Sri_Ram_Mandir_raipur_.jpg",
+      "alt_text": "Raipur old city in Raipur",
+      "caption": "Raipur old city"
+    }
+  ],
+  "Kolkata": [
+    {
+      "file_title": "File:Victoria_Memorial_situated_in_Kolkata.jpg",
+      "alt_text": "View of Victoria Memorial, Kolkata in Kolkata",
+      "caption": "Victoria Memorial, Kolkata"
+    },
+    {
+      "file_title": "File:Howrah_bridge_at_night.jpg",
+      "alt_text": "View of Howrah Bridge in Kolkata",
+      "caption": "Howrah Bridge"
+    }
+  ],
+  "Darjeeling": [
+    {
+      "file_title": "File:Tiger_Hill_Darjeeling_West_Bengal_India_(3).JPG",
+      "alt_text": "View of Tiger Hill, Darjeeling in Darjeeling",
+      "caption": "Tiger Hill, Darjeeling"
+    },
+    {
+      "file_title": "File:Batasia_Loop_War_Memorial_with_Kanchanjunga.jpg",
+      "alt_text": "View of Batasia Loop in Darjeeling",
+      "caption": "Batasia Loop"
+    }
+  ],
+  "Puri": [
+    {
+      "file_title": "File:Shri_Jagannath_temple.jpg",
+      "alt_text": "View of Jagannath Temple, Puri in Puri",
+      "caption": "Jagannath Temple, Puri"
+    },
+    {
+      "file_title": "File:Puri_Sea_Beach_viewed_from_the_light_house.jpg",
+      "alt_text": "View of Puri Beach in Puri",
+      "caption": "Puri Beach"
+    }
+  ],
+  "Konark": [
+    {
+      "file_title": "File:Konarka_Temple.jpg",
+      "alt_text": "View of Konark Sun Temple in Konark",
+      "caption": "Konark Sun Temple"
+    },
+    {
+      "file_title": "File:Chandrabhaga_beach.jpg",
+      "alt_text": "View of Chandrabhaga Beach in Konark",
+      "caption": "Chandrabhaga Beach"
+    }
+  ],
+  "Patna": [
+    {
+      "file_title": "File:Golghar_४.jpg",
+      "alt_text": "View of Golghar in Patna",
+      "caption": "Golghar"
+    },
+    {
+      "file_title": "File:Temple_No.-_3,_Nalanda_Archaeological_Site.jpg",
+      "alt_text": "View of Nalanda mahavihara in Patna",
+      "caption": "Nalanda mahavihara"
+    }
+  ],
+  "Bodh Gaya": [
+    {
+      "file_title": "File:Mahabodhitemple.jpg",
+      "alt_text": "View of Mahabodhi Temple in Bodh Gaya",
+      "caption": "Mahabodhi Temple"
+    },
+    {
+      "file_title": "File:Great_Buddha_Statue,_Bodh_Gaya_at_Sunset.jpg",
+      "alt_text": "View of Great Buddha, Bodh Gaya in Bodh Gaya",
+      "caption": "Great Buddha, Bodh Gaya"
+    }
+  ],
+  "Ranchi": [
+    {
+      "file_title": "File:Dassam_falls.jpg",
+      "alt_text": "View of Dassam Falls in Ranchi",
+      "caption": "Dassam Falls"
+    },
+    {
+      "file_title": "File:17th_century_Jagannath_temple_Ranchi_Jharkhand_-_9.jpg",
+      "alt_text": "View of Jagannath Temple, Ranchi in Ranchi",
+      "caption": "Jagannath Temple, Ranchi"
+    }
+  ],
+  "Gangtok": [
+    {
+      "file_title": "File:Rumtek_Monastery_alias_Dharma_Chakra_Centre_near_Gangtok,_East_Sikkim_09.jpg",
+      "alt_text": "View of Rumtek Monastery in Gangtok",
+      "caption": "Rumtek Monastery"
+    },
+    {
+      "file_title": "File:Tsongmo_Lake_or_Changu_Lake_-_East_Sikkim.jpg",
+      "alt_text": "View of Lake Tsomgo in Gangtok",
+      "caption": "Lake Tsomgo"
+    }
+  ],
+  "Shillong": [
+    {
+      "file_title": "File:Elephant_Falls_Meghalaya.jpg",
+      "alt_text": "View of Elephant Falls in Shillong",
+      "caption": "Elephant Falls"
+    },
+    {
+      "file_title": "File:Umiam_Lake_-_by_Vikramjit_Kakati.png",
+      "alt_text": "View of Umiam Lake in Shillong",
+      "caption": "Umiam Lake"
+    }
+  ],
+  "Imphal": [
+    {
+      "file_title": "File:The_Loktak_Lake.jpg",
+      "alt_text": "View of Loktak Lake in Imphal",
+      "caption": "Loktak Lake"
+    },
+    {
+      "file_title": "File:The_sacred_idols_of_God_Pakhangba_and_his_divine_consort_kept_inside_the_Pakhangba_Temple_in_the_Kangla_Fort_in_Imphal.jpg",
+      "alt_text": "View of Kangla Fort in Imphal",
+      "caption": "Kangla Fort"
+    }
+  ],
+  "Tirupati": [
+    {
+      "file_title": "File:Tirumala_090615.jpg",
+      "alt_text": "View of Venkateswara Temple, Tirumala in Tirupati",
+      "caption": "Venkateswara Temple, Tirumala"
+    },
+    {
+      "file_title": "File:Kapilatheertam.jpg",
+      "alt_text": "View of Kapila Theertham in Tirupati",
+      "caption": "Kapila Theertham"
+    }
+  ],
+  "Visakhapatnam": [
+    {
+      "file_title": "File:RK_Beach_Night.jpg",
+      "alt_text": "View of RK Beach in Visakhapatnam",
+      "caption": "RK Beach"
+    },
+    {
+      "file_title": "File:Araku-valley.jpg",
+      "alt_text": "View of Araku Valley in Visakhapatnam",
+      "caption": "Araku Valley"
+    }
+  ],
+  "Vijayawada": [
+    {
+      "file_title": "File:Kanakadurga_Temple_gopuram.jpg",
+      "alt_text": "View of Kanaka Durga Temple in Vijayawada",
+      "caption": "Kanaka Durga Temple"
+    },
+    {
+      "file_title": "File:Prakasam_Barrage_from_Vijayawada_to_Guntur_2_(November_2018).jpg",
+      "alt_text": "View of Prakasam Barrage in Vijayawada",
+      "caption": "Prakasam Barrage"
+    }
+  ],
+  "Tiruchirappalli": [
+    {
+      "file_title": "File:Ranganathaswamy_temple_tiruchirappalli.jpg",
+      "alt_text": "View of Ranganathaswamy Temple, Srirangam in Tiruchirappalli",
+      "caption": "Ranganathaswamy Temple, Srirangam"
+    },
+    {
+      "file_title": "File:തിരുച്ചിമലക്കോട്ട.jpg",
+      "alt_text": "View of Ucchi Pillayar Temple, Rockfort in Tiruchirappalli",
+      "caption": "Ucchi Pillayar Temple, Rockfort"
+    }
+  ],
+  "Kodaikanal": [
+    {
+      "file_title": "File:Kodaikanal_lake.jpg",
+      "alt_text": "View of Kodaikanal Lake in Kodaikanal",
+      "caption": "Kodaikanal Lake"
+    },
+    {
+      "file_title": "File:Boating_in_Kodaikanal_Lake_with_Mist.jpg",
+      "alt_text": "Kodaikanal town in Kodaikanal",
+      "caption": "Kodaikanal town"
+    }
+  ],
+  "Thiruvananthapuram": [
+    {
+      "file_title": "File:Padmanabhaswamy_Temple_in_Trivandrum_India.jpg",
+      "alt_text": "View of Padmanabhaswamy Temple in Thiruvananthapuram",
+      "caption": "Padmanabhaswamy Temple"
+    },
+    {
+      "file_title": "File:Napier_Museum_South_side_15_45_45_372000.jpeg",
+      "alt_text": "View of Napier Museum in Thiruvananthapuram",
+      "caption": "Napier Museum"
+    }
+  ],
+  "Kozhikode": [
+    {
+      "file_title": "File:Kozhikode_Beach_Coastline.jpg",
+      "alt_text": "View of Kozhikode Beach in Kozhikode",
+      "caption": "Kozhikode Beach"
+    },
+    {
+      "file_title": "File:Kappad_Beach.jpg",
+      "alt_text": "View of Kappad in Kozhikode",
+      "caption": "Kappad"
+    }
+  ],
+  "Alappuzha": [
+    {
+      "file_title": "File:Alleppey_beach.jpg",
+      "alt_text": "View of Alappuzha Beach in Alappuzha",
+      "caption": "Alappuzha Beach"
+    },
+    {
+      "file_title": "File:Kumarkom.jpg",
+      "alt_text": "View of Vembanad in Alappuzha",
+      "caption": "Vembanad"
+    }
+  ],
+  "Mangaluru": [
+    {
+      "file_title": "File:Kadri_temple_entrance_mangalore.jpg",
+      "alt_text": "View of Kadri Manjunath Temple in Mangaluru",
+      "caption": "Kadri Manjunath Temple"
+    },
+    {
+      "file_title": "File:Panambur_Beach_Mangalore.jpg",
+      "alt_text": "View of Panambur Beach in Mangaluru",
+      "caption": "Panambur Beach"
+    }
+  ],
+  "Udupi": [
+    {
+      "file_title": "File:Udupi_Sri_Krishna_Matha_Temple.jpg",
+      "alt_text": "View of Udupi Sri Krishna Matha in Udupi",
+      "caption": "Udupi Sri Krishna Matha"
+    },
+    {
+      "file_title": "File:Malpe_Beach_2.jpg",
+      "alt_text": "View of Malpe in Udupi",
+      "caption": "Malpe"
+    }
+  ],
+  "Gokarna": [
+    {
+      "file_title": "File:Main_entry_to_the_Mahabaleshwar_Temple_at_Gokaran.jpg",
+      "alt_text": "View of Mahabaleshwar Temple, Gokarna in Gokarna",
+      "caption": "Mahabaleshwar Temple, Gokarna"
+    },
+    {
+      "file_title": "File:Delight_india.jpg",
+      "alt_text": "Gokarna town and coastline in Gokarna",
+      "caption": "Gokarna town and coastline"
+    }
+  ],
+  "Badami": [
+    {
+      "file_title": "File:Vishnu_image_inside_cave_number_3_in_Badami.jpg",
+      "alt_text": "View of Badami cave temples in Badami",
+      "caption": "Badami cave temples"
+    },
+    {
+      "file_title": "File:Agastya_Lake_-_Badami,_views_from_caves_-_hamvrvb102k22_(35).jpg",
+      "alt_text": "View of Agastya Lake in Badami",
+      "caption": "Agastya Lake"
+    }
+  ],
+  "Madikeri": [
+    {
+      "file_title": "File:Abbey_Falls_New.jpg",
+      "alt_text": "View of Abbey Falls in Madikeri",
+      "caption": "Abbey Falls"
+    },
+    {
+      "file_title": "File:Raja's_Seat_View_Point.jpg",
+      "alt_text": "Madikeri town in Madikeri",
+      "caption": "Madikeri town"
+    }
+  ]
+}

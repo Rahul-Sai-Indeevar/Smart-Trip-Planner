@@ -4,11 +4,15 @@ Usage:
     python image_pipeline.py --refresh-cache
     python image_pipeline.py --sync-db
     python image_pipeline.py --refresh-cache --sync-db
+    python image_pipeline.py --refresh-cache --scope all
+    python image_pipeline.py --sync-db --scope all
 
 The script uses the public MediaWiki API, checks that every selected file has a
 free licence, caches the resulting metadata in
-``supabase/seed/location_images.json`` and can optionally upsert it into
-PostgreSQL. It does not download or rehost image binaries.
+``supabase/seed/location_images.json`` (base 25 cities) and
+``supabase/seed/catalogue_expansion/location_images.json`` (58 standard cities)
+and can optionally upsert it into PostgreSQL. It does not download or rehost
+image binaries.
 """
 
 from __future__ import annotations
@@ -34,6 +38,14 @@ from seed_data import SEED_IMAGES_PATH
 
 COMMONS_API = "https://commons.wikimedia.org/w/api.php"
 USER_AGENT = "smart-trip-planner/0.2 (educational project; Wikimedia API catalogue build)"
+EXPANSION_DIR = (
+    Path(__file__).resolve().parent
+    / "supabase"
+    / "seed"
+    / "catalogue_expansion"
+)
+EXPANSION_SELECTION_PATH = EXPANSION_DIR / "image_selection.json"
+EXPANSION_IMAGES_PATH = EXPANSION_DIR / "location_images.json"
 
 # Files were selected from the English Wikipedia articles for each destination.
 # The script still fetches fresh URLs, dimensions, authors and licences from Commons.
@@ -341,6 +353,37 @@ IMAGE_SELECTION: dict[str, list[dict[str, str]]] = {
 }
 
 
+def load_expansion_image_selection(
+    path: Path = EXPANSION_SELECTION_PATH,
+) -> dict[str, list[dict[str, str]]]:
+    """Load and validate the 58-city expansion image selection file."""
+    with path.open(encoding="utf-8") as handle:
+        payload = json.load(handle)
+    if not isinstance(payload, dict) or not payload:
+        raise ValueError("image_selection.json must contain a city selection object")
+    selection: dict[str, list[dict[str, str]]] = {}
+    for location, items in payload.items():
+        if not isinstance(location, str) or not location.strip():
+            raise ValueError("image_selection.json contains an invalid city name")
+        if not isinstance(items, list) or not items:
+            raise ValueError(f"{location} needs at least one selected image")
+        normalized: list[dict[str, str]] = []
+        for item in items:
+            if not isinstance(item, dict):
+                raise ValueError(f"{location} image selection entries must be objects")
+            entry: dict[str, str] = {}
+            for field in ("file_title", "alt_text", "caption"):
+                value = item.get(field)
+                if not isinstance(value, str) or not value.strip():
+                    raise ValueError(f"{location} image selection is missing {field}")
+                entry[field] = value.strip()
+            if not entry["file_title"].startswith("File:"):
+                raise ValueError(f"{location} image title must start with File:")
+            normalized.append(entry)
+        selection[location.strip()] = normalized
+    return selection
+
+
 def _session() -> requests.Session:
     session = requests.Session()
     session.headers.update({"User-Agent": USER_AGENT})
@@ -411,6 +454,10 @@ def _metadata_from_page(page: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _file_title_key(title: str) -> str:
+    return " ".join(str(title).replace("_", " ").split()).casefold()
+
+
 def fetch_image_metadata(selection: dict[str, list[dict[str, str]]] | None = None) -> list[dict[str, Any]]:
     """Fetch current Wikimedia Commons metadata for the curated image selection."""
     selection = IMAGE_SELECTION if selection is None else selection
@@ -440,17 +487,14 @@ def fetch_image_metadata(selection: dict[str, list[dict[str, str]]] | None = Non
         payload = response.json()
         for page in payload.get("query", {}).get("pages", {}).values():
             if "imageinfo" in page:
-                pages[page["title"]] = page
+                pages[_file_title_key(page["title"])] = page
         time.sleep(0.3)
 
     resolved: dict[str, dict[str, Any]] = {}
     for location, items in selection.items():
         for sort_order, item in enumerate(items, start=1):
             file_title = item["file_title"]
-            page = pages.get(file_title)
-            if page is None:
-                matches = [value for title, value in pages.items() if title.casefold() == file_title.casefold()]
-                page = matches[0] if matches else None
+            page = pages.get(_file_title_key(file_title))
             if page is None:
                 raise ValueError(f"Commons file not found: {file_title}")
             metadata = _metadata_from_page(page)
@@ -477,8 +521,11 @@ def build_cache(images: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def refresh_cache(path: Path = SEED_IMAGES_PATH) -> dict[str, Any]:
-    images = fetch_image_metadata()
+def refresh_cache(
+    path: Path = SEED_IMAGES_PATH,
+    selection: dict[str, list[dict[str, str]]] | None = None,
+) -> dict[str, Any]:
+    images = fetch_image_metadata(selection)
     cache = build_cache(images)
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".tmp")
@@ -515,19 +562,43 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Upsert cached image metadata into the DATABASE_URL database.",
     )
+    parser.add_argument(
+        "--scope",
+        choices=("base", "expansion", "all"),
+        default="base",
+        help=(
+            "Image bundle to refresh/sync: base 25-city cache, 58-city expansion "
+            "cache, or both (default: base)."
+        ),
+    )
     args = parser.parse_args(argv)
     if not (args.refresh_cache or args.sync_db):
         args.refresh_cache = True
 
+    project_root = Path(__file__).resolve().parent
     if args.refresh_cache:
-        cache = refresh_cache()
-        print(
-            f"Wrote {len(cache['images'])} attributed images to {SEED_IMAGES_PATH.relative_to(Path(__file__).resolve().parent)}"
-        )
+        refresh_targets: list[tuple[Path, dict[str, list[dict[str, str]]] | None]] = []
+        if args.scope in {"base", "all"}:
+            refresh_targets.append((SEED_IMAGES_PATH, None))
+        if args.scope in {"expansion", "all"}:
+            refresh_targets.append(
+                (EXPANSION_IMAGES_PATH, load_expansion_image_selection())
+            )
+        for path, selection in refresh_targets:
+            cache = refresh_cache(path, selection)
+            print(
+                f"Wrote {len(cache['images'])} attributed images to "
+                f"{path.relative_to(project_root)}"
+            )
     if args.sync_db:
         from seed_data import load_seed_images
 
-        count = sync_database(load_seed_images())
+        images: list[dict[str, Any]] = []
+        if args.scope in {"base", "all"}:
+            images.extend(load_seed_images(SEED_IMAGES_PATH))
+        if args.scope in {"expansion", "all"}:
+            images.extend(load_seed_images(EXPANSION_IMAGES_PATH))
+        count = sync_database(images)
         print(f"Upserted {count} images into PostgreSQL.")
     return 0
 

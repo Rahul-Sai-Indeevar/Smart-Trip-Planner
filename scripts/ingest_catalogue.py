@@ -43,6 +43,7 @@ if __package__ in (None, ""):
 
 import psycopg
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 
 from config import ConfigError, get_settings
 
@@ -85,6 +86,8 @@ INT_RE = re.compile(r"^-?\d+$")
 NUMBER_RE = re.compile(r"^-?\d+(?:\.\d+)?$")
 
 # Fields older bodies must not smuggle into the catalogue through this tool.
+HIGHLIGHT_FIELDS = frozenset({"name", "category", "description", "source_url"})
+
 FORBIDDEN_FIELDS = frozenset(
     {
         "image",
@@ -123,6 +126,7 @@ ALLOWED_FIELDS: dict[str, frozenset[str]] = {
             "ideal_days",
             "budget_tier",
             "nearest_hub_slug",
+            "highlights",
             "source_url",
             "license_name",
             "license_url",
@@ -471,6 +475,50 @@ def _parse_list(value: Any, field_name: str, *, max_items: int) -> list[Any]:
     return items
 
 
+def _highlights_value(raw: Mapping[str, Any]) -> list[dict[str, Any]]:
+    parsed = _parse_list(raw.get("highlights"), "highlights", max_items=6)
+    if raw.get("highlights") in (None, ""):
+        return []
+    seen_names: set[str] = set()
+    result: list[dict[str, Any]] = []
+    for index, item in enumerate(parsed, start=1):
+        prefix = f"highlights[{index}]"
+        if not isinstance(item, Mapping):
+            _error("highlights", f"{prefix} must be an object")
+        unknown = sorted(key for key in item if key not in HIGHLIGHT_FIELDS)
+        if unknown:
+            blocked = sorted(str(key) for key in unknown if str(key) in FORBIDDEN_FIELDS)
+            if blocked:
+                _error(
+                    str(blocked[0]),
+                    "blobs, timetable dumps and scraped payloads are not accepted in highlights",
+                )
+            _error(str(unknown[0]), f"unsupported field {unknown[0]!r} for highlights")
+        name = _text(item, "name", required=True, min_len=1, max_len=120)
+        assert name is not None
+        if name.casefold() in seen_names:
+            _error("highlights", f"{prefix} duplicates a highlight name")
+        seen_names.add(name.casefold())
+        category = _text(item, "category", max_len=40)
+        if category is not None and not TOKEN_RE.fullmatch(category):
+            _error("category", f"{prefix} category must be a lowercase hyphenated token")
+        description = _text(item, "description", required=True, min_len=20, max_len=500)
+        assert description is not None
+        source_url = _public_http_url(
+            item.get("source_url"), "source_url", required=True
+        )
+        assert source_url is not None
+        result.append(
+            {
+                "name": name,
+                "category": category,
+                "description": description,
+                "source_url": source_url,
+            }
+        )
+    return result
+
+
 def _public_http_url(value: Any, field_name: str, *, required: bool = True) -> str | None:
     if value is None or (isinstance(value, str) and not value.strip()):
         if required:
@@ -631,6 +679,7 @@ def normalize_row(kind: str, raw: Mapping[str, Any]) -> dict[str, Any]:
             "currency": currency,
             "region": region,
             "themes": themes,
+            "highlights": _highlights_value(raw),
             "coverage_level": coverage_level,
             "best_season": best_season,
             "ideal_days": ideal_days,
@@ -1441,6 +1490,7 @@ def _apply_chunk(
                     "price_checked_at",
                     "region",
                     "themes",
+                    "highlights",
                     "coverage_level",
                     "best_season",
                     "ideal_days",
@@ -1464,6 +1514,7 @@ def _apply_chunk(
                         row["last_verified_at"],
                         row["region"],
                         row["themes"],
+                        Jsonb(row["highlights"]),
                         row["coverage_level"],
                         row["best_season"],
                         row["ideal_days"],

@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import date
 from pathlib import Path
 
 import seed_data
+from image_pipeline import is_allowed_license, load_expansion_image_selection
 from scripts.ingest_catalogue import (
     ALLOWED_REGIONS,
     COVERAGE_LEVELS,
@@ -12,13 +14,14 @@ from scripts.ingest_catalogue import (
     run_ingestion,
 )
 
-EXPANSION_PATH = (
+EXPANSION_DIR = (
     Path(__file__).resolve().parent.parent
     / "supabase"
     / "seed"
     / "catalogue_expansion"
-    / "locations.jsonl"
 )
+EXPANSION_PATH = EXPANSION_DIR / "locations.jsonl"
+EXPANSION_IMAGES_PATH = EXPANSION_DIR / "location_images.json"
 
 
 def load_expansion_rows() -> list[dict]:
@@ -92,6 +95,70 @@ def test_expansion_rows_are_honest_licensed_standard_profiles():
         assert normalized["budget_tier"] is None
         assert normalized["avg_food_cost_per_day"] is None
         assert normalized["nearest_hub_slug"] is None
+        highlights = normalized["highlights"]
+        assert len(highlights) == 3
+        assert len({item["name"].casefold() for item in highlights}) == 3
+        for item in highlights:
+            assert item["name"]
+            assert re.fullmatch(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*", item["category"])
+            assert 40 <= len(item["description"]) <= 500
+            assert item["source_url"].startswith("https://en.wikipedia.org/wiki/")
+
+
+def test_expansion_image_selection_and_cache_are_licensed_and_complete():
+    rows = load_expansion_rows()
+    names = {row["name"] for row in rows}
+    selection = load_expansion_image_selection()
+    assert set(selection) == names
+    assert all(len(items) == 2 for items in selection.values())
+    assert all(
+        set(item) == {"file_title", "alt_text", "caption"}
+        and item["file_title"].startswith("File:")
+        and item["alt_text"]
+        and item["caption"]
+        for items in selection.values()
+        for item in items
+    )
+
+    payload = json.loads(EXPANSION_IMAGES_PATH.read_text(encoding="utf-8"))
+    assert payload["source"].startswith("Wikimedia Commons API")
+    images = payload["images"]
+    assert len(images) == 116
+    assert len({image["file_title"] for image in images}) == 116
+    assert {image["location"] for image in images} == names
+    for location, selected in selection.items():
+        cached = sorted(
+            (image for image in images if image["location"] == location),
+            key=lambda image: image["sort_order"],
+        )
+        assert len(cached) == 2
+        assert sorted(
+            image["file_title"].replace("_", " ").casefold() for image in cached
+        ) == sorted(item["file_title"].replace("_", " ").casefold() for item in selected)
+        assert [image["is_primary"] for image in cached] == [True, False]
+        assert [image["sort_order"] for image in cached] == [1, 2]
+        assert [image["alt_text"] for image in cached] == [
+            item["alt_text"] for item in selected
+        ]
+        assert [image["caption"] for image in cached] == [
+            item["caption"] for item in selected
+        ]
+
+    for image in images:
+        assert is_allowed_license(image["license_name"])
+        assert image["author"]
+        if image["license_url"] is not None:
+            assert image["license_url"].startswith(
+                ("http://creativecommons.org/", "https://creativecommons.org/")
+            )
+        assert image["url"].startswith("https://upload.wikimedia.org/")
+        assert image["thumb_url"].startswith(
+            ("https://upload.wikimedia.org/", "https://thumb.wikimedia.org/")
+        )
+        assert image["source_page_url"].startswith(
+            "https://commons.wikimedia.org/wiki/File:"
+        )
+        assert image["width"] > 0 and image["height"] > 0
 
 
 def test_expansion_file_passes_chunked_ingestion_validation():

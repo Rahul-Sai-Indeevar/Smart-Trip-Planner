@@ -276,6 +276,14 @@ class LocationContext:
 
 
 @dataclass(frozen=True)
+class LocationHighlight:
+    name: str
+    description: str
+    category: str | None
+    source_url: str
+
+
+@dataclass(frozen=True)
 class LocationDetails:
     name: str
     slug: str
@@ -290,6 +298,7 @@ class LocationDetails:
     public_trips: tuple[PublicTrip, ...]
     region: str | None = None
     themes: tuple[str, ...] = ()
+    highlights: tuple[LocationHighlight, ...] = ()
     coverage_level: str = "full"
     best_season: str | None = None
     ideal_days: int | None = None

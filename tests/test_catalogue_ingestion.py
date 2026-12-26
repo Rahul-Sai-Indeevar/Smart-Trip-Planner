@@ -14,6 +14,7 @@ from scripts.ingest_catalogue import (
     ExistingState,
     IngestError,
     IngestInputError,
+    RowValidationError,
     discover_files,
     normalize_row,
     run_ingestion,
@@ -156,6 +157,17 @@ def _excursion(**overrides):
         "license_name": LICENSE_NAME,
         "license_url": LICENSE_URL,
         "last_verified_at": VERIFIED,
+    }
+    row.update(overrides)
+    return row
+
+
+def _highlight(**overrides):
+    row = {
+        "name": "Test Fort",
+        "category": "heritage",
+        "description": "A preserved synthetic fort used only for ingestion validation tests.",
+        "source_url": "https://example.test/highlights/test-fort",
     }
     row.update(overrides)
     return row
@@ -530,6 +542,73 @@ def test_full_coverage_requires_deep_profile_fields():
     )
     assert standard["coverage_level"] == "standard"
     assert standard["region"] == "North India"
+
+
+def test_location_highlights_accept_json_lists_and_reject_unsafe_or_oversized_items():
+    highlight = _highlight()
+    normalized = normalize_row("locations", _location(highlights=[highlight]))
+    assert normalized["highlights"] == [
+        {
+            "name": "Test Fort",
+            "category": "heritage",
+            "description": "A preserved synthetic fort used only for ingestion validation tests.",
+            "source_url": "https://example.test/highlights/test-fort",
+        }
+    ]
+    csv_value = normalize_row(
+        "locations",
+        {**_location(), "highlights": json.dumps([highlight])},
+    )
+    assert csv_value["highlights"] == normalized["highlights"]
+    assert normalize_row("locations", _location())["highlights"] == []
+
+    cases = [
+        (
+            {"highlights": [_highlight(name=f"Place {index}") for index in range(7)]},
+            "highlights",
+            "at most 6 entries",
+        ),
+        (
+            {"highlights": [_highlight(source_url=None)]},
+            "source_url",
+            "source_url is required",
+        ),
+        (
+            {"highlights": [_highlight(source_url="http://127.0.0.1/private")]},
+            "source_url",
+            "private or reserved",
+        ),
+        (
+            {"highlights": [_highlight(name="Same"), _highlight(name="same")]},
+            "highlights",
+            "duplicates a highlight name",
+        ),
+        (
+            {"highlights": [{**_highlight(), "image_blob": "AAAA"}]},
+            "image_blob",
+            "blobs, timetable dumps",
+        ),
+        (
+            {"highlights": [{**_highlight(), "image_url": "https://example.test/a.jpg"}]},
+            "image_url",
+            "unsupported field",
+        ),
+        (
+            {"highlights": [_highlight(description="too short")]},
+            "description",
+            "between 20 and 500",
+        ),
+        (
+            {"highlights": [_highlight(category="Heritage")]},
+            "category",
+            "lowercase hyphenated",
+        ),
+    ]
+    for change, field_name, expected_message in cases:
+        with pytest.raises(RowValidationError) as exc_info:
+            normalize_row("locations", _location(**change))
+        assert exc_info.value.field == field_name
+        assert expected_message in str(exc_info.value)
 
 
 def test_existing_reference_checks_name_collision_downgrade_and_update_counts():

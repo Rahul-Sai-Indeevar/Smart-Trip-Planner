@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DestinationPanel } from "@/components/destination-panel";
@@ -33,6 +33,7 @@ const CHENNAI_INFO: LocationInfo = {
   ideal_days: 3,
   budget_tier: "midrange",
   last_verified_at: "2026-12-23",
+  highlights: [],
   images: [],
   image_url: null,
   ai_pitch: null,
@@ -219,6 +220,143 @@ describe("DestinationPanel catalogue depth", () => {
       ).toBeInTheDocument();
     },
   );
+
+  it("renders standard coverage photos and places to explore while hiding deep details", async () => {
+    mockedGetLocationInfo.mockResolvedValue({
+      ...CHENNAI_INFO,
+      name: "Amritsar",
+      state: "Punjab",
+      description:
+        "Amritsar is a major cultural and spiritual centre in Punjab.",
+      source_url: "https://en.wikipedia.org/wiki/Amritsar",
+      region: "North India",
+      themes: ["heritage", "pilgrimage"],
+      coverage_level: "standard",
+      details_limited: true,
+      coverage_note:
+        "Details limited: this destination has a standard coverage profile, so verified stay, activity and nearby-excursion details are not available yet.",
+      best_season: null,
+      ideal_days: null,
+      budget_tier: null,
+      images: [
+        {
+          file_title: "File:The Golden Temple of Amrithsar 7.jpg",
+          url: "https://upload.wikimedia.org/wikipedia/commons/9/94/The_Golden_Temple_of_Amrithsar_7.jpg",
+          thumb_url:
+            "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/94/The_Golden_Temple_of_Amrithsar_7.jpg/1280px-The_Golden_Temple_of_Amrithsar_7.jpg",
+          width: 4176,
+          height: 2784,
+          alt_text: "View of Golden Temple in Amritsar",
+          caption: "Golden Temple at dusk",
+          author: "Shagil Kannur",
+          license_name: "CC BY-SA 4.0",
+          license_url: "https://creativecommons.org/licenses/by-sa/4.0",
+          source_page_url:
+            "https://commons.wikimedia.org/wiki/File:The_Golden_Temple_of_Amrithsar_7.jpg",
+          attribution: "Shagil Kannur (CC BY-SA 4.0), via Wikimedia Commons",
+          is_primary: true,
+          sort_order: 1,
+        },
+      ],
+      highlights: [
+        {
+          name: "Golden Temple",
+          category: "pilgrimage",
+          description:
+            "A landmark Sikh gurdwara and the spiritual heart of Amritsar.",
+          source_url: "https://en.wikipedia.org/wiki/Golden_Temple",
+        },
+        {
+          name: "Jallianwala Bagh",
+          category: "history",
+          description:
+            "A memorial garden preserving the site of the 1919 massacre.",
+          source_url: "javascript:alert(1)",
+        },
+      ],
+    });
+
+    render(
+      <DestinationPanel
+        placeName="Amritsar"
+        onClose={vi.fn()}
+        onPlanFrom={vi.fn()}
+        onAddStop={vi.fn()}
+        isSource={false}
+        isDestination={false}
+        canAddStop
+      />,
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "Amritsar" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByAltText("View of Golden Temple in Amritsar"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Golden Temple at dusk")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "CC BY-SA 4.0" }),
+    ).toHaveAttribute(
+      "href",
+      "https://creativecommons.org/licenses/by-sa/4.0",
+    );
+    expect(
+      screen.getByRole("link", { name: "Wikimedia source" }),
+    ).toHaveAttribute(
+      "href",
+      "https://commons.wikimedia.org/wiki/File:The_Golden_Temple_of_Amrithsar_7.jpg",
+    );
+    expect(
+      screen.getByRole("note", { name: "Standard coverage: details limited" }),
+    ).toBeInTheDocument();
+    const exploreHeading = screen.getByRole("heading", {
+      name: "Places to explore",
+    });
+    expect(exploreHeading).toBeInTheDocument();
+    const exploreSection = exploreHeading.closest("section");
+    expect(exploreSection).not.toBeNull();
+    expect(
+      within(exploreSection as HTMLElement).getByRole("heading", {
+        name: "Golden Temple",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(exploreSection as HTMLElement).getByText(
+        "A landmark Sikh gurdwara and the spiritual heart of Amritsar.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(exploreSection as HTMLElement).getByText("pilgrimage"),
+    ).toBeInTheDocument();
+    const highlightLink = within(exploreSection as HTMLElement).getByRole(
+      "link",
+      {
+        name: "Golden Temple reference",
+      },
+    );
+    expect(highlightLink).toHaveAttribute(
+      "href",
+      "https://en.wikipedia.org/wiki/Golden_Temple",
+    );
+    expect(highlightLink).toHaveAttribute("target", "_blank");
+    expect(highlightLink).toHaveAttribute("rel", "noopener noreferrer");
+    expect(
+      screen.getByRole("heading", { name: "Jallianwala Bagh" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Jallianwala Bagh reference" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Nearby escapes" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Curated things to do" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Stay styles" }),
+    ).not.toBeInTheDocument();
+  });
 
   it("falls back to a safe limited-details note when the API omits coverage_note", async () => {
     mockedGetLocationInfo.mockResolvedValue({

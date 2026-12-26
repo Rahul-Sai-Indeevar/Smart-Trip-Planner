@@ -159,6 +159,13 @@ export interface NearbyExcursion {
   license_url?: string | null;
 }
 
+export interface LocationHighlight {
+  name: string;
+  description: string;
+  category?: string | null;
+  source_url: string;
+}
+
 export interface LocationInfo {
   name: string;
   state: string | null;
@@ -171,6 +178,7 @@ export interface LocationInfo {
   coverage_level?: string;
   details_limited?: boolean;
   coverage_note?: string | null;
+  highlights?: LocationHighlight[];
   best_season?: string | null;
   ideal_days?: number | null;
   budget_tier?: string | null;

@@ -332,6 +332,36 @@ def run_smoke(
         checks,
     )
 
+    status, _headers, standard_details = _request(
+        "GET",
+        f"{api}/location-info/Amritsar?include_ai=false",
+        timeout=timeout,
+    )
+    _require(
+        status == 200
+        and isinstance(standard_details, dict)
+        and standard_details.get("coverage_level") == "standard"
+        and standard_details.get("details_limited") is True
+        and str(standard_details.get("coverage_note", "")).startswith(
+            "Details limited:"
+        )
+        and isinstance(standard_details.get("images"), list)
+        and len(standard_details.get("images", [])) >= 2
+        and isinstance(standard_details.get("highlights"), list)
+        and len(standard_details.get("highlights", [])) == 3
+        and all(
+            item.get("name")
+            and item.get("description")
+            and str(item.get("source_url", "")).startswith("https://")
+            for item in standard_details.get("highlights", [])
+        )
+        and standard_details.get("hotels") == []
+        and standard_details.get("activities") == []
+        and standard_details.get("nearby_excursions") == [],
+        "public_standard_location_highlights",
+        checks,
+    )
+
     status, _headers, unauth_note = _request(
         "GET", f"{api}/location-info/Chennai?include_ai=true", timeout=timeout
     )

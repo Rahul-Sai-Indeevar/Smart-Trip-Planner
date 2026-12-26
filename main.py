@@ -59,6 +59,7 @@ from planner.schemas import (
     CataloguePageOut,
     HotelDetailOut,
     LocationCardOut,
+    LocationHighlightOut,
     LocationImageOut,
     LocationInfoResponse,
     LocationSummaryOut,
@@ -374,6 +375,15 @@ def _location_info_out(
         coverage_level=coverage_level,
         details_limited=details_limited,
         coverage_note=coverage_notice(coverage_level),
+        highlights=[
+            LocationHighlightOut(
+                name=highlight.name,
+                description=highlight.description,
+                category=highlight.category,
+                source_url=highlight.source_url,
+            )
+            for highlight in details.highlights
+        ],
         best_season=details.best_season,
         ideal_days=details.ideal_days,
         budget_tier=details.budget_tier,

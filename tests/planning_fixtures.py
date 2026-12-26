@@ -11,6 +11,7 @@ from planner.domain import (
     LocationCard,
     LocationContext,
     LocationDetails,
+    LocationHighlight,
     LocationImage,
     NearbyExcursion,
     PlanningData,
@@ -292,6 +293,20 @@ def demo_location_details() -> LocationDetails:
         ),
         region="South India",
         themes=("heritage", "food", "city", "coastal"),
+        highlights=(
+            LocationHighlight(
+                name="Kapaleeshwarar Temple",
+                description="A Dravidian temple in Mylapore with a painted gopuram and tank.",
+                category="heritage",
+                source_url="https://en.wikipedia.org/wiki/Kapaleeshwarar_Temple",
+            ),
+            LocationHighlight(
+                name="Marina Beach",
+                description="A long city beach promenade facing the Bay of Bengal.",
+                category="coast",
+                source_url="https://en.wikipedia.org/wiki/Marina_Beach",
+            ),
+        ),
         coverage_level="full",
         best_season="November–February",
         ideal_days=3,

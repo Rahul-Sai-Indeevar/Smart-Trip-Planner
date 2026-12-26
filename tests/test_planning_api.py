@@ -587,6 +587,20 @@ def test_location_info_returns_images_description_and_public_trips(api_client, m
     assert body["license_url"].startswith("https://creativecommons.org/")
     assert body["details_limited"] is False
     assert body["coverage_note"] is None
+    assert body["highlights"] == [
+        {
+            "name": "Kapaleeshwarar Temple",
+            "description": "A Dravidian temple in Mylapore with a painted gopuram and tank.",
+            "category": "heritage",
+            "source_url": "https://en.wikipedia.org/wiki/Kapaleeshwarar_Temple",
+        },
+        {
+            "name": "Marina Beach",
+            "description": "A long city beach promenade facing the Bay of Bengal.",
+            "category": "coast",
+            "source_url": "https://en.wikipedia.org/wiki/Marina_Beach",
+        },
+    ]
     assert body["pricing_note"] == PRICING_NOTE
     assert body["image_url"].startswith("https://thumb.wikimedia.org/")
     assert "picsum.photos" not in response.text
@@ -682,6 +696,20 @@ def test_location_info_non_full_coverage_is_limited_and_hides_deep_details(
     assert body["license_name"] == "CC BY-SA 4.0"
     assert body["images"]
     assert body["public_trips"]
+    assert body["highlights"] == [
+        {
+            "name": "Kapaleeshwarar Temple",
+            "description": "A Dravidian temple in Mylapore with a painted gopuram and tank.",
+            "category": "heritage",
+            "source_url": "https://en.wikipedia.org/wiki/Kapaleeshwarar_Temple",
+        },
+        {
+            "name": "Marina Beach",
+            "description": "A long city beach promenade facing the Bay of Bengal.",
+            "category": "coast",
+            "source_url": "https://en.wikipedia.org/wiki/Marina_Beach",
+        },
+    ]
     assert body["hotels"] == []
     assert body["activities"] == []
     assert body["nearby_excursions"] == []

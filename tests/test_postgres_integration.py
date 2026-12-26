@@ -180,6 +180,15 @@ def test_live_catalogue_snapshot_schema_indexes_and_policies():
     assert amritsar.description and amritsar.source_url and amritsar.last_verified_at
     assert amritsar.license_name == "CC BY-SA 4.0"
     assert amritsar.license_url == "https://creativecommons.org/licenses/by-sa/4.0/"
+    assert len(amritsar.images) >= 2
+    assert len(amritsar.highlights) == 3
+    assert all(
+        highlight.name
+        and highlight.description
+        and highlight.category
+        and highlight.source_url.startswith("https://en.wikipedia.org/wiki/")
+        for highlight in amritsar.highlights
+    )
     assert amritsar.hotels == ()
     assert amritsar.activities == ()
     assert amritsar.nearby_excursions == ()
@@ -330,6 +339,44 @@ def test_live_catalogue_snapshot_schema_indexes_and_policies():
             definition = view["view_definition"].lower()
             assert "where is_public" in definition
             assert "user_id" not in definition.split("from", 1)[0]
+
+            cursor.execute(
+                """
+                select
+                  count(*) as standard_count,
+                  count(*) filter (
+                    where jsonb_array_length(l.highlights) = 3
+                      and jsonb_array_length(l.highlights) > 0
+                  ) as with_highlights,
+                  count(*) filter (
+                    where exists (
+                      select 1 from public.location_images as li
+                      where li.location_id = l.id
+                    )
+                  ) as with_images
+                from public.locations as l
+                where l.coverage_level = 'standard'
+                """
+            )
+            standard_content = cursor.fetchone()
+            assert standard_content["standard_count"] >= 58
+            assert standard_content["with_highlights"] >= 58
+            assert standard_content["with_images"] >= 58
+            cursor.execute(
+                "select count(*) as count from public.location_images"
+            )
+            assert cursor.fetchone()["count"] >= 166
+            cursor.execute(
+                """
+                select pg_get_constraintdef(oid) as definition
+                from pg_constraint
+                where conname = 'locations_highlights_valid'
+                """
+            )
+            highlights_constraint = cursor.fetchone()
+            assert highlights_constraint is not None
+            assert "jsonb_array_length" in highlights_constraint["definition"]
+            assert "<= 6" in highlights_constraint["definition"]
 
             cursor.execute(
                 """
@@ -849,6 +896,25 @@ def test_live_coverage_tier_guards_and_full_only_details_rollback():
                             cursor.execute(sql, params)
                     assert blocked.value.sqlstate == "23514"
 
+                oversized_highlights = json.dumps(
+                    [
+                        {
+                            "name": f"Highlight {index}",
+                            "category": "heritage",
+                            "description": "Rolled back highlight used for constraint validation.",
+                            "source_url": f"https://example.test/tier/highlight-{index}",
+                        }
+                        for index in range(7)
+                    ]
+                )
+                with pytest.raises(psycopg.Error) as highlights_error:
+                    with connection.transaction():
+                        cursor.execute(
+                            "update public.locations set highlights = %s::jsonb where id = %s",
+                            (oversized_highlights, basic_id),
+                        )
+                assert highlights_error.value.sqlstate == "23514"
+
         with connection.cursor() as cursor:
             cursor.execute(
                 """
@@ -918,6 +984,14 @@ def test_live_chunked_ingestion_apply_is_idempotent_and_rolls_back(tmp_path):
                 "region": "North India",
                 "themes": ["heritage"],
                 "coverage_level": "standard",
+                "highlights": [
+                    {
+                        "name": "Integration Ingest Highlight",
+                        "category": "heritage",
+                        "description": "A rolled back synthetic highlight used to verify jsonb upserts.",
+                        "source_url": f"https://example.test/ingest/highlight-{suffix}",
+                    }
+                ],
                 "source_url": f"https://example.test/ingest/{standard_slug}",
                 "license_name": license_name,
                 "license_url": license_url,
@@ -1060,7 +1134,7 @@ def test_live_chunked_ingestion_apply_is_idempotent_and_rolls_back(tmp_path):
                 cursor.execute(
                     """
                     select slug, coverage_level, license_name, license_url,
-                           nearest_hub_id is not null as has_nearest
+                           highlights, nearest_hub_id is not null as has_nearest
                     from public.locations
                     where slug = any(%s)
                     order by slug
@@ -1076,7 +1150,16 @@ def test_live_chunked_ingestion_apply_is_idempotent_and_rolls_back(tmp_path):
                 )
                 by_slug = {row["slug"]: row for row in locations}
                 assert by_slug[standard_slug]["coverage_level"] == "standard"
+                assert by_slug[standard_slug]["highlights"] == [
+                    {
+                        "name": "Integration Ingest Highlight",
+                        "category": "heritage",
+                        "description": "A rolled back synthetic highlight used to verify jsonb upserts.",
+                        "source_url": f"https://example.test/ingest/highlight-{suffix}",
+                    }
+                ]
                 assert by_slug[full_slug]["has_nearest"] is True
+                assert by_slug[full_slug]["highlights"] == []
 
                 cursor.execute(
                     """
@@ -1138,6 +1221,14 @@ def test_live_ingestion_cli_connection_commits_and_cleans_up(tmp_path):
         "region": "North India",
         "themes": ["heritage"],
         "coverage_level": "standard",
+        "highlights": [
+            {
+                "name": "CLI Commit Highlight",
+                "category": "heritage",
+                "description": "A temporary curated highlight verifying committed jsonb rows.",
+                "source_url": f"https://example.test/ingest/highlight-{slug}",
+            }
+        ],
         "source_url": f"https://example.test/ingest/{slug}",
         "license_name": "CC BY-SA 4.0",
         "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
@@ -1169,7 +1260,7 @@ def test_live_ingestion_cli_connection_commits_and_cleans_up(tmp_path):
             with observer.cursor() as cursor:
                 cursor.execute(
                     """
-                    select coverage_level, license_name, license_url
+                    select coverage_level, license_name, license_url, highlights
                     from public.locations
                     where slug = %s
                     """,
@@ -1180,6 +1271,7 @@ def test_live_ingestion_cli_connection_commits_and_cleans_up(tmp_path):
                     "coverage_level": "standard",
                     "license_name": "CC BY-SA 4.0",
                     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                    "highlights": row["highlights"],
                 }
     finally:
         with psycopg.connect(

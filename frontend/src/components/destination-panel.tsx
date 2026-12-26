@@ -143,6 +143,7 @@ export function DestinationPanel({
   const hotels = detailsLimited ? [] : info?.hotels ?? [];
   const activities = detailsLimited ? [] : info?.activities ?? [];
   const excursions = detailsLimited ? [] : info?.nearby_excursions ?? [];
+  const highlights = info?.highlights ?? [];
   const themes = info?.themes ?? [];
   const budgetLabel =
     info?.budget_tier === "budget"
@@ -446,6 +447,63 @@ export function DestinationPanel({
                   </p>
                 ) : null}
               </div>
+            ) : null}
+
+            {highlights.length > 0 ? (
+              <section aria-labelledby="places-to-explore-heading">
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <h3
+                    id="places-to-explore-heading"
+                    className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted"
+                  >
+                    Places to explore
+                  </h3>
+                  <span className="rounded-full bg-surface-2 px-2 py-0.5 font-mono text-[10px] text-muted">
+                    {highlights.length}
+                  </span>
+                </div>
+                <div className="space-y-2.5">
+                  {highlights.map((highlight) => {
+                    const highlightSourceUrl = safeHttpUrl(highlight.source_url);
+                    return (
+                      <article
+                        key={highlight.name}
+                        className="rounded-2xl border border-line bg-background/50 p-4"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <h4 className="font-display text-base font-semibold leading-snug tracking-tight">
+                              {highlight.name}
+                            </h4>
+                            {highlight.category ? (
+                              <span className="mt-1.5 inline-block rounded-full border border-line px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.08em] text-muted">
+                                {highlight.category.replaceAll("-", " ")}
+                              </span>
+                            ) : null}
+                          </div>
+                          {highlightSourceUrl ? (
+                            <a
+                              href={highlightSourceUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`${highlight.name} reference`}
+                              className="mt-0.5 shrink-0 text-muted transition-colors hover:text-foreground"
+                            >
+                              <ExternalLink
+                                className="h-3.5 w-3.5"
+                                aria-hidden="true"
+                              />
+                            </a>
+                          ) : null}
+                        </div>
+                        <p className="mt-2 text-xs leading-relaxed text-muted">
+                          {highlight.description}
+                        </p>
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
             ) : null}
 
             <div className="rounded-2xl border border-line bg-surface-2/50 p-4">

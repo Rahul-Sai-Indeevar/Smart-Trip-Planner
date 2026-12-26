@@ -166,6 +166,13 @@ class LocationImageOut(BaseModel):
     sort_order: int
 
 
+class LocationHighlightOut(BaseModel):
+    name: str
+    description: str
+    category: str | None = None
+    source_url: str
+
+
 class PublicTripStopOut(BaseModel):
     city: str
     days: int
@@ -301,6 +308,7 @@ class LocationInfoResponse(BaseModel):
     coverage_level: str = "full"
     details_limited: bool = False
     coverage_note: str | None = None
+    highlights: list[LocationHighlightOut] = Field(default_factory=list)
     best_season: str | None = None
     ideal_days: int | None = None
     budget_tier: str | None = None
