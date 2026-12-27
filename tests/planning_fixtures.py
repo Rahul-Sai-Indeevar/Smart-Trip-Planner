@@ -311,6 +311,7 @@ def demo_location_details() -> LocationDetails:
         best_season="November–February",
         ideal_days=3,
         budget_tier="midrange",
+        avg_food_cost_per_day=1200,
         last_verified_at=date(2026, 12, 23),
         license_name="CC BY-SA 4.0",
         license_url="https://creativecommons.org/licenses/by-sa/4.0/",
@@ -335,6 +336,7 @@ def demo_location_card() -> LocationCard:
         best_season="November–February",
         ideal_days=3,
         budget_tier="midrange",
+        avg_food_cost_per_day=1200,
         last_verified_at=date(2026, 12, 23),
     )
 

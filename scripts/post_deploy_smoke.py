@@ -51,6 +51,7 @@ SUMMARY_KEYS = {
     "best_season",
     "ideal_days",
     "budget_tier",
+    "avg_food_cost_per_day",
     "source_url",
     "last_verified_at",
 }
@@ -320,6 +321,9 @@ def run_smoke(
         status == 200
         and isinstance(details, dict)
         and bool(details.get("description"))
+        and details.get("slug") == "chennai"
+        and isinstance(details.get("avg_food_cost_per_day"), int)
+        and details.get("avg_food_cost_per_day", 0) > 0
         and bool(details.get("region"))
         and isinstance(details.get("images"), list)
         and isinstance(details.get("hotels"), list)
@@ -332,9 +336,30 @@ def run_smoke(
         checks,
     )
 
-    status, _headers, standard_details = _request(
+    status, _headers, pilot_details = _request(
         "GET",
         f"{api}/location-info/Amritsar?include_ai=false",
+        timeout=timeout,
+    )
+    _require(
+        status == 200
+        and isinstance(pilot_details, dict)
+        and pilot_details.get("slug") == "amritsar"
+        and pilot_details.get("coverage_level") == "full"
+        and pilot_details.get("details_limited") is False
+        and bool(pilot_details.get("best_season"))
+        and pilot_details.get("ideal_days", 0) >= 1
+        and pilot_details.get("avg_food_cost_per_day") == 850
+        and len(pilot_details.get("hotels", [])) == 2
+        and len(pilot_details.get("activities", [])) == 4
+        and len(pilot_details.get("nearby_excursions", [])) == 2,
+        "public_pilot_full_location_depth",
+        checks,
+    )
+
+    status, _headers, standard_details = _request(
+        "GET",
+        f"{api}/location-info/Chandigarh?include_ai=false",
         timeout=timeout,
     )
     _require(
@@ -355,10 +380,37 @@ def run_smoke(
             and str(item.get("source_url", "")).startswith("https://")
             for item in standard_details.get("highlights", [])
         )
+        and standard_details.get("avg_food_cost_per_day") is None
         and standard_details.get("hotels") == []
         and standard_details.get("activities") == []
         and standard_details.get("nearby_excursions") == [],
         "public_standard_location_highlights",
+        checks,
+    )
+
+    status, recommendation_headers, recommendations = _request(
+        "GET",
+        f"{api}/catalogue/locations/delhi/recommendations?limit=4",
+        timeout=timeout,
+    )
+    _require(
+        status == 200
+        and isinstance(recommendations, dict)
+        and recommendations.get("location", {}).get("slug") == "delhi"
+        and recommendations.get("location", {}).get("avg_food_cost_per_day", 0) > 0
+        and any(
+            item.get("name") == "Agra"
+            and item.get("distance_km", 0) > 0
+            and "heritage" in item.get("shared_themes", [])
+            for item in recommendations.get("nearby", [])
+        )
+        and bool(recommendations.get("similar"))
+        and all(
+            item.get("shared_themes") or item.get("shared_activity_tags")
+            for item in recommendations.get("similar", [])
+        )
+        and "public, max-age=" in recommendation_headers.get("cache-control", ""),
+        "catalogue_recommendations",
         checks,
     )
 

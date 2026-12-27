@@ -203,6 +203,7 @@ def test_build_location_details_maps_images_and_orders_trip_stops():
         "best_season": "November–February",
         "ideal_days": 3,
         "budget_tier": "midrange",
+        "avg_food_cost_per_day": 950,
         "last_verified_at": "2026-12-23",
         "source_url": "https://en.wikipedia.org/wiki/Chennai",
         "license_name": "CC BY-SA 4.0",
@@ -315,6 +316,7 @@ def test_build_location_details_maps_images_and_orders_trip_stops():
     assert details.best_season == "November–February"
     assert details.ideal_days == 3
     assert details.budget_tier == "midrange"
+    assert details.avg_food_cost_per_day == 950
     assert details.last_verified_at == date(2026, 12, 23)
     assert details.license_name == "CC BY-SA 4.0"
     assert details.license_url == "https://creativecommons.org/licenses/by-sa/4.0"

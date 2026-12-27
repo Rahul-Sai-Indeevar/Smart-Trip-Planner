@@ -15,6 +15,7 @@ import {
   MapPin,
   Plus,
   Sparkles,
+  Utensils,
   Wallet,
   X,
 } from "lucide-react";
@@ -23,16 +24,113 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { ModeIcon } from "@/components/mode-icon";
 import { Button, Spinner } from "@/components/ui";
-import { getLocationInfo } from "@/lib/api";
+import { getLocationInfo, getLocationRecommendations } from "@/lib/api";
 import { MODE_META } from "@/lib/constants";
-import type { LocationInfo } from "@/lib/types";
+import type {
+  CatalogueRecommendations,
+  LocationInfo,
+  LocationSummary,
+  RecommendedLocation,
+} from "@/lib/types";
 import { formatDate, formatDuration, formatINR, safeHttpUrl } from "@/lib/utils";
+
+const BUDGET_LABELS: Record<string, string> = {
+  budget: "Budget-friendly",
+  midrange: "Mid-range",
+  premium: "Premium",
+};
+
+function RecommendationCard({
+  location,
+  kind,
+  onSelect,
+}: {
+  location: RecommendedLocation;
+  kind: "nearby" | "similar";
+  onSelect?: (location: LocationSummary) => void;
+}) {
+  const facts = [
+    location.best_season ? `Best ${location.best_season}` : null,
+    location.ideal_days
+      ? `${location.ideal_days} ${location.ideal_days === 1 ? "day" : "days"}`
+      : null,
+    typeof location.avg_food_cost_per_day === "number"
+      ? `${formatINR(location.avg_food_cost_per_day)}/day food est.`
+      : null,
+    location.budget_tier
+      ? BUDGET_LABELS[location.budget_tier] ?? location.budget_tier
+      : null,
+  ].filter(Boolean);
+  const sharedThemes = location.shared_themes ?? [];
+  const sharedActivityTags = location.shared_activity_tags ?? [];
+
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect?.(location)}
+      aria-label={`Inspect ${location.name}`}
+      className="group flex w-full items-start justify-between gap-3 rounded-2xl border border-line bg-background/50 p-3.5 text-left transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage/50"
+    >
+      <span className="min-w-0">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="font-display text-base font-semibold leading-snug tracking-tight">
+            {location.name}
+          </span>
+          {kind === "nearby" && location.distance_km !== null ? (
+            <span className="rounded-full bg-surface-2 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.08em] text-muted">
+              {Math.round(location.distance_km)} km away
+            </span>
+          ) : null}
+          {location.coverage_level !== "full" ? (
+            <span className="rounded-full border border-line px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.08em] text-muted">
+              Overview
+            </span>
+          ) : null}
+        </span>
+        <span className="mt-0.5 block font-mono text-[9px] uppercase tracking-[0.1em] text-muted">
+          {[location.state ?? "India", location.region]
+            .filter(Boolean)
+            .join(" · ")}
+        </span>
+        {facts.length > 0 ? (
+          <span className="mt-2 block text-[11px] leading-relaxed text-foreground/80">
+            {facts.join(" · ")}
+          </span>
+        ) : location.coverage_level !== "full" ? (
+          <span className="mt-2 block text-[11px] leading-relaxed text-muted">
+            Season, stay duration and cost estimates are not yet verified.
+          </span>
+        ) : null}
+        {sharedThemes.length > 0 || sharedActivityTags.length > 0 ? (
+          <span className="mt-1.5 block text-[10px] leading-relaxed text-muted">
+            {sharedThemes.length > 0 ? (
+              <span className="block">
+                Similar tags: {sharedThemes.join(", ").replaceAll("-", " ")}
+              </span>
+            ) : null}
+            {sharedActivityTags.length > 0 ? (
+              <span className="block">
+                Shared activity tags:{" "}
+                {sharedActivityTags.join(", ").replaceAll("-", " ")}
+              </span>
+            ) : null}
+          </span>
+        ) : null}
+      </span>
+      <ChevronRight
+        className="mt-1 h-4 w-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
+        aria-hidden="true"
+      />
+    </button>
+  );
+}
 
 interface DestinationPanelProps {
   placeName: string;
   onClose: () => void;
   onPlanFrom: (name: string) => void;
   onAddStop: (name: string) => void;
+  onSelectPlace?: (location: LocationSummary) => void;
   isSource: boolean;
   isDestination: boolean;
   canAddStop: boolean;
@@ -43,6 +141,7 @@ export function DestinationPanel({
   onClose,
   onPlanFrom,
   onAddStop,
+  onSelectPlace,
   isSource,
   isDestination,
   canAddStop,
@@ -57,12 +156,23 @@ export function DestinationPanel({
   const [photoIndex, setPhotoIndex] = useState(0);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [recommendations, setRecommendations] =
+    useState<CatalogueRecommendations | null>(null);
+  const [recommendationsLoading, setRecommendationsLoading] = useState(false);
+  const [recommendationsError, setRecommendationsError] = useState<
+    string | null
+  >(null);
+  const [recommendationsReloadToken, setRecommendationsReloadToken] =
+    useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
     getLocationInfo(placeName, { includeAi: false }, controller.signal)
       .then((data) => {
         setAiError(null);
+        setRecommendations(null);
+        setRecommendationsError(null);
+        setRecommendationsLoading(true);
         setInfo(data);
         setLoading(false);
       })
@@ -77,6 +187,31 @@ export function DestinationPanel({
       });
     return () => controller.abort();
   }, [placeName, reloadToken]);
+
+  useEffect(() => {
+    if (!info?.slug) return;
+    const controller = new AbortController();
+    getLocationRecommendations(info.slug, {
+      limit: 4,
+      signal: controller.signal,
+    })
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        setRecommendations(data);
+        setRecommendationsLoading(false);
+      })
+      .catch((reason: unknown) => {
+        if (controller.signal.aborted) return;
+        if (reason instanceof DOMException && reason.name === "AbortError") {
+          return;
+        }
+        setRecommendationsError(
+          "Nearby and similar places couldn’t load right now.",
+        );
+        setRecommendationsLoading(false);
+      });
+    return () => controller.abort();
+  }, [info?.slug, recommendationsReloadToken]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -359,6 +494,7 @@ export function DestinationPanel({
             info.best_season ||
             info.ideal_days ||
             budgetLabel ||
+            typeof info.avg_food_cost_per_day === "number" ||
             themes.length > 0 ? (
               <div className="space-y-3 rounded-2xl border border-line bg-surface-2/40 p-4">
                 <div className="grid grid-cols-2 gap-2.5 text-[11px]">
@@ -427,7 +563,33 @@ export function DestinationPanel({
                       </span>
                     </div>
                   ) : null}
+                  {typeof info.avg_food_cost_per_day === "number" ? (
+                    <div className="flex items-start gap-2">
+                      <Utensils
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sage"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        <span className="block font-mono text-[9px] uppercase tracking-[0.12em] text-muted">
+                          Food estimate
+                        </span>
+                        <span className="font-semibold text-foreground">
+                          {formatINR(info.avg_food_cost_per_day)} / day
+                        </span>
+                      </span>
+                    </div>
+                  ) : null}
                 </div>
+                {detailsLimited &&
+                !info.best_season &&
+                !info.ideal_days &&
+                !budgetLabel &&
+                typeof info.avg_food_cost_per_day !== "number" ? (
+                  <p className="text-[11px] leading-relaxed text-muted">
+                    Best season, ideal stay and daily cost estimates are not yet
+                    verified for this destination.
+                  </p>
+                ) : null}
                 {themes.length > 0 ? (
                   <div className="flex flex-wrap gap-1.5">
                     {themes.map((theme) => (
@@ -721,7 +883,11 @@ export function DestinationPanel({
                                 ? "Free"
                                 : formatINR(activity.cost)}
                             </span>
-                          ) : null}
+                          ) : (
+                            <span className="text-muted">
+                              Fee not stated
+                            </span>
+                          )}
                           {activity.duration_hours !== null ? (
                             <span className="inline-flex items-center gap-1">
                               <Clock
@@ -842,6 +1008,98 @@ export function DestinationPanel({
                     );
                   })}
                 </div>
+              </section>
+            ) : null}
+
+            {recommendationsLoading ||
+            recommendationsError ||
+            recommendations ? (
+              <section aria-labelledby="recommended-places-heading">
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <h3
+                    id="recommended-places-heading"
+                    className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted"
+                  >
+                    Recommended places
+                  </h3>
+                  {recommendations ? (
+                    <span className="rounded-full bg-surface-2 px-2 py-0.5 font-mono text-[10px] text-muted">
+                      {recommendations.nearby.length +
+                        recommendations.similar.length}
+                    </span>
+                  ) : null}
+                </div>
+                {recommendationsLoading ? (
+                  <div className="rounded-2xl border border-line bg-surface-2/40 p-4">
+                    <Spinner label="Finding nearby and similar places…" />
+                  </div>
+                ) : recommendationsError ? (
+                  <div
+                    role="alert"
+                    className="rounded-2xl border border-line bg-surface-2/40 p-4"
+                  >
+                    <p className="text-xs leading-relaxed text-muted">
+                      {recommendationsError}
+                    </p>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      className="mt-2.5"
+                      onClick={() => {
+                        setRecommendationsError(null);
+                        setRecommendationsLoading(true);
+                        setRecommendationsReloadToken((token) => token + 1);
+                      }}
+                    >
+                      Retry recommendations
+                    </Button>
+                  </div>
+                ) : recommendations &&
+                  recommendations.nearby.length +
+                    recommendations.similar.length >
+                    0 ? (
+                  <div className="space-y-4">
+                    {recommendations.nearby.length > 0 ? (
+                      <div>
+                        <h4 className="mb-2 font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-muted">
+                          Nearby places
+                        </h4>
+                        <div className="space-y-2">
+                          {recommendations.nearby.map((location) => (
+                            <RecommendationCard
+                              key={`nearby-${location.slug}`}
+                              location={location}
+                              kind="nearby"
+                              onSelect={onSelectPlace}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    ) : null}
+                    {recommendations.similar.length > 0 ? (
+                      <div>
+                        <h4 className="mb-2 font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-muted">
+                          Similar places
+                        </h4>
+                        <div className="space-y-2">
+                          {recommendations.similar.map((location) => (
+                            <RecommendationCard
+                              key={`similar-${location.slug}`}
+                              location={location}
+                              kind="similar"
+                              onSelect={onSelectPlace}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : (
+                  <p className="rounded-2xl border border-dashed border-line px-4 py-5 text-xs leading-relaxed text-muted">
+                    No nearby or similar destinations are available yet.
+                  </p>
+                )}
               </section>
             ) : null}
 

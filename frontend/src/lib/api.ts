@@ -4,6 +4,7 @@ import type {
   CatalogueMapPage,
   CataloguePage,
   CatalogueQuery,
+  CatalogueRecommendations,
   LocationCard,
   LocationInfo,
   LocationSummary,
@@ -214,6 +215,22 @@ export function getLocationInfo(
     undefined,
     signal,
     options.accessToken,
+  );
+}
+
+export function getLocationRecommendations(
+  slug: string,
+  options: { limit?: number; signal?: AbortSignal } = {},
+): Promise<CatalogueRecommendations> {
+  const params = new URLSearchParams();
+  if (options.limit !== undefined) params.set("limit", String(options.limit));
+  const queryString = params.toString();
+  return requestJson<CatalogueRecommendations>(
+    `/catalogue/locations/${encodeURIComponent(slug)}/recommendations${
+      queryString ? `?${queryString}` : ""
+    }`,
+    undefined,
+    options.signal,
   );
 }
 

@@ -25,9 +25,11 @@ from planner.cache import TTLCache
 from planner.catalogue import (
     DEFAULT_CATALOGUE_PAGE_SIZE,
     DEFAULT_MAP_MARKER_LIMIT,
+    DEFAULT_RECOMMENDATION_LIMIT,
     DEFAULT_SUGGEST_LIMIT,
     MAX_CATALOGUE_PAGE_SIZE,
     MAX_MAP_MARKER_LIMIT,
+    MAX_RECOMMENDATION_LIMIT,
     MAX_SUGGEST_LIMIT,
     coverage_details_limited,
     coverage_notice,
@@ -36,9 +38,11 @@ from planner.catalogue import (
 )
 from planner.content import PRICING_NOTE
 from planner.domain import (
+    CatalogueRecommendations,
     LocationCard,
     LocationDetails,
     LocationImage,
+    LocationRecommendation,
     LocationSummary,
     PublicTrip,
     ServicePattern,
@@ -57,6 +61,7 @@ from planner.schemas import (
     CatalogueFacetsOut,
     CatalogueMapOut,
     CataloguePageOut,
+    CatalogueRecommendationsOut,
     HotelDetailOut,
     LocationCardOut,
     LocationHighlightOut,
@@ -66,6 +71,7 @@ from planner.schemas import (
     NearbyExcursionOut,
     PublicTripOut,
     PublicTripStopOut,
+    RecommendedLocationOut,
     ServicePatternOut,
     TransportMode,
     TripPlanResponse,
@@ -332,6 +338,7 @@ def _location_card_out(card: LocationCard) -> LocationCardOut:
         best_season=card.best_season,
         ideal_days=card.ideal_days,
         budget_tier=card.budget_tier,
+        avg_food_cost_per_day=card.avg_food_cost_per_day,
         last_verified_at=card.last_verified_at,
     )
 
@@ -349,8 +356,35 @@ def _location_summary_out(location: LocationSummary) -> LocationSummaryOut:
         best_season=location.best_season,
         ideal_days=location.ideal_days,
         budget_tier=location.budget_tier,
+        avg_food_cost_per_day=location.avg_food_cost_per_day,
         source_url=location.source_url,
         last_verified_at=location.last_verified_at,
+    )
+
+
+def _recommended_location_out(
+    recommendation: LocationRecommendation,
+) -> RecommendedLocationOut:
+    summary = _location_summary_out(recommendation.location)
+    return RecommendedLocationOut(
+        **summary.model_dump(),
+        distance_km=recommendation.distance_km,
+        shared_themes=list(recommendation.shared_themes),
+        shared_activity_tags=list(recommendation.shared_activity_tags),
+    )
+
+
+def _catalogue_recommendations_out(
+    recommendations: CatalogueRecommendations,
+) -> CatalogueRecommendationsOut:
+    return CatalogueRecommendationsOut(
+        location=_location_summary_out(recommendations.location),
+        nearby=[
+            _recommended_location_out(item) for item in recommendations.nearby
+        ],
+        similar=[
+            _recommended_location_out(item) for item in recommendations.similar
+        ],
     )
 
 
@@ -365,6 +399,7 @@ def _location_info_out(
     details_limited = coverage_details_limited(coverage_level)
     return LocationInfoResponse(
         name=details.name,
+        slug=details.slug,
         state=details.state,
         description=details.description or "No description is available yet.",
         source_url=details.source_url,
@@ -387,6 +422,7 @@ def _location_info_out(
         best_season=details.best_season,
         ideal_days=details.ideal_days,
         budget_tier=details.budget_tier,
+        avg_food_cost_per_day=details.avg_food_cost_per_day,
         last_verified_at=details.last_verified_at,
         license_name=details.license_name,
         license_url=details.license_url,
@@ -606,6 +642,8 @@ def _catalogue_query(loader):
     """Run one repository catalogue read with safe errors and config passthrough."""
     try:
         return loader(get_planning_repository())
+    except HTTPException:
+        raise
     except ConfigError:
         raise
     except Exception:
@@ -673,6 +711,37 @@ def browse_catalogue_locations(
         total=total,
         total_pages=total_pages,
     )
+
+
+@app.get(
+    "/catalogue/locations/{slug}/recommendations",
+    response_model=CatalogueRecommendationsOut,
+)
+def get_catalogue_location_recommendations(
+    response: Response,
+    slug: Annotated[str, Path(min_length=1, max_length=80)],
+    limit: Annotated[
+        int,
+        Query(ge=1, le=MAX_RECOMMENDATION_LIMIT),
+    ] = DEFAULT_RECOMMENDATION_LIMIT,
+):
+    ttl = _catalogue_cache_ttl()
+    cache_key = f"catalogue:recommendations:{slug.casefold()}:{limit}"
+
+    def loader():
+        recommendations = _catalogue_query(
+            lambda repository: repository.get_catalogue_recommendations(
+                slug=slug,
+                limit=limit,
+            )
+        )
+        if recommendations is None:
+            raise HTTPException(status_code=404, detail="Destination not found.")
+        return recommendations
+
+    recommendations = _catalogue_cache.get_or_load(cache_key, loader, ttl)
+    _apply_public_cache_headers(response, ttl)
+    return _catalogue_recommendations_out(recommendations)
 
 
 @app.get("/catalogue/suggest", response_model=list[LocationSummaryOut])

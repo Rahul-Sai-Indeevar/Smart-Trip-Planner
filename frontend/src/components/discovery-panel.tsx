@@ -26,7 +26,7 @@ import type {
   CataloguePage,
   LocationSummary,
 } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { cn, formatINR } from "@/lib/utils";
 
 const PAGE_SIZE = 6;
 const BUDGET_LABELS: Record<BudgetTier, string> = {
@@ -484,10 +484,21 @@ export function DiscoveryPanel({
                         {location.state ?? "India"}
                         {location.region ? ` · ${location.region}` : ""}
                       </span>
-                      {location.best_season || location.budget_tier ? (
+                      {location.best_season ||
+                      location.ideal_days ||
+                      typeof location.avg_food_cost_per_day === "number" ||
+                      location.budget_tier ? (
                         <span className="mt-0.5 block truncate text-[10px] text-muted">
                           {[
                             location.best_season,
+                            location.ideal_days
+                              ? `${location.ideal_days} ${
+                                  location.ideal_days === 1 ? "day" : "days"
+                                }`
+                              : null,
+                            typeof location.avg_food_cost_per_day === "number"
+                              ? `${formatINR(location.avg_food_cost_per_day)}/day food`
+                              : null,
                             location.budget_tier
                               ? BUDGET_LABELS[
                                   location.budget_tier as BudgetTier

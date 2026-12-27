@@ -1,5 +1,6 @@
 import logging
 from dataclasses import replace
+from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
@@ -14,7 +15,12 @@ from planner.catalogue import (
     filter_location_cards,
     paginate_location_cards,
 )
-from planner.domain import LocationSummary, PlanningData
+from planner.domain import (
+    CatalogueRecommendations,
+    LocationRecommendation,
+    LocationSummary,
+    PlanningData,
+)
 from planner.content import PRICING_NOTE
 from planner.schemas import TransportMode, TripRequest
 from tests.planning_fixtures import (
@@ -39,6 +45,7 @@ def _summary_from_card(card) -> LocationSummary:
         best_season=card.best_season,
         ideal_days=card.ideal_days,
         budget_tier=card.budget_tier,
+        avg_food_cost_per_day=card.avg_food_cost_per_day,
         source_url=getattr(card, "source_url", None),
         last_verified_at=card.last_verified_at,
     )
@@ -56,6 +63,7 @@ class FakeRepository:
         trips=None,
         patterns=None,
         patterns_error: Exception | None = None,
+        recommendations=None,
     ):
         self.data = data
         self.error = error
@@ -65,8 +73,10 @@ class FakeRepository:
         self.trips = [] if trips is None else trips
         self.patterns = [] if patterns is None else patterns
         self.patterns_error = patterns_error
+        self.recommendations = recommendations
         self.last_service_query = None
         self.last_catalogue_query = None
+        self.last_recommendations_query = None
         self.calls = {
             "load_snapshot": 0,
             "get_location_details": 0,
@@ -78,6 +88,7 @@ class FakeRepository:
             "list_catalogue_map_markers": 0,
             "nearest_catalogue_location": 0,
             "get_catalogue_facets": 0,
+            "get_catalogue_recommendations": 0,
         }
 
     def _raise_error(self):
@@ -221,6 +232,12 @@ class FakeRepository:
         self.calls["get_catalogue_facets"] += 1
         self._raise_error()
         return catalogue_facets(self.cards)
+
+    def get_catalogue_recommendations(self, *, slug, limit=4):
+        self.calls["get_catalogue_recommendations"] += 1
+        self.last_recommendations_query = {"slug": slug, "limit": limit}
+        self._raise_error()
+        return self.recommendations
 
     def list_public_trips(self):
         self.calls["list_public_trips"] += 1
@@ -571,6 +588,7 @@ def test_location_info_returns_images_description_and_public_trips(api_client, m
     assert response.status_code == 200
     body = response.json()
     assert body["name"] == "Chennai"
+    assert body["slug"] == "chennai"
     assert body["description"] == "A city beside the Bay of Bengal."
     assert body["source_url"] == "https://en.wikipedia.org/wiki/Chennai"
     assert body["ai_pitch"] is None
@@ -582,6 +600,7 @@ def test_location_info_returns_images_description_and_public_trips(api_client, m
     assert body["best_season"] == "November–February"
     assert body["ideal_days"] == 3
     assert body["budget_tier"] == "midrange"
+    assert body["avg_food_cost_per_day"] == 1200
     assert body["last_verified_at"] == "2026-12-23"
     assert body["license_name"] == "CC BY-SA 4.0"
     assert body["license_url"].startswith("https://creativecommons.org/")
@@ -681,6 +700,7 @@ def test_location_info_non_full_coverage_is_limited_and_hides_deep_details(
         best_season=None,
         ideal_days=None,
         budget_tier=None,
+        avg_food_cost_per_day=None,
     )
     client = api_client(details=sparse)
 
@@ -713,6 +733,7 @@ def test_location_info_non_full_coverage_is_limited_and_hides_deep_details(
     assert body["hotels"] == []
     assert body["activities"] == []
     assert body["nearby_excursions"] == []
+    assert body["avg_food_cost_per_day"] is None
     assert expected_phrase in body["coverage_note"]
 
 
@@ -1158,6 +1179,110 @@ def test_catalogue_suggest_map_nearest_and_lightweight_payloads(api_client):
         assert invalid.headers["Cache-Control"] == "private, no-store"
 
 
+def _recommendation_fixture() -> CatalogueRecommendations:
+    def summary(
+        name: str,
+        slug: str,
+        state: str,
+        *,
+        themes: tuple[str, ...],
+        coverage_level: str = "full",
+    ) -> LocationSummary:
+        return LocationSummary(
+            name=name,
+            slug=slug,
+            state=state,
+            lat=None,
+            lon=None,
+            region="North India",
+            themes=themes,
+            coverage_level=coverage_level,
+            best_season="October–March",
+            ideal_days=3,
+            budget_tier="midrange",
+            avg_food_cost_per_day=1100,
+            source_url=f"https://en.wikipedia.org/wiki/{name}",
+            last_verified_at=date(2026, 12, 27),
+        )
+
+    return CatalogueRecommendations(
+        location=summary(
+            "Delhi",
+            "delhi",
+            "Delhi",
+            themes=("heritage", "food", "city"),
+        ),
+        nearby=(
+            LocationRecommendation(
+                location=summary(
+                    "Agra",
+                    "agra",
+                    "Uttar Pradesh",
+                    themes=("heritage", "culture"),
+                ),
+                distance_km=178.0,
+                shared_themes=("heritage",),
+            ),
+        ),
+        similar=(
+            LocationRecommendation(
+                location=summary(
+                    "Mumbai",
+                    "mumbai",
+                    "Maharashtra",
+                    themes=("city", "food", "heritage"),
+                ),
+                shared_themes=("heritage", "food", "city"),
+                shared_activity_tags=("culture", "food"),
+            ),
+        ),
+    )
+
+
+def test_catalogue_recommendations_returns_nearby_and_similar_with_public_cache(
+    api_client,
+):
+    client = api_client(recommendations=_recommendation_fixture())
+
+    response = client.get("/catalogue/locations/delhi/recommendations?limit=3")
+    repeated = client.get("/catalogue/locations/delhi/recommendations?limit=3")
+
+    assert response.status_code == 200
+    assert repeated.status_code == 200
+    assert repeated.json() == response.json()
+    assert response.headers["Cache-Control"] == (
+        "public, max-age=300, stale-while-revalidate=60"
+    )
+    assert client.fake_repository.calls["get_catalogue_recommendations"] == 1
+    assert client.fake_repository.last_recommendations_query == {
+        "slug": "delhi",
+        "limit": 3,
+    }
+    body = response.json()
+    assert body["location"]["slug"] == "delhi"
+    assert body["location"]["avg_food_cost_per_day"] == 1100
+    assert body["nearby"][0]["name"] == "Agra"
+    assert body["nearby"][0]["distance_km"] == 178.0
+    assert body["nearby"][0]["shared_themes"] == ["heritage"]
+    assert body["nearby"][0]["shared_activity_tags"] == []
+    assert body["similar"][0]["name"] == "Mumbai"
+    assert body["similar"][0]["shared_themes"] == ["heritage", "food", "city"]
+    assert body["similar"][0]["shared_activity_tags"] == ["culture", "food"]
+    assert client.get(
+        "/catalogue/locations/delhi/recommendations?limit=9"
+    ).status_code == 422
+
+
+def test_catalogue_recommendations_unknown_destination_is_404(api_client):
+    client = api_client(recommendations=None)
+
+    response = client.get("/catalogue/locations/atlantis/recommendations")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Destination not found."
+    assert "public" not in response.headers.get("cache-control", "")
+
+
 def test_catalogue_suggest_and_nearest_handle_empty_catalogue(api_client):
     client = api_client(cards=[])
 
@@ -1179,6 +1304,7 @@ def test_catalogue_endpoints_hide_unexpected_database_errors(api_client, caplog)
         "/catalogue/suggest?q=ch",
         "/catalogue/map?bbox=73,14,77,17",
         "/catalogue/nearest?lat=15&lon=76",
+        "/catalogue/locations/delhi/recommendations",
         "/catalogue/facets",
     ):
         with caplog.at_level(logging.ERROR):

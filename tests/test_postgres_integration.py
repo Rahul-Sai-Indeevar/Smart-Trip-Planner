@@ -92,9 +92,9 @@ def test_live_catalogue_snapshot_schema_indexes_and_policies():
 
     data = repo.load_snapshot()
     assert len(data.locations) >= 83
-    assert sum(len(location.hotels) for location in data.locations.values()) >= 50
-    assert sum(len(location.activities) for location in data.locations.values()) >= 100
-    assert sum(len(edges) for edges in data.adjacency.values()) >= 276
+    assert sum(len(location.hotels) for location in data.locations.values()) >= 60
+    assert sum(len(location.activities) for location in data.locations.values()) >= 120
+    assert sum(len(edges) for edges in data.adjacency.values()) >= 298
 
     cards = repo.list_location_cards()
     assert any(
@@ -175,11 +175,15 @@ def test_live_catalogue_snapshot_schema_indexes_and_policies():
 
     amritsar = repo.get_location_details("Amritsar")
     assert amritsar is not None
-    assert amritsar.coverage_level == "standard"
-    assert amritsar.details_limited is True
+    assert amritsar.coverage_level == "full"
+    assert amritsar.details_limited is False
     assert amritsar.description and amritsar.source_url and amritsar.last_verified_at
     assert amritsar.license_name == "CC BY-SA 4.0"
     assert amritsar.license_url == "https://creativecommons.org/licenses/by-sa/4.0/"
+    assert amritsar.best_season == "October–March"
+    assert amritsar.ideal_days == 2
+    assert amritsar.budget_tier == "midrange"
+    assert amritsar.avg_food_cost_per_day == 850
     assert len(amritsar.images) >= 2
     assert len(amritsar.highlights) == 3
     assert all(
@@ -189,14 +193,40 @@ def test_live_catalogue_snapshot_schema_indexes_and_policies():
         and highlight.source_url.startswith("https://en.wikipedia.org/wiki/")
         for highlight in amritsar.highlights
     )
-    assert amritsar.hotels == ()
-    assert amritsar.activities == ()
-    assert amritsar.nearby_excursions == ()
+    assert len(amritsar.hotels) == 2
+    assert len(amritsar.activities) == 4
+    assert len(amritsar.nearby_excursions) == 2
+    rishikesh = repo.get_location_details("Rishikesh")
+    assert rishikesh is not None and rishikesh.coverage_level == "full"
+    assert any(
+        highlight.name == "Lakshman Jhula"
+        and "check local access restrictions" in highlight.description
+        for highlight in rishikesh.highlights
+    )
     amritsar_items, amritsar_total = repo.browse_catalogue_locations(
         q="Amritsar", page=1, page_size=5
     )
     assert amritsar_total >= 1
-    assert any(item.name == "Amritsar" for item in amritsar_items)
+    assert any(
+        item.name == "Amritsar" and item.avg_food_cost_per_day == 850
+        for item in amritsar_items
+    )
+
+    recommendations = repo.get_catalogue_recommendations(slug="delhi", limit=4)
+    assert recommendations is not None
+    assert recommendations.location.name == "Delhi"
+    assert recommendations.location.avg_food_cost_per_day == 1100
+    assert any(item.location.name == "Agra" for item in recommendations.nearby)
+    assert all(
+        item.distance_km is not None and item.distance_km > 0
+        for item in recommendations.nearby
+    )
+    assert recommendations.similar
+    assert all(
+        item.shared_themes or item.shared_activity_tags
+        for item in recommendations.similar
+    )
+    assert repo.get_catalogue_recommendations(slug="atlantis", limit=4) is None
 
     patterns = repo.list_service_patterns()
     assert len(patterns) >= 100
@@ -359,9 +389,18 @@ def test_live_catalogue_snapshot_schema_indexes_and_policies():
                 """
             )
             standard_content = cursor.fetchone()
-            assert standard_content["standard_count"] >= 58
-            assert standard_content["with_highlights"] >= 58
-            assert standard_content["with_images"] >= 58
+            assert standard_content["standard_count"] >= 53
+            assert standard_content["with_highlights"] >= 53
+            assert standard_content["with_images"] >= 53
+            cursor.execute(
+                """
+                select count(*) as full_count
+                from public.locations
+                where coverage_level = 'full'
+                  and avg_food_cost_per_day is not null
+                """
+            )
+            assert cursor.fetchone()["full_count"] >= 30
             cursor.execute(
                 "select count(*) as count from public.location_images"
             )

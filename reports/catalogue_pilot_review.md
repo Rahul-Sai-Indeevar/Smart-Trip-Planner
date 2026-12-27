@@ -1,14 +1,15 @@
-# Catalogue Enrichment Pilot — Draft Review
+# Catalogue Enrichment Pilot — Review
 
-**Status:** Draft only — **not applied** to hosted Supabase. Sources were reviewed and the bundle passed a read-only dry-run, but nothing has been written to the hosted catalogue. The hosted catalogue remains at 25 `full` and 58 `standard` destinations.
+**Status:** **Applied** to hosted Supabase on 2026-12-27 after approval. The hosted catalogue now has 30 `full` and 53 `standard` destinations (83 total). The 5 pilot cities below were promoted to `full` with their curated stays, activities, excursions and route links; the other 53 `standard` destinations keep their highlights, licensed photos and limited-details notice.
 
-**Prepared:** 2026-12-27  
-**Bundle:** `supabase/seed/catalogue_pilot/`  
-**Dry-run result:** `ok: true`, 67/67 valid rows, 0 invalid, 5 location update candidates and 62 insert candidates. No database writes were performed.
+**Prepared:** 2026-12-27
+**Bundle:** `supabase/seed/catalogue_pilot/`
+**Dry-run result:** `ok: true`, 67/67 valid rows, 0 invalid, 5 location update candidates and 62 insert candidates.
+**Apply result:** 5 chunks, 67 rows applied (5 location updates, 62 inserts: 10 stay categories, 20 activities, 22 directed route rows and 10 nearby excursions), 5 nearest hubs linked, 0 errors.
 
 ## Scope
 
-This pilot promotes five `standard` cities to `full` only after approval. Every deep row is linked to a specific English Wikipedia article (CC BY-SA 4.0, `https://creativecommons.org/licenses/by-sa/4.0/`) and carries `last_verified_at: 2026-12-27`. Descriptions paraphrase the linked pages; no OTA, aggregator, live timetable or booking inventory was copied.
+This pilot promoted five `standard` cities to `full` after approval. Every deep row is linked to a specific English Wikipedia article (CC BY-SA 4.0, `https://creativecommons.org/licenses/by-sa/4.0/`) and carries `last_verified_at: 2026-12-27`. Descriptions paraphrase the linked pages; no OTA, aggregator, live timetable or booking inventory was copied.
 
 Stay rows are generic categories, not specific bookable properties. Activity and stay costs, route costs/times, excursion distances/travel times and visit durations are **indicative planning estimates**; fees left as `Not stated` are intentionally unclaimed until confirmed.
 
@@ -22,13 +23,13 @@ Stay rows are generic categories, not specific bookable properties. Activity and
 
 **Totals:** 5 location updates, 10 stay categories, 20 activities, 22 directed route rows (11 bidirectional route/mode pairs), and 10 nearby excursions. No `service_patterns` are added: the 102 existing indicative patterns remain unchanged, and the new routes are cost/time estimates only, not schedules.
 
-## Review flags for spot-check
+## Spot-check notes recorded before apply
 
-1. **Rishikesh bridge access:** Wikipedia states Lakshman Jhula has been closed to traffic since 2020 and Ram Jhula was completely closed as of 2025. The pilot does not use either bridge as a crossing activity, adds access caveats to both existing Rishikesh highlights, and only suggests viewing Lakshman Jhula from the riverfront. Confirm this wording and whether to keep or replace those highlights.
+1. **Rishikesh bridge access:** Wikipedia states Lakshman Jhula has been closed to traffic since 2020 and Ram Jhula was completely closed as of 2025. The applied pilot does not use either bridge as a crossing activity, adds access caveats to both existing Rishikesh highlights, and only suggests viewing Lakshman Jhula from the riverfront. Revisit the wording if access changes.
 2. **Seasonal windows:** October–March for Amritsar, Varanasi and Jodhpur; September–March for Udaipur and Rishikesh; Harike Wetland uses November–March for migratory birds. These are conservative windows derived from climate and site summaries, not guarantees of weather or wildlife sightings.
-3. **Indicative estimates:** the stay rates, food/day figures, ticket/duration assumptions and route costs/times are editorial planning estimates. In particular, confirm Varanasi–Orchha rail/road durations (Jhansi is the railhead for Orchha) and that Orchha is the preferred network hub for Varanasi rather than Delhi.
+3. **Indicative estimates:** the stay rates, food/day figures, ticket/duration assumptions and route costs/times are editorial planning estimates. In particular, note Varanasi–Orchha rail/road durations (Jhansi is the railhead for Orchha) and that Orchha is the chosen network hub for Varanasi rather than Delhi.
 4. **Unstated fees:** activity costs are left `Not stated` where a current entry fee was not verified; booking notes direct travellers to confirm official tickets, hours and rules. No opening hours, operators, train/flight numbers or prices for named properties are asserted.
-5. **Unchanged hosted coverage:** after approval, only these five cities change tier; the other 53 `standard` cities keep their highlights, licensed photos and limited-details notice until separately enriched.
+5. **Hosted coverage after apply:** only these five cities changed tier; the other 53 `standard` cities keep their highlights, licensed photos and limited-details notice until separately enriched.
 
 ## City details
 
@@ -214,19 +215,19 @@ Stay rows are generic categories, not specific bookable properties. Activity and
 | `rishikesh` ↔ `delhi` | TRAIN | outbound | ₹450 | 360 min | Indicative rail option between Rishikesh and Delhi, often routed via Haridwar; allow around 6 hours and confirm current trains, changes and timings on IRCTC or official railway channels. | [Delhi](https://en.wikipedia.org/wiki/Delhi) |
 | `rishikesh` ↔ `delhi` | TRAIN | return | ₹450 | 360 min | Indicative rail option between Delhi and Rishikesh, often routed via Haridwar; allow around 6 hours and confirm current trains, changes and timings on IRCTC or official railway channels. | [Rishikesh](https://en.wikipedia.org/wiki/Rishikesh) |
 
-## Validation and apply plan
+## Validation and apply result
 
-The bundle passed the ingestion validator in read-only dry-run mode against the hosted catalogue: 5 location update candidates, 10 hotel inserts, 20 activity inserts, 22 route inserts and 10 excursion inserts. `--offline` was not used for the full directory because routes and nearest-hub links reference existing hubs outside this bundle (`delhi`, `jaipur`, `orchha`); the database check was read-only and changed nothing.
+The bundle passed the ingestion validator in read-only dry-run mode against the hosted catalogue: 5 location update candidates, 10 hotel inserts, 20 activity inserts, 22 route inserts and 10 excursion inserts. `--offline` was not used for the full directory because routes and nearest-hub links reference existing hubs outside this bundle (`delhi`, `jaipur`, `orchha`).
 
 ```powershell
 # Read-only validation (default dry-run)
 .\.venv\Scripts\python.exe scripts\ingest_catalogue.py --input supabase\seed\catalogue_pilot
 
-# Only after approval
+# Applied after approval
 .\.venv\Scripts\python.exe scripts\ingest_catalogue.py --input supabase\seed\catalogue_pilot --apply
 ```
 
-After approval I would reconcile these rows into the canonical seed layout, apply the bundle, verify the five cities return `full` details with no limited-details note, rerun backend/hosted integration tests, update docs, and commit/push. If any content should be changed, edit the draft JSONL files and rerun the dry-run before applying.
+The five pilot rows were reconciled into `supabase/seed/catalogue_expansion/locations.jsonl` before applying, so re-importing the canonical expansion seed will not downgrade them back to `standard`. The deep rows remain in `supabase/seed/catalogue_pilot/` for the applied pilot bundle. Post-apply verification confirmed all five cities return `full` details with metadata, food/day estimates, highlights, stays, activities, excursions and route links; the remaining 53 `standard` cities still return `details_limited: true` with no deep payloads.
 
 ## Files
 

@@ -6,10 +6,12 @@ from datetime import date
 from pathlib import Path
 
 import seed_data
+import scripts.ingest_catalogue as ingest
 from image_pipeline import is_allowed_license, load_expansion_image_selection
 from scripts.ingest_catalogue import (
     ALLOWED_REGIONS,
     COVERAGE_LEVELS,
+    ExistingState,
     normalize_row,
     run_ingestion,
 )
@@ -22,6 +24,14 @@ EXPANSION_DIR = (
 )
 EXPANSION_PATH = EXPANSION_DIR / "locations.jsonl"
 EXPANSION_IMAGES_PATH = EXPANSION_DIR / "location_images.json"
+PILOT_FULL_SLUGS = {"amritsar", "varanasi", "udaipur", "jodhpur", "rishikesh"}
+PILOT_HUBS = {
+    "amritsar": "delhi",
+    "varanasi": "orchha",
+    "udaipur": "jaipur",
+    "jodhpur": "jaipur",
+    "rishikesh": "delhi",
+}
 
 
 def load_expansion_rows() -> list[dict]:
@@ -64,12 +74,13 @@ def test_expansion_covers_major_cities_without_duplicating_base_seed():
     assert {row["region"] for row in rows} == set(ALLOWED_REGIONS) - {"Islands"}
 
 
-def test_expansion_rows_are_honest_licensed_standard_profiles():
+def test_expansion_rows_are_honest_licensed_profiles():
     rows = load_expansion_rows()
     seen_urls = set()
+    full_slugs = set()
     for raw in rows:
         normalized = normalize_row("locations", raw)
-        assert normalized["coverage_level"] == "standard"
+        slug = normalized["slug"]
         assert normalized["coverage_level"] in COVERAGE_LEVELS
         assert normalized["country"] == "India"
         assert normalized["state"]
@@ -89,12 +100,23 @@ def test_expansion_rows_are_honest_licensed_standard_profiles():
             normalized["license_url"]
             == "https://creativecommons.org/licenses/by-sa/4.0/"
         )
-        assert normalized["last_verified_at"] == date(2026, 12, 26)
-        assert normalized["best_season"] is None
-        assert normalized["ideal_days"] is None
-        assert normalized["budget_tier"] is None
-        assert normalized["avg_food_cost_per_day"] is None
-        assert normalized["nearest_hub_slug"] is None
+        if slug in PILOT_FULL_SLUGS:
+            full_slugs.add(slug)
+            assert normalized["coverage_level"] == "full"
+            assert normalized["last_verified_at"] == date(2026, 12, 27)
+            assert normalized["best_season"]
+            assert normalized["ideal_days"] >= 1
+            assert normalized["budget_tier"] in {"budget", "midrange", "premium"}
+            assert normalized["avg_food_cost_per_day"] > 0
+            assert normalized["nearest_hub_slug"] == PILOT_HUBS[slug]
+        else:
+            assert normalized["coverage_level"] == "standard"
+            assert normalized["last_verified_at"] == date(2026, 12, 26)
+            assert normalized["best_season"] is None
+            assert normalized["ideal_days"] is None
+            assert normalized["budget_tier"] is None
+            assert normalized["avg_food_cost_per_day"] is None
+            assert normalized["nearest_hub_slug"] is None
         highlights = normalized["highlights"]
         assert len(highlights) == 3
         assert len({item["name"].casefold() for item in highlights}) == 3
@@ -103,6 +125,7 @@ def test_expansion_rows_are_honest_licensed_standard_profiles():
             assert re.fullmatch(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*", item["category"])
             assert 40 <= len(item["description"]) <= 500
             assert item["source_url"].startswith("https://en.wikipedia.org/wiki/")
+    assert full_slugs == PILOT_FULL_SLUGS
 
 
 def test_expansion_image_selection_and_cache_are_licensed_and_complete():
@@ -161,12 +184,25 @@ def test_expansion_image_selection_and_cache_are_licensed_and_complete():
         assert image["width"] > 0 and image["height"] > 0
 
 
-def test_expansion_file_passes_chunked_ingestion_validation():
-    report = run_ingestion(EXPANSION_PATH, kind="locations", apply=False)
+def test_expansion_file_passes_chunked_ingestion_validation(monkeypatch):
+    state = ExistingState()
+    for hub, name in {
+        "delhi": "Delhi",
+        "jaipur": "Jaipur",
+        "orchha": "Orchha",
+    }.items():
+        state.location_coverage[hub] = "full"
+        state.location_names[hub] = name.casefold()
+        state.slug_by_name[name.casefold()] = hub
+    monkeypatch.setattr(ingest, "load_existing_state", lambda connection: state)
+
+    report = run_ingestion(
+        EXPANSION_PATH, kind="locations", apply=False, connection=object()
+    )
 
     assert report["ok"] is True
     assert report["dry_run"] is True
-    assert report["database_checked"] is False
+    assert report["database_checked"] is True
     assert report["totals"] == {
         "rows": 58,
         "valid_rows": 58,

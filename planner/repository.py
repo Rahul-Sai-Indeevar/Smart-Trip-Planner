@@ -21,6 +21,7 @@ from planner.catalogue import (
 from planner.domain import (
     Activity,
     ActivityDetail,
+    CatalogueRecommendations,
     Hotel,
     HotelDetail,
     Location,
@@ -29,6 +30,7 @@ from planner.domain import (
     LocationDetails,
     LocationHighlight,
     LocationImage,
+    LocationRecommendation,
     LocationSummary,
     NearbyExcursion,
     PlanningData,
@@ -41,7 +43,8 @@ from planner.domain import (
 
 _SUMMARY_COLUMNS = """
     name, slug, state, lat, lon, region, themes, coverage_level,
-    best_season, ideal_days, budget_tier, source_url, last_verified_at
+    best_season, ideal_days, budget_tier, avg_food_cost_per_day,
+    source_url, last_verified_at
 """
 _SEARCH_VECTOR_SQL = """
     public.location_search_vector(
@@ -131,6 +134,24 @@ def _normalized_filter(value: str | None) -> str:
 
 def _normalized_token_filter(value: str | None) -> str:
     return _normalized_filter(value).replace(" ", "-")
+
+
+def _normalized_terms(values: Iterable[str | None]) -> tuple[str, ...]:
+    terms: list[str] = []
+    seen: set[str] = set()
+    for value in values:
+        term = _normalized_filter(value)
+        if term and term not in seen:
+            seen.add(term)
+            terms.append(term)
+    return tuple(terms)
+
+
+def _shared_terms(
+    primary: Iterable[str], secondary: Iterable[str]
+) -> tuple[str, ...]:
+    secondary_set = set(secondary)
+    return tuple(term for term in primary if term in secondary_set)
 
 
 def _image_from_row(row: Mapping[str, Any]) -> LocationImage:
@@ -411,6 +432,7 @@ def build_location_details(
         best_season=_as_optional_str(location_row.get("best_season")),
         ideal_days=_as_int(location_row.get("ideal_days")),
         budget_tier=_as_optional_str(location_row.get("budget_tier")),
+        avg_food_cost_per_day=_as_int(location_row.get("avg_food_cost_per_day")),
         last_verified_at=_as_date(location_row.get("last_verified_at")),
         hotels=hotels,
         activities=activities,
@@ -433,6 +455,7 @@ def _location_summary_from_row(row: Mapping[str, Any]) -> LocationSummary:
         best_season=_as_optional_str(row.get("best_season")),
         ideal_days=_as_int(row.get("ideal_days")),
         budget_tier=_as_optional_str(row.get("budget_tier")),
+        avg_food_cost_per_day=_as_int(row.get("avg_food_cost_per_day")),
         source_url=_as_optional_str(row.get("source_url")),
         last_verified_at=_as_date(row.get("last_verified_at")),
     )
@@ -534,6 +557,7 @@ def build_location_cards(
                 best_season=_as_optional_str(row.get("best_season")),
                 ideal_days=_as_int(row.get("ideal_days")),
                 budget_tier=_as_optional_str(row.get("budget_tier")),
+                avg_food_cost_per_day=_as_int(row.get("avg_food_cost_per_day")),
                 last_verified_at=_as_date(row.get("last_verified_at")),
             )
         )
@@ -866,6 +890,222 @@ class PostgresPlanningRepository:
             ).fetchone()
         return _location_summary_from_row(row) if row else None
 
+    def get_catalogue_recommendations(
+        self,
+        *,
+        slug: str,
+        limit: int = 4,
+    ) -> CatalogueRecommendations | None:
+        """Return nearby and tag/activity-similar destinations for one slug."""
+        source_slug = slug.strip()
+        if not source_slug or limit < 1:
+            return None
+        with self._connect() as connection:
+            source_row = connection.execute(
+                f"""
+                select id, {_SUMMARY_COLUMNS}
+                from public.locations
+                where lower(slug) = lower(%s)
+                limit 1
+                """,
+                (source_slug,),
+            ).fetchone()
+            if source_row is None:
+                return None
+            source_id = int(source_row["id"])
+            source_summary = _location_summary_from_row(source_row)
+            source_themes = _normalized_terms(source_summary.themes)
+            source_tag_rows = connection.execute(
+                """
+                select distinct lower(btrim(activity_tag.tag)) as tag
+                from public.activities as activity
+                cross join lateral unnest(
+                    coalesce(activity.tags, '{}'::text[]) ||
+                    case
+                        when activity.category is not null
+                             and btrim(activity.category) <> ''
+                        then array[btrim(activity.category)]
+                        else '{}'::text[]
+                    end
+                ) as activity_tag(tag)
+                where activity.location_id = %s
+                  and btrim(activity_tag.tag) <> ''
+                order by tag
+                """,
+                (source_id,),
+            ).fetchall()
+            source_activity_tags = _normalized_terms(
+                row.get("tag") for row in source_tag_rows
+            )
+
+            nearby_rows = []
+            if source_summary.lat is not None and source_summary.lon is not None:
+                nearby_rows = connection.execute(
+                    f"""
+                    select id, {_SUMMARY_COLUMNS},
+                           6371.0 * 2 * asin(sqrt(least(1.0,
+                               power(sin(radians((lat - %s) / 2.0)), 2) +
+                               cos(radians(%s)) * cos(radians(lat)) *
+                               power(sin(radians((lon - %s) / 2.0)), 2)
+                           ))) as distance_km
+                    from public.locations
+                    where id <> %s
+                      and lat is not null
+                      and lon is not null
+                    order by distance_km asc,
+                             case coverage_level
+                                 when 'full' then 0
+                                 when 'standard' then 1
+                                 else 2
+                             end,
+                             lower(name),
+                             id
+                    limit %s
+                    """,
+                    [
+                        source_summary.lat,
+                        source_summary.lat,
+                        source_summary.lon,
+                        source_id,
+                        limit,
+                    ],
+                ).fetchall()
+
+            nearby = tuple(
+                LocationRecommendation(
+                    location=_location_summary_from_row(row),
+                    distance_km=round(float(row["distance_km"]), 1)
+                    if _as_float(row.get("distance_km")) is not None
+                    else None,
+                    shared_themes=_shared_terms(
+                        source_themes,
+                        _normalized_terms(_as_tags(row.get("themes"))),
+                    ),
+                )
+                for row in nearby_rows
+            )
+
+            similar = ()
+            if source_themes or source_activity_tags:
+                excluded_ids = [
+                    source_id,
+                    *[
+                        int(row["id"])
+                        for row in nearby_rows
+                        if row.get("id") is not None
+                    ],
+                ]
+                theme_params = list(source_themes) or [""]
+                activity_params = list(source_activity_tags) or [""]
+                similar_rows = connection.execute(
+                    f"""
+                    select *
+                    from (
+                        select id, {_SUMMARY_COLUMNS},
+                               (
+                                   select count(distinct lower(btrim(theme)))::int
+                                   from unnest(
+                                       coalesce(themes, '{{}}'::text[])
+                                   ) as candidate_theme(theme)
+                                   where lower(btrim(candidate_theme.theme)) = any(%s)
+                               ) as theme_overlap,
+                               (
+                                   select count(distinct lower(btrim(activity_tag.tag)))::int
+                                   from public.activities as activity
+                                   cross join lateral unnest(
+                                       coalesce(activity.tags, '{{}}'::text[]) ||
+                                       case
+                                           when activity.category is not null
+                                                and btrim(activity.category) <> ''
+                                           then array[btrim(activity.category)]
+                                           else '{{}}'::text[]
+                                       end
+                                   ) as activity_tag(tag)
+                                   where activity.location_id = public.locations.id
+                                     and lower(btrim(activity_tag.tag)) = any(%s)
+                               ) as activity_overlap
+                        from public.locations
+                        where not (id = any(%s))
+                    ) as scored
+                    where theme_overlap > 0 or activity_overlap > 0
+                    order by (theme_overlap * 3 + activity_overlap * 2) desc,
+                             case coverage_level
+                                 when 'full' then 0
+                                 when 'standard' then 1
+                                 else 2
+                             end,
+                             lower(name),
+                             id
+                    limit %s
+                    """,
+                    [
+                        theme_params,
+                        activity_params,
+                        excluded_ids,
+                        limit,
+                    ],
+                ).fetchall()
+
+                candidate_ids = [
+                    int(row["id"])
+                    for row in similar_rows
+                    if row.get("id") is not None
+                ]
+                candidate_activity_tags: dict[int, set[str]] = {}
+                if candidate_ids and source_activity_tags:
+                    tag_rows = connection.execute(
+                        """
+                        select distinct activity.location_id,
+                               lower(btrim(activity_tag.tag)) as tag
+                        from public.activities as activity
+                        cross join lateral unnest(
+                            coalesce(activity.tags, '{}'::text[]) ||
+                            case
+                                when activity.category is not null
+                                     and btrim(activity.category) <> ''
+                                then array[btrim(activity.category)]
+                                else '{}'::text[]
+                            end
+                        ) as activity_tag(tag)
+                        where activity.location_id = any(%s)
+                          and lower(btrim(activity_tag.tag)) = any(%s)
+                        """,
+                        [candidate_ids, list(source_activity_tags)],
+                    ).fetchall()
+                    for tag_row in tag_rows:
+                        location_id = _as_int(tag_row.get("location_id"))
+                        tag = _normalized_filter(
+                            _as_optional_str(tag_row.get("tag"))
+                        )
+                        if location_id is not None and tag:
+                            candidate_activity_tags.setdefault(
+                                location_id, set()
+                            ).add(tag)
+
+                similar = tuple(
+                    LocationRecommendation(
+                        location=_location_summary_from_row(row),
+                        shared_themes=_shared_terms(
+                            source_themes,
+                            _normalized_terms(_as_tags(row.get("themes"))),
+                        ),
+                        shared_activity_tags=tuple(
+                            tag
+                            for tag in source_activity_tags
+                            if tag
+                            in candidate_activity_tags.get(
+                                int(row["id"]), set()
+                            )
+                        ),
+                    )
+                    for row in similar_rows
+                )
+        return CatalogueRecommendations(
+            location=source_summary,
+            nearby=nearby,
+            similar=similar,
+        )
+
     def get_catalogue_facets(self) -> dict[str, object]:
         """Aggregate discovery facet choices in PostgreSQL in one round trip."""
         with self._connect() as connection:
@@ -899,7 +1139,8 @@ class PostgresPlanningRepository:
             location_rows = connection.execute(
                 """
                 select id, name, slug, state, region, themes, coverage_level,
-                       best_season, ideal_days, budget_tier, last_verified_at,
+                       best_season, ideal_days, budget_tier,
+                       avg_food_cost_per_day, last_verified_at,
                        lat, lon, description, currency, price_checked_at
                 from public.locations
                 order by name
@@ -933,8 +1174,9 @@ class PostgresPlanningRepository:
                 """
                 select id, name, slug, state, region, themes, highlights,
                        coverage_level, best_season, ideal_days, budget_tier,
-                       last_verified_at, lat, lon, description, source_url,
-                       license_name, license_url, currency, price_checked_at
+                       avg_food_cost_per_day, last_verified_at, lat, lon,
+                       description, source_url, license_name, license_url,
+                       currency, price_checked_at
                 from public.locations
                 where lower(name) = lower(%s)
                 limit 1

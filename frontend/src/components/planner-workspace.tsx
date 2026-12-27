@@ -1364,6 +1364,7 @@ export function PlannerWorkspace() {
               onClose={closePlace}
               onPlanFrom={handlePlanFrom}
               onAddStop={handleAddStop}
+              onSelectPlace={openPlace}
               isSource={selectedIsSource}
               isDestination={selectedIsDestination}
               canAddStop={destinations.length < MAX_DESTINATIONS}

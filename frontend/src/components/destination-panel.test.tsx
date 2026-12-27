@@ -1,9 +1,13 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DestinationPanel } from "@/components/destination-panel";
-import { getLocationInfo } from "@/lib/api";
-import type { LocationInfo } from "@/lib/types";
+import { getLocationInfo, getLocationRecommendations } from "@/lib/api";
+import type {
+  CatalogueRecommendations,
+  LocationInfo,
+  LocationSummary,
+} from "@/lib/types";
 
 vi.mock("@/components/auth-provider", () => ({
   useAuth: () => ({ session: null }),
@@ -14,13 +18,16 @@ vi.mock("@/lib/api", async (importOriginal) => {
   return {
     ...actual,
     getLocationInfo: vi.fn(),
+    getLocationRecommendations: vi.fn(),
   };
 });
 
 const mockedGetLocationInfo = vi.mocked(getLocationInfo);
+const mockedGetLocationRecommendations = vi.mocked(getLocationRecommendations);
 
 const CHENNAI_INFO: LocationInfo = {
   name: "Chennai",
+  slug: "chennai",
   state: "Tamil Nadu",
   description: "A city beside the Bay of Bengal.",
   source_url: "https://en.wikipedia.org/wiki/Chennai",
@@ -32,6 +39,7 @@ const CHENNAI_INFO: LocationInfo = {
   best_season: "November–February",
   ideal_days: 3,
   budget_tier: "midrange",
+  avg_food_cost_per_day: 1100,
   last_verified_at: "2026-12-23",
   highlights: [],
   images: [],
@@ -83,9 +91,34 @@ const CHENNAI_INFO: LocationInfo = {
   pricing_note: "Indicative only; not live quotes.",
 };
 
+const SUMMARY_BASE: LocationSummary = {
+  name: "Chennai",
+  slug: "chennai",
+  state: "Tamil Nadu",
+  lat: 13.083,
+  lon: 80.27,
+  region: "South India",
+  themes: ["heritage", "food", "city", "coastal"],
+  coverage_level: "full",
+  best_season: "November–February",
+  ideal_days: 3,
+  budget_tier: "midrange",
+  avg_food_cost_per_day: 1100,
+  source_url: "https://en.wikipedia.org/wiki/Chennai",
+  last_verified_at: "2026-12-23",
+};
+
+const EMPTY_RECOMMENDATIONS: CatalogueRecommendations = {
+  location: SUMMARY_BASE,
+  nearby: [],
+  similar: [],
+};
+
 beforeEach(() => {
   mockedGetLocationInfo.mockReset();
   mockedGetLocationInfo.mockResolvedValue(CHENNAI_INFO);
+  mockedGetLocationRecommendations.mockReset();
+  mockedGetLocationRecommendations.mockResolvedValue(EMPTY_RECOMMENDATIONS);
 });
 
 describe("DestinationPanel catalogue depth", () => {
@@ -179,6 +212,7 @@ describe("DestinationPanel catalogue depth", () => {
         best_season: coverageLevel === "standard" ? "October–March" : null,
         ideal_days: coverageLevel === "standard" ? 2 : null,
         budget_tier: coverageLevel === "standard" ? "budget" : null,
+        avg_food_cost_per_day: coverageLevel === "standard" ? 900 : null,
       });
 
       render(
@@ -238,6 +272,7 @@ describe("DestinationPanel catalogue depth", () => {
       best_season: null,
       ideal_days: null,
       budget_tier: null,
+      avg_food_cost_per_day: null,
       images: [
         {
           file_title: "File:The Golden Temple of Amrithsar 7.jpg",
@@ -367,6 +402,7 @@ describe("DestinationPanel catalogue depth", () => {
       best_season: null,
       ideal_days: null,
       budget_tier: null,
+      avg_food_cost_per_day: null,
     });
 
     render(
@@ -388,5 +424,80 @@ describe("DestinationPanel catalogue depth", () => {
       "verified stays, activities, nearby excursions and detailed schedules are not available",
     );
     expect(screen.queryByText("Chennai Budget Stay")).not.toBeInTheDocument();
+  });
+
+  it("recommends nearby and similar places and lets the user inspect them", async () => {
+    const onSelectPlace = vi.fn();
+    mockedGetLocationRecommendations.mockResolvedValue({
+      location: SUMMARY_BASE,
+      nearby: [
+        {
+          ...SUMMARY_BASE,
+          name: "Agra",
+          slug: "agra",
+          state: "Uttar Pradesh",
+          themes: ["heritage", "culture"],
+          best_season: "October–March",
+          ideal_days: 2,
+          avg_food_cost_per_day: 950,
+          distance_km: 178,
+          shared_themes: ["heritage"],
+          shared_activity_tags: [],
+        },
+      ],
+      similar: [
+        {
+          ...SUMMARY_BASE,
+          name: "Mumbai",
+          slug: "mumbai",
+          state: "Maharashtra",
+          themes: ["city", "food", "heritage"],
+          best_season: "November–February",
+          distance_km: null,
+          shared_themes: ["heritage", "food"],
+          shared_activity_tags: ["culture", "food"],
+        },
+      ],
+    });
+
+    render(
+      <DestinationPanel
+        placeName="Chennai"
+        onClose={vi.fn()}
+        onPlanFrom={vi.fn()}
+        onAddStop={vi.fn()}
+        onSelectPlace={onSelectPlace}
+        isSource={false}
+        isDestination={false}
+        canAddStop
+      />,
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "Nearby places" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Similar places" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("178 km away")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Best October–March · 2 days · ₹950\/day food est\. · Mid-range/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Similar tags: heritage, food")).toBeInTheDocument();
+    expect(
+      screen.getByText("Shared activity tags: culture, food"),
+    ).toBeInTheDocument();
+    expect(mockedGetLocationRecommendations).toHaveBeenCalledWith("chennai", {
+      limit: 4,
+      signal: expect.any(AbortSignal),
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Inspect Agra" }));
+
+    expect(onSelectPlace).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "Agra", slug: "agra" }),
+    );
   });
 });

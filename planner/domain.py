@@ -245,6 +245,7 @@ class LocationCard:
     best_season: str | None = None
     ideal_days: int | None = None
     budget_tier: str | None = None
+    avg_food_cost_per_day: int | None = None
     last_verified_at: date | None = None
 
 
@@ -263,8 +264,28 @@ class LocationSummary:
     best_season: str | None = None
     ideal_days: int | None = None
     budget_tier: str | None = None
+    avg_food_cost_per_day: int | None = None
     source_url: str | None = None
     last_verified_at: date | None = None
+
+
+@dataclass(frozen=True)
+class LocationRecommendation:
+    """A related catalogue destination with an explicit matching reason."""
+
+    location: LocationSummary
+    distance_km: float | None = None
+    shared_themes: tuple[str, ...] = ()
+    shared_activity_tags: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class CatalogueRecommendations:
+    """Nearby and tag/activity-similar destinations for one source place."""
+
+    location: LocationSummary
+    nearby: tuple[LocationRecommendation, ...] = ()
+    similar: tuple[LocationRecommendation, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -303,6 +324,7 @@ class LocationDetails:
     best_season: str | None = None
     ideal_days: int | None = None
     budget_tier: str | None = None
+    avg_food_cost_per_day: int | None = None
     last_verified_at: date | None = None
     hotels: tuple[HotelDetail, ...] = ()
     activities: tuple[ActivityDetail, ...] = ()

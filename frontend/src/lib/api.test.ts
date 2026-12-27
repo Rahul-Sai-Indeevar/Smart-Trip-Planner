@@ -9,6 +9,7 @@ import {
   getCatalogueMapLocations,
   getCatalogueSuggestions,
   getLocationInfo,
+  getLocationRecommendations,
   getNearestCatalogueLocation,
   planTrip,
 } from "@/lib/api";
@@ -133,6 +134,21 @@ describe("API client auth and error handling", () => {
       `${getApiBaseUrl()}/catalogue/locations?q=coastal+heritage&region=West+India&theme=beach&season=November%E2%80%93February&budget_tier=premium&max_days=4&page=2&page_size=6`,
       `${getApiBaseUrl()}/catalogue/facets`,
     ]);
+  });
+
+  it("requests destination recommendations by slug with optional limit", async () => {
+    const fetchMock = vi.fn(async () =>
+      jsonResponse({ location: { slug: "delhi" }, nearby: [], similar: [] }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await getLocationRecommendations("delhi", { limit: 4 });
+
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(
+      `${getApiBaseUrl()}/catalogue/locations/delhi/recommendations?limit=4`,
+    );
+    expect(new Headers(init.headers).has("Authorization")).toBe(false);
   });
 
   it("preserves budget and AI rate-limit error metadata", async () => {

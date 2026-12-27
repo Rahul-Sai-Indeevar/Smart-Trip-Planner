@@ -83,25 +83,17 @@ def test_pilot_bundle_has_expected_counts_and_provenance():
             assert len(json.dumps(raw, ensure_ascii=False).encode("utf-8")) <= 32 * 1024
 
 
-def test_pilot_preserves_expansion_highlights_with_rishikesh_access_caveat():
+def test_pilot_rows_are_reconciled_into_expansion_with_rishikesh_access_caveat():
     expansion = {row["slug"]: row for row in load_jsonl(EXPANSION_PATH)}
     pilot = {row["slug"]: row for row in load_jsonl(PILOT_DIR / "locations.jsonl")}
 
     for slug in PILOT_SLUGS:
-        assert pilot[slug]["name"] == expansion[slug]["name"]
-        assert pilot[slug]["description"] == expansion[slug]["description"]
-        assert pilot[slug]["themes"] == expansion[slug]["themes"]
-        assert [item["name"] for item in pilot[slug]["highlights"]] == [
-            item["name"] for item in expansion[slug]["highlights"]
-        ]
-        assert [item["source_url"] for item in pilot[slug]["highlights"]] == [
-            item["source_url"] for item in expansion[slug]["highlights"]
-        ]
-        if slug != "rishikesh":
-            assert pilot[slug]["highlights"] == expansion[slug]["highlights"]
+        assert pilot[slug] == expansion[slug]
+        assert pilot[slug]["coverage_level"] == "full"
 
     rishikesh_highlights = {
-        item["name"]: item["description"] for item in pilot["rishikesh"]["highlights"]
+        item["name"]: item["description"]
+        for item in expansion["rishikesh"]["highlights"]
     }
     assert "check local access restrictions" in rishikesh_highlights["Lakshman Jhula"]
     assert "check local access" in rishikesh_highlights["Ram Jhula"]
@@ -124,7 +116,7 @@ def test_pilot_routes_link_each_city_to_an_existing_full_hub():
         assert "indicative" in row["service_notes"].casefold()
 
 
-def test_pilot_validation_promotes_only_the_five_cities(monkeypatch):
+def test_pilot_validation_counts_update_candidates_for_the_five_cities(monkeypatch):
     rows = load_pilot_rows()
     expansion = {row["slug"]: row for row in load_jsonl(EXPANSION_PATH)}
     hub_names = {"delhi": "Delhi", "jaipur": "Jaipur", "orchha": "Orchha"}
@@ -136,7 +128,7 @@ def test_pilot_validation_promotes_only_the_five_cities(monkeypatch):
         state.slug_by_name[name.casefold()] = hub
     for row in rows["locations"]:
         slug = row["slug"]
-        assert expansion[slug]["coverage_level"] == "standard"
+        assert expansion[slug]["coverage_level"] == "full"
         state.location_coverage[slug] = "standard"
         state.location_names[slug] = row["name"].casefold()
         state.slug_by_name[row["name"].casefold()] = slug
@@ -167,10 +159,13 @@ def test_pilot_validation_promotes_only_the_five_cities(monkeypatch):
     assert sum(item["rows"] for item in report["files"]) == 67
 
 
-def test_pilot_review_report_is_explicitly_draft_only():
+def test_pilot_review_report_records_applied_status_and_counts():
     report = REPORT_PATH.read_text(encoding="utf-8")
-    assert "Draft only" in report
-    assert "not applied" in report.casefold()
+    assert "Applied" in report
+    assert "30 `full`" in report
+    assert "53 `standard`" in report
+    assert "Draft only" not in report
+    assert "not applied" not in report.casefold()
     assert "67" in report
     for slug in PILOT_SLUGS:
         assert f"`{slug}`" in report

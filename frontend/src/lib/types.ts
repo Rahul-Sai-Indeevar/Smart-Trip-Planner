@@ -52,6 +52,7 @@ export interface LocationCard {
   best_season?: string | null;
   ideal_days?: number | null;
   budget_tier?: string | null;
+  avg_food_cost_per_day?: number | null;
   last_verified_at?: string | null;
 }
 
@@ -68,8 +69,22 @@ export interface LocationSummary {
   best_season: string | null;
   ideal_days: number | null;
   budget_tier: string | null;
+  avg_food_cost_per_day?: number | null;
   source_url: string | null;
   last_verified_at: string | null;
+}
+
+/** A nearby or similar destination with the reason it was recommended. */
+export interface RecommendedLocation extends LocationSummary {
+  distance_km: number | null;
+  shared_themes: string[];
+  shared_activity_tags: string[];
+}
+
+export interface CatalogueRecommendations {
+  location: LocationSummary;
+  nearby: RecommendedLocation[];
+  similar: RecommendedLocation[];
 }
 
 export interface MapBounds {
@@ -168,6 +183,7 @@ export interface LocationHighlight {
 
 export interface LocationInfo {
   name: string;
+  slug: string;
   state: string | null;
   description: string;
   source_url: string | null;
@@ -182,6 +198,7 @@ export interface LocationInfo {
   best_season?: string | null;
   ideal_days?: number | null;
   budget_tier?: string | null;
+  avg_food_cost_per_day?: number | null;
   last_verified_at?: string | null;
   license_name?: string | null;
   license_url?: string | null;

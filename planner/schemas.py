@@ -208,6 +208,7 @@ class LocationCardOut(BaseModel):
     best_season: str | None = None
     ideal_days: int | None = None
     budget_tier: str | None = None
+    avg_food_cost_per_day: int | None = None
     last_verified_at: date | None = None
 
 
@@ -225,8 +226,23 @@ class LocationSummaryOut(BaseModel):
     best_season: str | None = None
     ideal_days: int | None = None
     budget_tier: str | None = None
+    avg_food_cost_per_day: int | None = None
     source_url: str | None = None
     last_verified_at: date | None = None
+
+
+class RecommendedLocationOut(LocationSummaryOut):
+    """A recommendation with its distance or shared-tag explanation."""
+
+    distance_km: float | None = None
+    shared_themes: list[str] = Field(default_factory=list)
+    shared_activity_tags: list[str] = Field(default_factory=list)
+
+
+class CatalogueRecommendationsOut(BaseModel):
+    location: LocationSummaryOut
+    nearby: list[RecommendedLocationOut] = Field(default_factory=list)
+    similar: list[RecommendedLocationOut] = Field(default_factory=list)
 
 
 class CatalogueFacetsOut(BaseModel):
@@ -298,6 +314,7 @@ class NearbyExcursionOut(BaseModel):
 
 class LocationInfoResponse(BaseModel):
     name: str
+    slug: UrlSafeSlug
     state: str | None = None
     description: str
     source_url: str | None = None
@@ -312,6 +329,7 @@ class LocationInfoResponse(BaseModel):
     best_season: str | None = None
     ideal_days: int | None = None
     budget_tier: str | None = None
+    avg_food_cost_per_day: int | None = None
     last_verified_at: date | None = None
     license_name: str | None = None
     license_url: str | None = None
