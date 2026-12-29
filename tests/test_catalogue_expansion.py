@@ -111,11 +111,11 @@ def test_expansion_rows_are_honest_licensed_profiles():
             assert normalized["nearest_hub_slug"] == PILOT_HUBS[slug]
         else:
             assert normalized["coverage_level"] == "standard"
-            assert normalized["last_verified_at"] == date(2026, 12, 26)
-            assert normalized["best_season"] is None
-            assert normalized["ideal_days"] is None
-            assert normalized["budget_tier"] is None
-            assert normalized["avg_food_cost_per_day"] is None
+            assert normalized["last_verified_at"] == date(2026, 12, 29)
+            assert normalized["best_season"]
+            assert normalized["ideal_days"] >= 1
+            assert normalized["budget_tier"] in {"budget", "midrange", "premium"}
+            assert normalized["avg_food_cost_per_day"] > 0
             assert normalized["nearest_hub_slug"] is None
         highlights = normalized["highlights"]
         assert len(highlights) == 3

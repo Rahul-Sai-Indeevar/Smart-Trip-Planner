@@ -228,6 +228,19 @@ def test_live_catalogue_snapshot_schema_indexes_and_policies():
     )
     assert repo.get_catalogue_recommendations(slug="atlantis", limit=4) is None
 
+    chandigarh = repo.get_location_details("Chandigarh")
+    assert chandigarh is not None
+    assert chandigarh.coverage_level == "standard"
+    assert chandigarh.details_limited is True
+    assert chandigarh.best_season == "October–March"
+    assert chandigarh.ideal_days == 2
+    assert chandigarh.budget_tier == "midrange"
+    assert chandigarh.avg_food_cost_per_day == 950
+    assert chandigarh.last_verified_at == date(2026, 12, 29)
+    assert not chandigarh.hotels
+    assert not chandigarh.activities
+    assert not chandigarh.nearby_excursions
+
     patterns = repo.list_service_patterns()
     assert len(patterns) >= 100
     assert all(
@@ -383,7 +396,13 @@ def test_live_catalogue_snapshot_schema_indexes_and_policies():
                       select 1 from public.location_images as li
                       where li.location_id = l.id
                     )
-                  ) as with_images
+                  ) as with_images,
+                  count(*) filter (
+                    where l.best_season is not null
+                      and l.ideal_days is not null
+                      and l.budget_tier is not null
+                      and l.avg_food_cost_per_day is not null
+                  ) as with_metadata
                 from public.locations as l
                 where l.coverage_level = 'standard'
                 """
@@ -392,6 +411,7 @@ def test_live_catalogue_snapshot_schema_indexes_and_policies():
             assert standard_content["standard_count"] >= 53
             assert standard_content["with_highlights"] >= 53
             assert standard_content["with_images"] >= 53
+            assert standard_content["with_metadata"] >= 53
             cursor.execute(
                 """
                 select count(*) as full_count

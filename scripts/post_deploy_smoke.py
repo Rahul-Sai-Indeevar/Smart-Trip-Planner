@@ -380,11 +380,14 @@ def run_smoke(
             and str(item.get("source_url", "")).startswith("https://")
             for item in standard_details.get("highlights", [])
         )
-        and standard_details.get("avg_food_cost_per_day") is None
+        and standard_details.get("best_season") == "October–March"
+        and standard_details.get("ideal_days") == 2
+        and standard_details.get("budget_tier") == "midrange"
+        and standard_details.get("avg_food_cost_per_day") == 950
         and standard_details.get("hotels") == []
         and standard_details.get("activities") == []
         and standard_details.get("nearby_excursions") == [],
-        "public_standard_location_highlights",
+        "public_standard_location_metadata_highlights",
         checks,
     )
 
