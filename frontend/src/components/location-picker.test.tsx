@@ -54,9 +54,11 @@ const SUMMARIES = CITIES.map(summary);
 function ControlledPicker({
   exclude = [],
   initialValue = "",
+  planningOnly = false,
 }: {
   exclude?: string[];
   initialValue?: string;
+  planningOnly?: boolean;
 }) {
   const [value, setValue] = useState(initialValue);
   return (
@@ -64,6 +66,7 @@ function ControlledPicker({
       value={value}
       onChange={setValue}
       exclude={exclude}
+      planningOnly={planningOnly}
       placeholder="Search from the catalogue…"
       ariaLabel="Destination"
     />
@@ -170,5 +173,41 @@ describe("LocationPicker", () => {
         "City suggestions couldn’t load. Keep typing or reopen the list to retry.",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("requests plan-ready suggestions only and filters overview profiles", async () => {
+    const aurangabad = {
+      ...summary("Aurangabad", 20),
+      slug: "aurangabad",
+      coverage_level: "standard",
+    };
+    mockedSuggestions
+      .mockResolvedValueOnce([...SUMMARIES, aurangabad])
+      .mockResolvedValueOnce([]);
+
+    render(<ControlledPicker planningOnly />);
+
+    const input = screen.getByRole("combobox", { name: "Destination" });
+    fireEvent.focus(input);
+
+    expect(await screen.findAllByRole("option")).toHaveLength(CITIES.length);
+    expect(mockedSuggestions).toHaveBeenCalledWith("", {
+      limit: 25,
+      planReady: true,
+      signal: expect.any(AbortSignal),
+    });
+    expect(
+      screen.queryByRole("option", { name: /Aurangabad/ }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.change(input, { target: { value: "aur" } });
+    expect(
+      await screen.findByText(/No plan-ready city matches “aur”/),
+    ).toBeInTheDocument();
+    expect(mockedSuggestions).toHaveBeenLastCalledWith("aur", {
+      limit: 25,
+      planReady: true,
+      signal: expect.any(AbortSignal),
+    });
   });
 });

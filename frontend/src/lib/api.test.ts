@@ -235,17 +235,17 @@ describe("API client auth and error handling", () => {
       .mockResolvedValueOnce(jsonResponse({ name: "Chennai" }));
     vi.stubGlobal("fetch", fetchMock);
 
-    await getCatalogueSuggestions("  Ham pi ", { limit: 5 });
+    await getCatalogueSuggestions("  Ham pi ", { limit: 5, planReady: true });
     await getCatalogueMapLocations(
       { min_lat: 8.1, max_lat: 35, min_lon: 68.2, max_lon: 97.4 },
       { limit: 120 },
     );
-    await getNearestCatalogueLocation(13.0827, 80.2707);
+    await getNearestCatalogueLocation(13.0827, 80.2707, { planReady: true });
 
     expect(fetchMock.mock.calls.map(([url]) => String(url))).toEqual([
-      `${getApiBaseUrl()}/catalogue/suggest?q=Ham+pi&limit=5`,
+      `${getApiBaseUrl()}/catalogue/suggest?q=Ham+pi&limit=5&plan_ready=true`,
       `${getApiBaseUrl()}/catalogue/map?bbox=68.2000%2C8.1000%2C97.4000%2C35.0000&limit=120`,
-      `${getApiBaseUrl()}/catalogue/nearest?lat=13.08270&lon=80.27070`,
+      `${getApiBaseUrl()}/catalogue/nearest?lat=13.08270&lon=80.27070&plan_ready=true`,
     ]);
     for (const [, init] of fetchMock.mock.calls as unknown as [
       string,

@@ -389,6 +389,35 @@ class TripOptionOut(BaseModel):
     itinerary: list[ItineraryStopOut]
 
 
+class BudgetGuidanceOut(BaseModel):
+    requested: int
+    recommended: int
+    surplus: int
+    note: str | None = None
+
+
+class NearbyPlaceSuggestionOut(BaseModel):
+    name: str
+    slug: str | None = None
+    state: str | None = None
+    distance_km: float | None = None
+    ideal_days: int | None = None
+    nearest_to: str | None = None
+
+
+class TimeGuidanceOut(BaseModel):
+    requested_days: int
+    ideal_days: int | None = None
+    extra_days: int | None = None
+    note: str | None = None
+    nearby_places: list[NearbyPlaceSuggestionOut] = Field(default_factory=list)
+
+
+class TripGuidanceOut(BaseModel):
+    budget: BudgetGuidanceOut
+    time: TimeGuidanceOut
+
+
 class TripPlanResponse(BaseModel):
     message: str
     total_cost: int
@@ -397,6 +426,7 @@ class TripPlanResponse(BaseModel):
     itinerary: list[ItineraryStopOut]
     recommended_option_id: str
     options: list[TripOptionOut]
+    guidance: TripGuidanceOut
 
 
 class AiItineraryRequest(BaseModel):

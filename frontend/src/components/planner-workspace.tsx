@@ -493,12 +493,12 @@ export function PlannerWorkspace() {
     navigator.geolocation.getCurrentPosition(
       (position) => {
         const { latitude, longitude } = position.coords;
-        getNearestCatalogueLocation(latitude, longitude)
+        getNearestCatalogueLocation(latitude, longitude, { planReady: true })
           .then((nearest) => {
             if (nearest.lat === null || nearest.lon === null) {
               setGeoStatus({
                 tone: "error",
-                text: "We couldn’t match your location to a catalogue city. Pick a starting city manually.",
+                text: "We couldn’t match your location to a plan-ready hub. Pick a starting city manually.",
               });
               return;
             }
@@ -517,7 +517,7 @@ export function PlannerWorkspace() {
             );
             setGeoStatus({
               tone: "success",
-              text: `Closest catalogue hub: ${nearest.name}${
+              text: `Closest plan-ready hub: ${nearest.name}${
                 distance >= 1 ? ` (about ${Math.round(distance)} km away)` : ""
               }.`,
             });
@@ -525,7 +525,7 @@ export function PlannerWorkspace() {
           .catch(() => {
             setGeoStatus({
               tone: "error",
-              text: "We couldn’t check catalogue hubs near you. Pick a starting city manually.",
+              text: "We couldn’t check plan-ready hubs near you. Pick a starting city manually.",
             });
           })
           .finally(() => {
@@ -865,6 +865,11 @@ export function PlannerWorkspace() {
         </div>
 
         <form onSubmit={handleFormSubmit} className="mt-5 space-y-6" noValidate>
+          <p className="rounded-xl border border-line bg-surface-2/40 px-3 py-2 text-[11px] leading-relaxed text-muted">
+            Planning uses plan-ready cities with verified stay, activity and
+            route estimates. Overview-only destinations remain browsable from
+            Discover and the map.
+          </p>
           <div className="space-y-4">
             <div>
               <div className="mb-1.5 flex items-center justify-between gap-3">
@@ -888,8 +893,9 @@ export function PlannerWorkspace() {
               <LocationPicker
                 value={source}
                 onChange={handleSourceChange}
-                placeholder="Search from the catalogue…"
+                placeholder="Search plan-ready cities…"
                 ariaLabel="Starting city"
+                planningOnly
               />
               {geoStatus ? (
                 <p
@@ -958,10 +964,11 @@ export function PlannerWorkspace() {
                 }}
                 exclude={[source, ...destinations]}
                 disabled={destinations.length >= MAX_DESTINATIONS}
+                planningOnly
                 placeholder={
                   destinations.length >= MAX_DESTINATIONS
                     ? `${MAX_DESTINATIONS} stops is the maximum`
-                    : "Add a destination…"
+                    : "Add a plan-ready destination…"
                 }
                 ariaLabel="Add a destination"
               />

@@ -45,6 +45,39 @@ class MissingPlanningDataError(PlanningError):
         return {**super().to_payload(), "missing": {"city": self.city, "field": self.field}}
 
 
+class PlanningUnavailableError(PlanningError):
+    status_code = 422
+    code = "PLANNING_UNAVAILABLE"
+
+    def __init__(
+        self,
+        city: str,
+        coverage_level: str,
+        suggestions: list[dict] | None = None,
+    ):
+        self.city = city
+        self.coverage_level = coverage_level
+        self.suggestions = suggestions or []
+        if self.suggestions:
+            names = ", ".join(str(item["name"]) for item in self.suggestions[:3])
+            alternative = f" Try a plan-ready destination such as {names}."
+        else:
+            alternative = " Choose another plan-ready destination to build a route."
+        super().__init__(
+            f"{city} has an overview-only ({coverage_level}) catalogue profile, "
+            "so verified stay, activity and route estimates are not available yet."
+            f"{alternative} You can still browse {city} for highlights and photos."
+        )
+
+    def to_payload(self) -> dict:
+        return {
+            **super().to_payload(),
+            "city": self.city,
+            "coverage_level": self.coverage_level,
+            "suggested_destinations": self.suggestions,
+        }
+
+
 class NoRouteError(PlanningError):
     status_code = 404
     code = "NO_ROUTE"

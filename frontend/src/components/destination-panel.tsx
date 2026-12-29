@@ -289,14 +289,18 @@ export function DestinationPanel({
           ? "Premium"
           : null;
 
-  const addDisabled = isSource || isDestination || !canAddStop;
-  const addLabel = isSource
-    ? "Starting city"
-    : isDestination
-      ? "Stop added"
-      : !canAddStop
-        ? "8 stops is the max"
-        : "Add stop";
+  const planningUnavailable = Boolean(info) && detailsLimited;
+  const addDisabled =
+    planningUnavailable || isSource || isDestination || !canAddStop;
+  const addLabel = planningUnavailable
+    ? "Overview only"
+    : isSource
+      ? "Starting city"
+      : isDestination
+        ? "Stop added"
+        : !canAddStop
+          ? "8 stops is the max"
+          : "Add stop";
 
   return (
     <motion.aside
@@ -1179,14 +1183,25 @@ export function DestinationPanel({
       </div>
 
       <div className="shrink-0 border-t border-line bg-surface p-4">
+        {planningUnavailable ? (
+          <p className="mb-2.5 rounded-xl border border-line bg-surface-2/60 px-3 py-2 text-[11px] leading-relaxed text-muted">
+            Planning needs verified stays, activities and route estimates for
+            every stop. You can browse this destination, but choose a
+            plan-ready city to build a trip.
+          </p>
+        ) : null}
         <div className="flex gap-2.5">
           <Button
             type="button"
             className="flex-1"
-            disabled={isSource}
+            disabled={isSource || planningUnavailable}
             onClick={() => onPlanFrom(placeName)}
           >
-            {isSource ? "Starting city selected" : "Plan trip from here"}
+            {planningUnavailable
+              ? "Overview only — not plan-ready"
+              : isSource
+                ? "Starting city selected"
+                : "Plan trip from here"}
           </Button>
           <Button
             type="button"

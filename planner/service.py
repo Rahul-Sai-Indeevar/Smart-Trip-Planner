@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 from planner.budgeting import (
@@ -9,22 +10,28 @@ from planner.budgeting import (
     ensure_valid_coordinates,
     validate_destination_data,
 )
-from planner.domain import BudgetedPlan, PlanningData, RouteSolution
+from planner.domain import BudgetedPlan, Location, PlanningData, RouteSolution
 from planner.errors import (
     BudgetInfeasibleError,
     CityNotFoundError,
+    MissingPlanningDataError,
     NoRouteError,
+    PlanningUnavailableError,
 )
 from planner.routing import Objective, optimize_route
 from planner.schemas import (
     MODE_LABELS,
     ActivityOut,
     BudgetBreakdownOut,
+    BudgetGuidanceOut,
     HotelOut,
     ItineraryStopOut,
     LegOut,
+    NearbyPlaceSuggestionOut,
     RouteOut,
+    TimeGuidanceOut,
     TransportMode,
+    TripGuidanceOut,
     TripOptionOut,
     TripPlanResponse,
     TripRequest,
@@ -32,6 +39,10 @@ from planner.schemas import (
 
 
 ALL_MODES: tuple[TransportMode, ...] = tuple(TransportMode)
+NEARBY_SUGGESTION_LIMIT = 3
+NEARBY_MAX_DISTANCE_KM = 750.0
+BUDGET_SURPLUS_NOTE_MIN_ABSOLUTE = 5000
+BUDGET_SURPLUS_NOTE_MIN_PERCENT = 10
 
 
 @dataclass(frozen=True)
@@ -91,6 +102,214 @@ def _budget_out(plan: BudgetedPlan) -> BudgetBreakdownOut:
         total=numbers.total,
         remaining=numbers.remaining,
         minimum_required=numbers.minimum_required,
+    )
+
+
+@dataclass(frozen=True)
+class _NearbyPlace:
+    name: str
+    slug: str | None
+    state: str | None
+    distance_km: float
+    ideal_days: int | None
+    nearest_to: str | None = None
+
+
+def _has_coordinates(location: Location) -> bool:
+    return (
+        location.lat is not None
+        and location.lon is not None
+        and math.isfinite(location.lat)
+        and math.isfinite(location.lon)
+    )
+
+
+def _haversine_km(origin: Location, target: Location) -> float:
+    lat1 = math.radians(float(origin.lat))
+    lon1 = math.radians(float(origin.lon))
+    lat2 = math.radians(float(target.lat))
+    lon2 = math.radians(float(target.lon))
+    dlat = lat2 - lat1
+    dlon = lon2 - lon1
+    value = (
+        math.sin(dlat / 2) ** 2
+        + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
+    )
+    return 6371.0 * 2 * math.asin(math.sqrt(min(1.0, value)))
+
+
+def _is_plan_ready_candidate(data: PlanningData, location: Location) -> bool:
+    if location.coverage_level != "full" or not _has_coordinates(location):
+        return False
+    try:
+        validate_destination_data(location.name, location)
+    except MissingPlanningDataError:
+        return False
+    # A candidate must be able to complete its own leg of a return loop.
+    return bool(data.adjacency.get(location.name))
+
+
+def _nearby_plan_ready_places(
+    data: PlanningData,
+    anchors: list[tuple[str, Location]],
+    *,
+    exclude_names: set[str],
+    limit: int = NEARBY_SUGGESTION_LIMIT,
+    max_distance_km: float | None = None,
+    include_anchor: bool = False,
+) -> list[_NearbyPlace]:
+    usable_anchors = [
+        (name, location) for name, location in anchors if _has_coordinates(location)
+    ]
+    if not usable_anchors:
+        return []
+    scored: list[tuple[float, str, str | None, Location]] = []
+    for candidate in data.locations.values():
+        if candidate.name in exclude_names:
+            continue
+        if not _is_plan_ready_candidate(data, candidate):
+            continue
+        anchor_name, distance = min(
+            (
+                (name, _haversine_km(location, candidate))
+                for name, location in usable_anchors
+            ),
+            key=lambda item: (item[1], item[0].casefold()),
+        )
+        if max_distance_km is not None and distance > max_distance_km:
+            continue
+        scored.append((distance, candidate.name.casefold(), anchor_name, candidate))
+    scored.sort(key=lambda item: (item[0], item[1]))
+    return [
+        _NearbyPlace(
+            name=candidate.name,
+            slug=candidate.slug,
+            state=candidate.state,
+            distance_km=round(distance, 1),
+            ideal_days=candidate.ideal_days,
+            nearest_to=anchor_name if include_anchor else None,
+        )
+        for distance, _name_key, anchor_name, candidate in scored[:limit]
+    ]
+
+
+def _nearby_place_payload(place: _NearbyPlace) -> dict:
+    return {
+        "name": place.name,
+        "slug": place.slug,
+        "state": place.state,
+        "distance_km": place.distance_km,
+        "ideal_days": place.ideal_days,
+    }
+
+
+def _ensure_planning_coverage(
+    data: PlanningData,
+    source: str,
+    destinations: list[str],
+) -> None:
+    requested_names = {source, *destinations}
+    for city in [source, *destinations]:
+        location = data.locations[city]
+        if location.coverage_level == "full":
+            continue
+        nearby = _nearby_plan_ready_places(
+            data,
+            [(city, location)],
+            exclude_names=requested_names,
+        )
+        raise PlanningUnavailableError(
+            city,
+            location.coverage_level,
+            [_nearby_place_payload(place) for place in nearby],
+        )
+
+
+def _build_budget_guidance(
+    request: TripRequest,
+    options: list[TripOptionOut],
+) -> BudgetGuidanceOut:
+    recommended = max(option.total_cost for option in options)
+    surplus = max(0, request.budget - recommended)
+    note = None
+    threshold = max(
+        BUDGET_SURPLUS_NOTE_MIN_ABSOLUTE,
+        recommended * BUDGET_SURPLUS_NOTE_MIN_PERCENT // 100,
+    )
+    if surplus >= threshold:
+        note = (
+            "Your entered budget is above the highest calculated cost across these "
+            "route options, even with premium transport choices. Consider setting "
+            "it to the recommended trip budget instead; the spare amount could go "
+            "toward upgraded stays, more dining and recreation, or a nearby side "
+            "trip if you have extra days."
+        )
+    return BudgetGuidanceOut(
+        requested=request.budget,
+        recommended=recommended,
+        surplus=surplus,
+        note=note,
+    )
+
+
+def _build_time_guidance(
+    request: TripRequest,
+    data: PlanningData,
+    source: str,
+    destinations: list[str],
+) -> TimeGuidanceOut:
+    ideal_values = [data.locations[city].ideal_days for city in destinations]
+    if any(value is None or value < 1 for value in ideal_values):
+        return TimeGuidanceOut(requested_days=request.days)
+    ideal_days = sum(int(value) for value in ideal_values)
+    extra_days = max(0, request.days - ideal_days)
+    if extra_days <= 0:
+        return TimeGuidanceOut(
+            requested_days=request.days,
+            ideal_days=ideal_days,
+            extra_days=0,
+        )
+
+    anchors = [(city, data.locations[city]) for city in destinations]
+    nearby = _nearby_plan_ready_places(
+        data,
+        anchors,
+        exclude_names={source, *destinations},
+        max_distance_km=NEARBY_MAX_DISTANCE_KM,
+        include_anchor=True,
+    )
+    ideal_word = "day" if ideal_days == 1 else "days"
+    extra_word = "day" if extra_days == 1 else "days"
+    if nearby:
+        follow_up = (
+            "Consider the nearby places below or a slower pace; adding a stop may "
+            "require extra transport and stay budget."
+        )
+    else:
+        follow_up = (
+            "Consider a slower pace or another destination; adding a stop may "
+            "require extra transport and stay budget."
+        )
+    note = (
+        f"Your selected stops are usually comfortably covered in {ideal_days} "
+        f"{ideal_word}, so you have {extra_days} extra {extra_word}. {follow_up}"
+    )
+    return TimeGuidanceOut(
+        requested_days=request.days,
+        ideal_days=ideal_days,
+        extra_days=extra_days,
+        note=note,
+        nearby_places=[
+            NearbyPlaceSuggestionOut(
+                name=place.name,
+                slug=place.slug,
+                state=place.state,
+                distance_km=place.distance_km,
+                ideal_days=place.ideal_days,
+                nearest_to=place.nearest_to,
+            )
+            for place in nearby
+        ],
     )
 
 
@@ -161,6 +380,7 @@ def build_trip_plan(request: TripRequest, data: PlanningData) -> TripPlanRespons
 
     source = canonical_names[0]
     destinations = canonical_names[1:]
+    _ensure_planning_coverage(data, source, destinations)
     ensure_valid_coordinates(source, data.locations[source])
     for destination in destinations:
         validate_destination_data(destination, data.locations[destination])
@@ -240,6 +460,10 @@ def build_trip_plan(request: TripRequest, data: PlanningData) -> TripPlanRespons
         return (group, option.total_cost, option.total_time_mins, priority)
 
     ordered_options = [entry[2] for entry in sorted(feasible_entries, key=option_sort_key)]
+    guidance = TripGuidanceOut(
+        budget=_build_budget_guidance(request, ordered_options),
+        time=_build_time_guidance(request, data, source, destinations),
+    )
     return TripPlanResponse(
         message=f"Generated {len(ordered_options)} plan option(s).",
         total_cost=recommended.total_cost,
@@ -248,4 +472,5 @@ def build_trip_plan(request: TripRequest, data: PlanningData) -> TripPlanRespons
         itinerary=recommended.itinerary,
         recommended_option_id=recommended.id,
         options=ordered_options,
+        guidance=guidance,
     )

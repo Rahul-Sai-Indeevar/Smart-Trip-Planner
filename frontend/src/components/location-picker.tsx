@@ -23,6 +23,7 @@ interface LocationPickerProps {
   ariaLabel: string;
   exclude?: string[];
   disabled?: boolean;
+  planningOnly?: boolean;
   className?: string;
   inputClassName?: string;
 }
@@ -35,6 +36,7 @@ export function LocationPicker({
   ariaLabel,
   exclude = [],
   disabled = false,
+  planningOnly = false,
   className,
   inputClassName,
 }: LocationPickerProps) {
@@ -50,7 +52,9 @@ export function LocationPicker({
   const excludeKey = exclude.join("\u0000");
   const excludedNames = new Set(excludeKey ? excludeKey.split("\u0000") : []);
   const candidates = suggestions.filter(
-    (location) => !excludedNames.has(location.name),
+    (location) =>
+      !excludedNames.has(location.name) &&
+      (!planningOnly || location.coverage_level === "full"),
   );
 
   useEffect(() => {
@@ -63,6 +67,7 @@ export function LocationPicker({
       setError(null);
       getCatalogueSuggestions(trimmed, {
         limit: requestedLimit,
+        ...(planningOnly ? { planReady: true } : {}),
         signal: controller.signal,
       })
         .then((items) => {
@@ -90,7 +95,7 @@ export function LocationPicker({
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [showMenu, value, excludeKey]);
+  }, [showMenu, value, excludeKey, planningOnly]);
 
   const choose = (name: string) => {
     onChange(name);
@@ -225,8 +230,12 @@ export function LocationPicker({
           ) : (
             <p className="px-3 py-3 text-xs leading-relaxed text-muted">
               {hasQuery
-                ? `No catalogue city matches “${value.trim()}”. Try a nearby hub or clear the field.`
-                : "No cities left to add."}
+                ? planningOnly
+                  ? `No plan-ready city matches “${value.trim()}”. Overview-only cities can be browsed, but planning needs verified stay and route estimates.`
+                  : `No catalogue city matches “${value.trim()}”. Try a nearby hub or clear the field.`
+                : planningOnly
+                  ? "No plan-ready cities left to add."
+                  : "No cities left to add."}
             </p>
           )}
         </div>

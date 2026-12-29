@@ -1,7 +1,9 @@
 import {
+  CalendarDays,
   Clock,
   Hotel,
   MapPin,
+  Sparkles,
   Ticket,
   Utensils,
   Wallet,
@@ -12,6 +14,7 @@ import { MODE_META } from "@/lib/constants";
 import type {
   BudgetBreakdown,
   ServicePattern,
+  TripGuidance,
   TripOption,
 } from "@/lib/types";
 import {
@@ -35,6 +38,143 @@ const BUDGET_ROWS: Array<{
   { key: "activities", label: "Activities", color: "#8b5cf6" },
   { key: "contingency", label: "Buffer", color: "var(--muted)" },
 ];
+
+export function TripGuidanceCard({ guidance }: { guidance: TripGuidance }) {
+  const budget =
+    guidance.budget.note && guidance.budget.surplus > 0
+      ? { ...guidance.budget, note: guidance.budget.note }
+      : null;
+  const time =
+    guidance.time.note &&
+    guidance.time.ideal_days !== null &&
+    guidance.time.extra_days !== null &&
+    guidance.time.extra_days > 0
+      ? {
+          ...guidance.time,
+          ideal_days: guidance.time.ideal_days,
+          extra_days: guidance.time.extra_days,
+          note: guidance.time.note,
+        }
+      : null;
+
+  if (!budget && !time) return null;
+
+  return (
+    <section
+      aria-labelledby="trip-guidance-heading"
+      className="rounded-2xl border border-gold/30 bg-gold-soft/35 p-4"
+    >
+      <div className="flex items-start gap-2.5">
+        <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
+        <div>
+          <h3
+            id="trip-guidance-heading"
+            className="font-display text-xl font-semibold tracking-tight"
+          >
+            Budget &amp; time check
+          </h3>
+          <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
+            Practical adjustments based on your entered budget and trip length.
+          </p>
+        </div>
+      </div>
+
+      <div
+        className={`mt-3 grid gap-3 ${budget && time ? "lg:grid-cols-2" : ""}`}
+      >
+        {budget ? (
+          <div className="rounded-xl border border-line bg-surface/80 p-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <p className="flex items-center gap-1.5 text-xs font-bold">
+                <Wallet className="h-3.5 w-3.5 text-sage" aria-hidden="true" />
+                Recommended budget: {formatINR(budget.recommended)}
+              </p>
+              <span className="rounded-full bg-sage-soft px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.08em] text-sage">
+                {formatINR(budget.surplus)} surplus
+              </span>
+            </div>
+            <p className="mt-1 text-[10px] leading-relaxed text-muted">
+              You entered {formatINR(budget.requested)}. This is the highest
+              calculated cost across the route options, including premium
+              transport choices.
+            </p>
+            <p className="mt-2 text-[11px] leading-relaxed text-foreground/85">
+              {budget.note}
+            </p>
+          </div>
+        ) : null}
+
+        {time ? (
+          <div className="rounded-xl border border-line bg-surface/80 p-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <p className="flex items-center gap-1.5 text-xs font-bold">
+                <CalendarDays className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
+                Enough time: {time.ideal_days}{" "}
+                {time.ideal_days === 1 ? "day" : "days"}
+              </p>
+              <span className="rounded-full bg-gold-soft px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.08em] text-gold">
+                {time.extra_days} extra {time.extra_days === 1 ? "day" : "days"}
+              </span>
+            </div>
+            <p className="mt-1 text-[10px] leading-relaxed text-muted">
+              You entered {time.requested_days}{" "}
+              {time.requested_days === 1 ? "day" : "days"}.
+            </p>
+            <p className="mt-2 text-[11px] leading-relaxed text-foreground/85">
+              {time.note}
+            </p>
+            {time.nearby_places.length > 0 ? (
+              <div className="mt-2.5">
+                <p className="font-mono text-[9px] font-bold uppercase tracking-[0.12em] text-muted">
+                  Nearby plan-ready places for extra days
+                </p>
+                <ul className="mt-1.5 space-y-1.5">
+                  {time.nearby_places.map((place) => {
+                    const detail = [
+                      place.distance_km !== null
+                        ? `${Math.round(place.distance_km)} km${
+                            place.nearest_to ? ` from ${place.nearest_to}` : " away"
+                          }`
+                        : null,
+                      place.ideal_days !== null
+                        ? `${place.ideal_days} ideal ${
+                            place.ideal_days === 1 ? "day" : "days"
+                          }`
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" ? ");
+                    return (
+                      <li
+                        key={place.slug ?? place.name}
+                        className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 rounded-lg border border-line/70 bg-background/40 px-2.5 py-1.5 text-[11px]"
+                      >
+                        <span className="font-semibold">
+                          {place.name}
+                          {place.state ? (
+                            <span className="font-normal text-muted">
+                              {" "}
+                              ? {place.state}
+                            </span>
+                          ) : null}
+                        </span>
+                        {detail ? (
+                          <span className="font-mono text-[9px] text-muted">
+                            {detail}
+                          </span>
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+}
 
 export function BudgetBreakdownCard({
   budget,

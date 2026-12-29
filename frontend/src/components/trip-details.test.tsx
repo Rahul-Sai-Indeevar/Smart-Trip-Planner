@@ -1,8 +1,40 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { RouteLegList } from "@/components/trip-details";
-import type { ServicePattern, TripOption } from "@/lib/types";
+import {
+  RouteLegList,
+  TripGuidanceCard,
+} from "@/components/trip-details";
+import type {
+  ServicePattern,
+  TripGuidance,
+  TripOption,
+} from "@/lib/types";
+
+const GUIDANCE: TripGuidance = {
+  budget: {
+    requested: 500000,
+    recommended: 100000,
+    surplus: 400000,
+    note: "Your entered budget is above the highest calculated cost across these route options. Consider setting it to the recommended trip budget instead.",
+  },
+  time: {
+    requested_days: 10,
+    ideal_days: 7,
+    extra_days: 3,
+    note: "Your selected stops are usually comfortably covered in 7 days, so you have 3 extra days.",
+    nearby_places: [
+      {
+        name: "Mumbai",
+        slug: "mumbai",
+        state: "Maharashtra",
+        distance_km: 271.4,
+        ideal_days: 3,
+        nearest_to: "Pune",
+      },
+    ],
+  },
+};
 
 const TRAIN_PATTERN: ServicePattern = {
   from_city: "Chennai",
@@ -147,5 +179,52 @@ describe("RouteLegList", () => {
     expect(
       screen.queryByText("Indicative only — confirm before booking"),
     ).toBeNull();
+  });
+});
+
+describe("TripGuidanceCard", () => {
+  it("shows recommended budget, spare days and nearby plan-ready places", () => {
+    render(<TripGuidanceCard guidance={GUIDANCE} />);
+
+    expect(
+      screen.getByRole("heading", { name: "Budget & time check" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Recommended budget: ₹1,00,000"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("₹4,00,000 surplus")).toBeInTheDocument();
+    expect(screen.getByText(/You entered ₹5,00,000/)).toBeInTheDocument();
+    expect(screen.getByText("Enough time: 7 days")).toBeInTheDocument();
+    expect(screen.getByText("3 extra days")).toBeInTheDocument();
+    expect(screen.getByText("Mumbai")).toBeInTheDocument();
+    expect(screen.getByText(/271 km from Pune/)).toBeInTheDocument();
+    expect(screen.getByText(/3 ideal days/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Consider setting it to the recommended trip budget/),
+    ).toBeInTheDocument();
+  });
+
+  it("stays hidden when no budget or extra-day adjustment is needed", () => {
+    const { container } = render(
+      <TripGuidanceCard
+        guidance={{
+          budget: {
+            requested: 100000,
+            recommended: 100000,
+            surplus: 0,
+            note: null,
+          },
+          time: {
+            requested_days: 5,
+            ideal_days: 7,
+            extra_days: 0,
+            note: null,
+            nearby_places: [],
+          },
+        }}
+      />,
+    );
+
+    expect(container).toBeEmptyDOMElement();
   });
 });

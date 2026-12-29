@@ -32,6 +32,10 @@ class Location:
     avg_food_cost_per_day: int | None
     hotels: tuple[Hotel, ...] = ()
     activities: tuple[Activity, ...] = ()
+    slug: str | None = None
+    state: str | None = None
+    coverage_level: str = "full"
+    ideal_days: int | None = None
 
 
 @dataclass(frozen=True)

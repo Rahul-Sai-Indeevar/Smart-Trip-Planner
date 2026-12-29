@@ -31,6 +31,10 @@ def make_location(
     activities: tuple[tuple[str, int | None, tuple[str, ...], float | None], ...] = (),
     lat: float | None = 15.0,
     lon: float | None = 80.0,
+    slug: str | None = None,
+    state: str | None = None,
+    coverage_level: str = "full",
+    ideal_days: int | None = None,
 ) -> Location:
     return Location(
         name=name,
@@ -45,6 +49,10 @@ def make_location(
             Activity(name=activity_name, cost=cost, tags=tags, duration_hours=hours)
             for activity_name, cost, tags, hours in activities
         ),
+        slug=slug if slug is not None else name.casefold().replace(" ", "-"),
+        state=state,
+        coverage_level=coverage_level,
+        ideal_days=ideal_days,
     )
 
 
@@ -72,6 +80,8 @@ def demo_planning_data() -> PlanningData:
             activities=(("Charminar Walk", 200, ("historical",), 2),),
             lat=17.385,
             lon=78.486,
+            state="Telangana",
+            ideal_days=2,
         ),
         make_location(
             "Chennai",
@@ -83,6 +93,8 @@ def demo_planning_data() -> PlanningData:
             ),
             lat=13.082,
             lon=80.270,
+            state="Tamil Nadu",
+            ideal_days=3,
         ),
         make_location(
             "Rameshwaram",
@@ -91,6 +103,8 @@ def demo_planning_data() -> PlanningData:
             activities=(("Ramanathaswamy Temple", 100, ("historical",), 2),),
             lat=9.287,
             lon=79.312,
+            state="Tamil Nadu",
+            ideal_days=2,
         ),
         make_location(
             "Ooty",
@@ -102,6 +116,8 @@ def demo_planning_data() -> PlanningData:
             ),
             lat=11.410,
             lon=76.695,
+            state="Tamil Nadu",
+            ideal_days=3,
         ),
         make_location(
             "Port Blair",
@@ -114,6 +130,8 @@ def demo_planning_data() -> PlanningData:
             ),
             lat=11.623,
             lon=92.726,
+            state="Andaman and Nicobar Islands",
+            ideal_days=3,
         ),
     ]
 

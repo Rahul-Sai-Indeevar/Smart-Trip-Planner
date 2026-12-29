@@ -237,6 +237,33 @@ def run_smoke(
         checks,
     )
 
+    status, ready_headers, ready_suggestions = _request(
+        "GET",
+        f"{api}/catalogue/suggest?q=mumbai&limit=5&plan_ready=true",
+        timeout=timeout,
+    )
+    status_overview, _overview_headers, overview_suggestions = _request(
+        "GET",
+        f"{api}/catalogue/suggest?q=aurangabad&limit=5&plan_ready=true",
+        timeout=timeout,
+    )
+    _require(
+        status == 200
+        and status_overview == 200
+        and isinstance(ready_suggestions, list)
+        and 0 < len(ready_suggestions) <= 5
+        and any(item.get("name") == "Mumbai" for item in ready_suggestions)
+        and all(
+            item.get("coverage_level") == "full"
+            for item in ready_suggestions
+        )
+        and isinstance(overview_suggestions, list)
+        and all(item.get("name") != "Aurangabad" for item in overview_suggestions)
+        and "public, max-age=" in ready_headers.get("cache-control", ""),
+        "catalogue_suggest_plan_ready",
+        checks,
+    )
+
     status, map_headers, map_page = _request(
         "GET",
         f"{api}/catalogue/map?bbox=72.5,8,80.5,16&limit=10",
@@ -277,6 +304,21 @@ def run_smoke(
         and nearest.get("name") == "Chennai"
         and nearest_headers.get("cache-control") == "private, no-store",
         "catalogue_nearest_private",
+        checks,
+    )
+
+    status, ready_nearest_headers, ready_nearest = _request(
+        "GET",
+        f"{api}/catalogue/nearest?lat=19.88&lon=75.32&plan_ready=true",
+        timeout=timeout,
+    )
+    _require(
+        status == 200
+        and _is_lightweight_summary(ready_nearest)
+        and ready_nearest.get("coverage_level") == "full"
+        and ready_nearest.get("name") != "Aurangabad"
+        and ready_nearest_headers.get("cache-control") == "private, no-store",
+        "catalogue_nearest_plan_ready_private",
         checks,
     )
 
@@ -503,6 +545,127 @@ def run_smoke(
             for leg in plan_legs
         ),
         "plan_trip_service_patterns",
+        checks,
+    )
+
+    guidance = plan.get("guidance") if isinstance(plan, dict) else None
+    budget_guidance = (
+        guidance.get("budget") if isinstance(guidance, dict) else None
+    )
+    time_guidance = guidance.get("time") if isinstance(guidance, dict) else None
+    max_option_cost = max(
+        float(item.get("total_cost", 0)) for item in plan.get("options", [])
+    )
+    _require(
+        isinstance(guidance, dict)
+        and isinstance(budget_guidance, dict)
+        and budget_guidance.get("requested") == plan_request["budget"]
+        and budget_guidance.get("recommended") == max_option_cost
+        and budget_guidance.get("surplus")
+        == max(0, plan_request["budget"] - max_option_cost)
+        and isinstance(time_guidance, dict)
+        and time_guidance.get("requested_days") == plan_request["days"]
+        and isinstance(time_guidance.get("nearby_places"), list)
+        and (
+            time_guidance.get("ideal_days") is None
+            or (
+                isinstance(time_guidance.get("ideal_days"), int)
+                and time_guidance["ideal_days"] >= 1
+            )
+        )
+        and (
+            time_guidance.get("extra_days") is None
+            or (
+                time_guidance.get("ideal_days") is not None
+                and time_guidance["extra_days"]
+                == max(0, plan_request["days"] - time_guidance["ideal_days"])
+            )
+        ),
+        "plan_trip_guidance",
+        checks,
+    )
+
+    status, _headers, excess_plan = _request(
+        "POST",
+        f"{api}/plan-trip",
+        body={
+            **plan_request,
+            "destinations": ["Chennai"],
+            "days": 10,
+            "budget": 500000,
+        },
+        timeout=timeout,
+    )
+    excess_guidance = (
+        excess_plan.get("guidance") if isinstance(excess_plan, dict) else None
+    )
+    excess_budget = (
+        excess_guidance.get("budget") if isinstance(excess_guidance, dict) else None
+    )
+    excess_time = (
+        excess_guidance.get("time") if isinstance(excess_guidance, dict) else None
+    )
+    excess_nearby = (
+        excess_time.get("nearby_places", []) if isinstance(excess_time, dict) else []
+    )
+    _require(
+        status == 200
+        and isinstance(excess_plan, dict)
+        and isinstance(excess_budget, dict)
+        and bool(excess_budget.get("note"))
+        and excess_budget.get("recommended", 0) < 500000
+        and excess_budget.get("surplus")
+        == 500000 - excess_budget.get("recommended", 0)
+        and isinstance(excess_time, dict)
+        and isinstance(excess_time.get("extra_days"), int)
+        and excess_time["extra_days"] > 0
+        and bool(excess_time.get("note"))
+        and isinstance(excess_nearby, list)
+        and 0 < len(excess_nearby) <= 3
+        and all(
+            item.get("name") != "Chennai"
+            and isinstance(item.get("distance_km"), (int, float))
+            and item["distance_km"] <= 750
+            and item.get("ideal_days") is not None
+            for item in excess_nearby
+        ),
+        "plan_trip_guidance_excess",
+        checks,
+    )
+
+    status, _headers, unavailable = _request(
+        "POST",
+        f"{api}/plan-trip",
+        body={
+            **plan_request,
+            "destinations": ["Aurangabad"],
+            "days": 3,
+            "budget": 50000,
+        },
+        timeout=timeout,
+    )
+    unavailable_suggestions = (
+        unavailable.get("suggested_destinations", [])
+        if isinstance(unavailable, dict)
+        else []
+    )
+    _require(
+        status == 422
+        and isinstance(unavailable, dict)
+        and unavailable.get("code") == "PLANNING_UNAVAILABLE"
+        and unavailable.get("city") == "Aurangabad"
+        and unavailable.get("coverage_level") == "standard"
+        and "overview-only" in unavailable.get("detail", "")
+        and isinstance(unavailable_suggestions, list)
+        and 0 < len(unavailable_suggestions) <= 3
+        and all(
+            item.get("name")
+            and isinstance(item.get("distance_km"), (int, float))
+            and item.get("ideal_days") is not None
+            for item in unavailable_suggestions
+        )
+        and "Traceback" not in json.dumps(unavailable),
+        "planning_unavailable_overview_city",
         checks,
     )
 

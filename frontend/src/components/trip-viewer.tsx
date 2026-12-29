@@ -13,7 +13,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { AiItineraryGuide } from "@/components/ai-itinerary-guide";
 import { ModeIcon } from "@/components/mode-icon";
-import { TripDetails } from "@/components/trip-details";
+import { TripDetails, TripGuidanceCard } from "@/components/trip-details";
 import { Spinner } from "@/components/ui";
 import { getCatalogueMapLocations } from "@/lib/api";
 import { INDIA_MAP_BOUNDS, MODE_META } from "@/lib/constants";
@@ -181,6 +181,8 @@ export function TripViewer({
           </p>
         </div>
       </div>
+
+      {plan.guidance ? <TripGuidanceCard guidance={plan.guidance} /> : null}
 
       {plan.options.length > 1 ? (
         <section

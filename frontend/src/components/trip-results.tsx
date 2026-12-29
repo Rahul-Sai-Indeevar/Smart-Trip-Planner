@@ -14,7 +14,7 @@ import {
 
 import { AiItineraryGuide } from "@/components/ai-itinerary-guide";
 import { ModeIcon } from "@/components/mode-icon";
-import { TripDetails } from "@/components/trip-details";
+import { TripDetails, TripGuidanceCard } from "@/components/trip-details";
 import { Button } from "@/components/ui";
 import { MODE_META } from "@/lib/constants";
 import type { TripPlanResponse, TripRequest } from "@/lib/types";
@@ -121,6 +121,8 @@ export function TripResults({
           </Button>
         </div>
       </div>
+
+      {plan.guidance ? <TripGuidanceCard guidance={plan.guidance} /> : null}
 
       {plan.options.length > 1 ? (
         <div>

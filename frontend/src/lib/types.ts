@@ -293,6 +293,35 @@ export interface TripOption {
   itinerary: ItineraryStop[];
 }
 
+export interface BudgetGuidance {
+  requested: number;
+  recommended: number;
+  surplus: number;
+  note: string | null;
+}
+
+export interface NearbyPlaceSuggestion {
+  name: string;
+  slug: string | null;
+  state: string | null;
+  distance_km: number | null;
+  ideal_days: number | null;
+  nearest_to: string | null;
+}
+
+export interface TimeGuidance {
+  requested_days: number;
+  ideal_days: number | null;
+  extra_days: number | null;
+  note: string | null;
+  nearby_places: NearbyPlaceSuggestion[];
+}
+
+export interface TripGuidance {
+  budget: BudgetGuidance;
+  time: TimeGuidance;
+}
+
 export interface TripPlanResponse {
   message: string;
   total_cost: number;
@@ -301,6 +330,7 @@ export interface TripPlanResponse {
   itinerary: ItineraryStop[];
   recommended_option_id: string;
   options: TripOption[];
+  guidance?: TripGuidance;
 }
 
 export interface TripRequest {

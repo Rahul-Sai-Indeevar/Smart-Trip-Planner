@@ -755,10 +755,18 @@ def suggest_catalogue_locations(
         int,
         Query(ge=1, le=MAX_SUGGEST_LIMIT),
     ] = DEFAULT_SUGGEST_LIMIT,
+    plan_ready: Annotated[
+        bool,
+        Query(description="Return only full-coverage destinations that can be planned."),
+    ] = False,
 ):
     ttl = _catalogue_cache_ttl()
     items = _catalogue_query(
-        lambda repository: repository.list_catalogue_suggestions(q=q, limit=limit)
+        lambda repository: repository.list_catalogue_suggestions(
+            q=q,
+            limit=limit,
+            plan_ready_only=plan_ready,
+        )
     )
     _apply_public_cache_headers(response, ttl)
     return [_location_summary_out(item) for item in items]
@@ -808,6 +816,10 @@ def nearest_catalogue_location(
     response: Response,
     lat: Annotated[float, Query(ge=-90, le=90)],
     lon: Annotated[float, Query(ge=-180, le=180)],
+    plan_ready: Annotated[
+        bool,
+        Query(description="Return only full-coverage destinations that can be planned."),
+    ] = False,
 ):
     # Derived from browser geolocation: never place in shared/public caches,
     # including when the nearest lookup fails.
@@ -815,7 +827,11 @@ def nearest_catalogue_location(
     response.headers["Cache-Control"] = "private, no-store"
     try:
         location = _catalogue_query(
-            lambda repository: repository.nearest_catalogue_location(lat=lat, lon=lon)
+            lambda repository: repository.nearest_catalogue_location(
+                lat=lat,
+                lon=lon,
+                plan_ready_only=plan_ready,
+            )
         )
     except HTTPException as exc:
         raise HTTPException(

@@ -578,6 +578,10 @@ def build_planning_data(
         if not name:
             continue
         raw_locations[str(name)] = {
+            "slug": _as_optional_str(row.get("slug")),
+            "state": _as_optional_str(row.get("state")),
+            "coverage_level": normalize_coverage_level(row.get("coverage_level")),
+            "ideal_days": _as_int(row.get("ideal_days")),
             "lat": _as_float(row.get("lat")),
             "lon": _as_float(row.get("lon")),
             "food_cost": _as_int(row.get("avg_food_cost_per_day")),
@@ -650,6 +654,10 @@ def build_planning_data(
             avg_food_cost_per_day=raw["food_cost"],
             hotels=tuple(raw["hotels"]),
             activities=tuple(raw["activities"]),
+            slug=raw["slug"],
+            state=raw["state"],
+            coverage_level=raw["coverage_level"],
+            ideal_days=raw["ideal_days"],
         )
 
     return PlanningData(
@@ -682,7 +690,8 @@ class PostgresPlanningRepository:
         with self._connect() as connection:
             locations = connection.execute(
                 """
-                select name, lat, lon, avg_food_cost_per_day
+                select name, slug, state, lat, lon, coverage_level, ideal_days,
+                       avg_food_cost_per_day
                 from public.locations
                 order by id
                 """
@@ -788,11 +797,14 @@ class PostgresPlanningRepository:
         *,
         q: str | None = None,
         limit: int = DEFAULT_SUGGEST_LIMIT,
+        plan_ready_only: bool = False,
     ) -> list[LocationSummary]:
         """Return ranked top-N lightweight city suggestions from PostgreSQL."""
         normalized = _normalized_filter(q)
         conditions = ["true"]
         params: list[Any] = []
+        if plan_ready_only:
+            conditions.append("coverage_level = 'full'")
         order_sql = "order by lower(name), id"
         order_params: list[Any] = []
         if q is not None and q.strip():
@@ -871,14 +883,17 @@ class PostgresPlanningRepository:
         *,
         lat: float,
         lon: float,
+        plan_ready_only: bool = False,
     ) -> LocationSummary | None:
         """Find the nearest catalogued coordinate with an equirectangular score."""
+        coverage_filter = "and coverage_level = 'full'" if plan_ready_only else ""
         with self._connect() as connection:
             row = connection.execute(
                 f"""
                 select {_SUMMARY_COLUMNS}
                 from public.locations
                 where lat is not null and lon is not null
+                {coverage_filter}
                 order by
                     power(lat - %s, 2)
                         + power((lon - %s) * cos(radians(%s)), 2),

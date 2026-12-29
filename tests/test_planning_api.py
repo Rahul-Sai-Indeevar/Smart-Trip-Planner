@@ -29,6 +29,7 @@ from tests.planning_fixtures import (
     demo_planning_data,
     demo_public_trip,
     demo_service_pattern,
+    make_location,
 )
 
 
@@ -155,11 +156,26 @@ class FakeRepository:
         )
         return [_summary_from_card(card) for card in page_items], total
 
-    def list_catalogue_suggestions(self, *, q=None, limit=12):
+    def list_catalogue_suggestions(
+        self,
+        *,
+        q=None,
+        limit=12,
+        plan_ready_only=False,
+    ):
         self.calls["list_catalogue_suggestions"] += 1
-        self.last_catalogue_query = {"q": q, "limit": limit}
+        self.last_catalogue_query = {
+            "q": q,
+            "limit": limit,
+            "plan_ready_only": plan_ready_only,
+        }
         self._raise_error()
-        matched = filter_location_cards(self.cards, q=q)
+        cards = (
+            [card for card in self.cards if card.coverage_level == "full"]
+            if plan_ready_only
+            else self.cards
+        )
+        matched = filter_location_cards(cards, q=q)
         if q:
             normalized = " ".join(q.casefold().split())
             matched.sort(
@@ -208,14 +224,26 @@ class FakeRepository:
         )
         return [_summary_from_card(card) for card in matched[:limit]], len(matched)
 
-    def nearest_catalogue_location(self, *, lat, lon):
+    def nearest_catalogue_location(
+        self,
+        *,
+        lat,
+        lon,
+        plan_ready_only=False,
+    ):
         self.calls["nearest_catalogue_location"] += 1
-        self.last_catalogue_query = {"lat": lat, "lon": lon}
+        self.last_catalogue_query = {
+            "lat": lat,
+            "lon": lon,
+            "plan_ready_only": plan_ready_only,
+        }
         self._raise_error()
         candidates = [
             card
             for card in self.cards
-            if card.lat is not None and card.lon is not None
+            if card.lat is not None
+            and card.lon is not None
+            and (not plan_ready_only or card.coverage_level == "full")
         ]
         if not candidates:
             return None
@@ -369,6 +397,17 @@ def test_plan_trip_returns_round_trip_in_optimized_order_with_valid_budget(api_c
     assert plan["itinerary"] == recommended["itinerary"]
     assert plan["travel_route"] == recommended["travel_route"]
     assert plan["budget"] == recommended["budget"]
+    assert plan["guidance"]["budget"]["requested"] == 100000
+    assert plan["guidance"]["budget"]["recommended"] == max(
+        option["total_cost"] for option in plan["options"]
+    )
+    assert plan["guidance"]["time"] == {
+        "requested_days": 6,
+        "ideal_days": 8,
+        "extra_days": 0,
+        "note": None,
+        "nearby_places": [],
+    }
 
     assert recommended["travel_route"]["legs"][0]["from"] == "Hyderabad"
     assert recommended["travel_route"]["legs"][-1]["to"] == "Hyderabad"
@@ -555,6 +594,135 @@ def test_missing_hotel_returns_explicit_422(api_client):
     body = response.json()
     assert body["code"] == "DATA_INCOMPLETE"
     assert body["missing"] == {"city": "Chennai", "field": "accommodation"}
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        request_payload(destinations=["Aurangabad"], days=3, budget=50000),
+        request_payload(
+            source="Aurangabad",
+            destinations=["Chennai"],
+            days=3,
+            budget=50000,
+        ),
+    ],
+)
+def test_overview_only_city_returns_planning_unavailable_with_alternatives(
+    api_client,
+    payload,
+):
+    data = demo_planning_data()
+    aurangabad = make_location(
+        "Aurangabad",
+        coverage_level="standard",
+        ideal_days=3,
+        lat=19.88,
+        lon=75.32,
+        hotels=(),
+        activities=(),
+    )
+    client = api_client(
+        PlanningData(
+            locations={**data.locations, "Aurangabad": aurangabad},
+            adjacency=data.adjacency,
+        )
+    )
+
+    response = client.post("/plan-trip", json=payload)
+
+    assert response.status_code == 422
+    body = response.json()
+    assert body["code"] == "PLANNING_UNAVAILABLE"
+    assert body["city"] == "Aurangabad"
+    assert body["coverage_level"] == "standard"
+    assert "overview-only" in body["detail"]
+    assert "browse Aurangabad" in body["detail"]
+    assert "options" not in body
+    suggestions = body["suggested_destinations"]
+    assert suggestions
+    assert "Aurangabad" not in {item["name"] for item in suggestions}
+    distances = [item["distance_km"] for item in suggestions]
+    assert distances == sorted(distances)
+    for item in suggestions:
+        assert item["name"] in data.locations
+        assert data.locations[item["name"]].coverage_level == "full"
+        assert item["slug"]
+        assert item["state"]
+        assert item["distance_km"] > 0
+        assert item["ideal_days"] >= 1
+
+
+def test_plan_trip_recommends_calculated_budget_for_excess_request(api_client):
+    client = api_client(demo_planning_data())
+    response = client.post(
+        "/plan-trip",
+        json=request_payload(destinations=["Chennai"], days=3, budget=500000),
+    )
+
+    assert response.status_code == 200
+    plan = response.json()
+    budget_guidance = plan["guidance"]["budget"]
+    recommended = max(option["total_cost"] for option in plan["options"])
+    assert budget_guidance == {
+        "requested": 500000,
+        "recommended": recommended,
+        "surplus": 500000 - recommended,
+        "note": budget_guidance["note"],
+    }
+    assert budget_guidance["note"]
+    assert "recommended trip budget" in budget_guidance["note"]
+    assert "upgraded stays" in budget_guidance["note"]
+    assert plan["total_cost"] <= recommended
+
+    exact = client.post(
+        "/plan-trip",
+        json=request_payload(
+            destinations=["Chennai"],
+            days=3,
+            budget=recommended,
+        ),
+    )
+    assert exact.status_code == 200
+    exact_guidance = exact.json()["guidance"]["budget"]
+    assert exact_guidance["recommended"] == recommended
+    assert exact_guidance["surplus"] == 0
+    assert exact_guidance["note"] is None
+
+
+def test_plan_trip_notes_extra_days_and_suggests_nearby_plan_ready_places(
+    api_client,
+):
+    client = api_client(demo_planning_data())
+    response = client.post(
+        "/plan-trip",
+        json=request_payload(destinations=["Chennai"], days=10, budget=500000),
+    )
+
+    assert response.status_code == 200
+    time_guidance = response.json()["guidance"]["time"]
+    assert time_guidance["requested_days"] == 10
+    assert time_guidance["ideal_days"] == 3
+    assert time_guidance["extra_days"] == 7
+    assert "3 days" in time_guidance["note"]
+    assert "7 extra days" in time_guidance["note"]
+    assert "nearby places" in time_guidance["note"]
+    nearby = time_guidance["nearby_places"]
+    assert {item["name"] for item in nearby} == {"Ooty", "Rameshwaram"}
+    assert all(item["nearest_to"] == "Chennai" for item in nearby)
+    assert all(item["distance_km"] <= 750 for item in nearby)
+    assert all(item["ideal_days"] >= 1 for item in nearby)
+
+    shorter = client.post(
+        "/plan-trip",
+        json=request_payload(destinations=["Chennai"], days=2, budget=500000),
+    )
+    assert shorter.status_code == 200
+    shorter_time = shorter.json()["guidance"]["time"]
+    assert shorter_time["ideal_days"] == 3
+    assert shorter_time["extra_days"] == 0
+    assert shorter_time["note"] is None
+    assert shorter_time["nearby_places"] == []
 
 
 def test_duplicate_destinations_return_422(api_client):
@@ -1110,6 +1278,31 @@ def test_catalogue_suggest_map_nearest_and_lightweight_payloads(api_client):
             themes=("beach", "heritage"),
             budget_tier="premium",
         ),
+        replace(
+            base,
+            name="Aurangabad",
+            slug="aurangabad",
+            state="Maharashtra",
+            lat=19.88,
+            lon=75.32,
+            region="West India",
+            description="A historic Deccan city with cave heritage nearby.",
+            themes=("heritage",),
+            coverage_level="standard",
+            budget_tier="budget",
+        ),
+        replace(
+            base,
+            name="Mumbai",
+            slug="mumbai",
+            state="Maharashtra",
+            lat=19.076,
+            lon=72.8777,
+            region="West India",
+            description="A coastal metropolis and gateway city.",
+            themes=("city", "food", "coastal"),
+            budget_tier="premium",
+        ),
     ]
     client = api_client(cards=cards)
 
@@ -1133,7 +1326,20 @@ def test_catalogue_suggest_map_nearest_and_lightweight_payloads(api_client):
     assert response.headers["Cache-Control"] == (
         "public, max-age=300, stale-while-revalidate=60"
     )
-    assert client.fake_repository.last_catalogue_query == {"q": "ham", "limit": 5}
+    assert client.fake_repository.last_catalogue_query == {
+        "q": "ham",
+        "limit": 5,
+        "plan_ready_only": False,
+    }
+
+    response = client.get("/catalogue/suggest?q=ham&plan_ready=true")
+    assert response.status_code == 200
+    assert [item["name"] for item in response.json()] == ["Hampi"]
+    assert client.fake_repository.last_catalogue_query == {
+        "q": "ham",
+        "limit": 12,
+        "plan_ready_only": True,
+    }
 
     response = client.get(
         "/catalogue/map?bbox=73,14,77,17&limit=10"
@@ -1164,6 +1370,34 @@ def test_catalogue_suggest_map_nearest_and_lightweight_payloads(api_client):
     assert response.status_code == 200
     assert response.json()["name"] == "Hampi"
     assert response.headers["Cache-Control"] == "private, no-store"
+
+    response = client.get("/catalogue/nearest?lat=19.88&lon=75.32")
+    assert response.status_code == 200
+    assert response.json()["name"] == "Aurangabad"
+    response = client.get(
+        "/catalogue/nearest?lat=19.88&lon=75.32&plan_ready=true"
+    )
+    assert response.status_code == 200
+    assert response.json()["name"] == "Mumbai"
+    assert response.headers["Cache-Control"] == "private, no-store"
+    assert client.fake_repository.last_catalogue_query == {
+        "lat": 19.88,
+        "lon": 75.32,
+        "plan_ready_only": True,
+    }
+
+    response = client.get("/catalogue/suggest?q=aur")
+    assert [item["name"] for item in response.json()] == ["Aurangabad"]
+    response = client.get("/catalogue/suggest?q=aur&plan_ready=true")
+    assert response.status_code == 200
+    assert response.json() == []
+    assert client.fake_repository.last_catalogue_query == {
+        "q": "aur",
+        "limit": 12,
+        "plan_ready_only": True,
+    }
+    response = client.get("/catalogue/suggest?q=mum&plan_ready=true")
+    assert [item["name"] for item in response.json()] == ["Mumbai"]
 
     assert client.get("/catalogue/suggest?limit=26").status_code == 422
     assert client.get(f"/catalogue/suggest?q={'a' * 81}").status_code == 422

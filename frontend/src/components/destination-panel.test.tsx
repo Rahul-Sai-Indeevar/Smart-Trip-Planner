@@ -391,6 +391,17 @@ describe("DestinationPanel catalogue depth", () => {
     expect(
       screen.queryByRole("heading", { name: "Stay styles" }),
     ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Overview only — not plan-ready" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Overview only: Amritsar" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByText(
+        /Planning needs verified stays, activities and route estimates/,
+      ),
+    ).toBeInTheDocument();
   });
 
   it("falls back to a safe limited-details note when the API omits coverage_note", async () => {
@@ -424,6 +435,9 @@ describe("DestinationPanel catalogue depth", () => {
       "verified stays, activities, nearby excursions and detailed schedules are not available",
     );
     expect(screen.queryByText("Chennai Budget Stay")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Overview only — not plan-ready" }),
+    ).toBeDisabled();
   });
 
   it("recommends nearby and similar places and lets the user inspect them", async () => {

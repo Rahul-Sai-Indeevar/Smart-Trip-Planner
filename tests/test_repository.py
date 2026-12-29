@@ -25,8 +25,12 @@ def test_build_planning_data_from_relational_rows():
         },
         {
             "name": "Chennai",
+            "slug": "chennai",
+            "state": "Tamil Nadu",
             "lat": 13.082,
             "lon": 80.270,
+            "coverage_level": "standard",
+            "ideal_days": 3,
             "avg_food_cost_per_day": 700,
         },
     ]
@@ -94,6 +98,15 @@ def test_build_planning_data_from_relational_rows():
     assert set(data.locations) == {"Hyderabad", "Chennai"}
     chennai = data.locations["Chennai"]
     assert chennai.avg_food_cost_per_day == 700
+    assert chennai.slug == "chennai"
+    assert chennai.state == "Tamil Nadu"
+    assert chennai.coverage_level == "standard"
+    assert chennai.ideal_days == 3
+    hyderabad = data.locations["Hyderabad"]
+    assert hyderabad.slug is None
+    assert hyderabad.state is None
+    assert hyderabad.coverage_level == "full"
+    assert hyderabad.ideal_days is None
     assert [hotel.name for hotel in chennai.hotels] == ["Budget Stay", "Missing Cost"]
     assert chennai.hotels[1].cost_per_night is None
     assert chennai.activities[0].tags == ("relaxation",)
@@ -150,6 +163,23 @@ def test_missing_location_description_returns_none(monkeypatch):
     monkeypatch.setattr(repository, "_connect", lambda: connection)
 
     assert repository.get_location_description("Unknown") is None
+
+
+def test_nearest_plan_ready_query_filters_on_full_coverage(monkeypatch):
+    repository = PostgresPlanningRepository("postgresql://example")
+    connection = _FakeConnection(None)
+    monkeypatch.setattr(repository, "_connect", lambda: connection)
+
+    assert (
+        repository.nearest_catalogue_location(
+            lat=19.88,
+            lon=75.32,
+            plan_ready_only=True,
+        )
+        is None
+    )
+    assert "coverage_level = 'full'" in connection.calls[0][0]
+    assert connection.calls[0][1] == [19.88, 75.32, 19.88]
 
 
 def _image_row(location_id=1, *, primary=True, order=1):

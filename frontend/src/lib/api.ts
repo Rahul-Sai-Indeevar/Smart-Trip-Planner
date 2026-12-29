@@ -150,12 +150,13 @@ export function getCatalogueFacets(
 
 export function getCatalogueSuggestions(
   query: string,
-  options: { limit?: number; signal?: AbortSignal } = {},
+  options: { limit?: number; planReady?: boolean; signal?: AbortSignal } = {},
 ): Promise<LocationSummary[]> {
   const params = new URLSearchParams();
   const trimmed = query.trim();
   if (trimmed) params.set("q", trimmed);
   if (options.limit !== undefined) params.set("limit", String(options.limit));
+  if (options.planReady) params.set("plan_ready", "true");
   const queryString = params.toString();
   return requestJson<LocationSummary[]>(
     `/catalogue/suggest${queryString ? `?${queryString}` : ""}`,
@@ -191,16 +192,17 @@ export function getCatalogueMapLocations(
 export function getNearestCatalogueLocation(
   lat: number,
   lon: number,
-  signal?: AbortSignal,
+  options: { planReady?: boolean; signal?: AbortSignal } = {},
 ): Promise<LocationSummary> {
   const params = new URLSearchParams({
     lat: lat.toFixed(5),
     lon: lon.toFixed(5),
   });
+  if (options.planReady) params.set("plan_ready", "true");
   return requestJson<LocationSummary>(
     `/catalogue/nearest?${params.toString()}`,
     undefined,
-    signal,
+    options.signal,
   );
 }
 
